@@ -1,9 +1,9 @@
 ---
-id: T8
+id: T7
 title: "Write the template manifest and its symbols"
 layer: "app"
-deps: ["T6"]
-blocks: ["T9"]
+deps: ["T5"]
+blocks: ["T8"]
 acs: []
 files_hint: [".template/module/.template.config/template.json"]
 owner: "Eugene Potashkin"
@@ -13,12 +13,12 @@ status: "todo"
 step: ""
 ---
 
-# T8 — Write the template manifest and its symbols
+# T7 — Write the template manifest and its symbols
 
 ## Place in the sequence
 
-- **Blocked by:** T6 — Write the template's module skeleton — the five projects and their tests · **Blocks:** T9 — Write the wrapper's validation, collision check and generation · **Wave:** 4 — needs the content from T6 to know what to substitute.
-- **Lane:** shares `.template/module/` with T6 and T7 — serialized.
+- **Blocked by:** T5 — Write the template's module skeleton — the five projects and their tests · **Blocks:** T8 — Write the wrapper's validation, collision check and generation · **Wave:** 3.
+- **Lane:** shares `.template/module/` with T5 and T6 — serialized.
 
 ## Why (user story)
 

@@ -23,11 +23,10 @@ dotnet ef migrations add <Name> \
   --output-dir Persistence/Migrations
 ```
 
-Two notes for whoever runs it. The `--startup-project` path changes in this feature: the project
-is renamed `ModularMonolith.Api` while its folder keeps its name, so the path stays
-`src/Host/ModularMonolith.Host` but the project file inside it is different — and `CLAUDE.md`'s
-own snippet must be updated in the same change. EF Core names migrations by timestamp, so there is
-no sequence number to reserve and no collision with another in-flight feature.
+One note for whoever runs it. The `--startup-project` path is unchanged by this feature — the
+host project keeps its name — so `CLAUDE.md`'s snippet needs no edit on that account. EF Core
+names migrations by timestamp, so there is no sequence number to reserve and no collision with
+another in-flight feature.
 
 After generating, compare the emitted `Up` against the expected DDL in `data-model.md`. A
 difference means the entity configuration does not say what the design says.

@@ -1,9 +1,9 @@
 ---
-id: T3
+id: T2
 title: "Discover modules from the dependency manifest"
 layer: "wiring"
-deps: ["T2"]
-blocks: ["T4"]
+deps: ["T1"]
+blocks: ["T3"]
 acs: ["AC-11"]
 files_hint: ["src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/", "src/Host/ModularMonolith.Host/Program.cs", "Directory.Packages.props"]
 owner: "Eugene Potashkin"
@@ -13,12 +13,12 @@ status: "todo"
 step: ""
 ---
 
-# T3 — Discover modules from the dependency manifest
+# T2 — Discover modules from the dependency manifest
 
 ## Place in the sequence
 
-- **Blocked by:** T2 — Replace the module contract with an instance interface and a base class · **Blocks:** T4 — Refuse to serve traffic without a module, and exempt the migration pass · **Wave:** 3 — needs the instance contract from T2.
-- **Lane:** shares `src/Host/` with T4 — serialized.
+- **Blocked by:** T1 — Replace the module contract with an instance interface and a base class · **Blocks:** T3 — Refuse to serve traffic without a module, and exempt the migration pass · **Wave:** 2.
+- **Lane:** shares `src/Host/` with T3 — serialized.
 
 ## Why (user story)
 

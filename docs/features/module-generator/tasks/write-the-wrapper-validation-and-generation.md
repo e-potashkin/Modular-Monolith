@@ -1,9 +1,9 @@
 ---
-id: T9
+id: T8
 title: "Write the wrapper's validation, collision check and generation"
 layer: "app"
-deps: ["T8"]
-blocks: ["T10"]
+deps: ["T7"]
+blocks: ["T9"]
 acs: ["AC-05", "AC-06"]
 files_hint: [".template/module/create-module.sh"]
 owner: "Eugene Potashkin"
@@ -13,12 +13,12 @@ status: "todo"
 step: ""
 ---
 
-# T9 — Write the wrapper's validation, collision check and generation
+# T8 — Write the wrapper's validation, collision check and generation
 
 ## Place in the sequence
 
-- **Blocked by:** T8 — Write the template manifest and its symbols · **Blocks:** T10 — Write the wrapper's wiring, verification and rollback · **Wave:** 5 — needs the manifest from T8.
-- **Lane:** shares the wrapper script with T10 and T11 — serialized.
+- **Blocked by:** T7 — Write the template manifest and its symbols · **Blocks:** T9 — Write the wrapper's wiring, verification and rollback · **Wave:** 4.
+- **Lane:** shares the wrapper script with T9 and T10 — serialized.
 
 ## Why (user story)
 

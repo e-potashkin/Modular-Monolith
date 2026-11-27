@@ -1,9 +1,9 @@
 ---
-id: T2
+id: T1
 title: "Replace the module contract with an instance interface and a base class"
 layer: "wiring"
-deps: ["T1"]
-blocks: ["T3", "T5", "T6"]
+deps: []
+blocks: ["T2", "T4", "T5"]
 acs: []
 files_hint: ["src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/"]
 owner: "Eugene Potashkin"
@@ -13,11 +13,11 @@ status: "todo"
 step: ""
 ---
 
-# T2 — Replace the module contract with an instance interface and a base class
+# T1 — Replace the module contract with an instance interface and a base class
 
 ## Place in the sequence
 
-- **Blocked by:** T1 — Rename the host project and move its tests beside it · **Blocks:** T3 — Discover modules from the dependency manifest, T5 — Add the module boundary rules and the wiring-completeness rule, T6 — Write the template's module skeleton — the five projects and their tests · **Wave:** 2 — everything about modules is written against this contract.
+- **Blocked by:** nothing · **Blocks:** T2 — Discover modules from the dependency manifest, T4 — Add the module boundary rules and the wiring-completeness rule, T5 — Write the template's module skeleton — the five projects and their tests · **Wave:** 1.
 - **Lane:** compile-coupled: the interface, the descriptor and the registry change together, because the registry cannot compile against the old interface once it changes.
 
 ## Why (user story)
@@ -75,7 +75,7 @@ No acceptance criterion is satisfied directly by this task. It is groundwork; th
 | Case | Behaviour |
 |---|---|
 | Two hosts booted in one test process | Each gets its own registrations; the static list that previously leaked between them is gone |
-| A module class that is not public | It is not discovered; T3 covers how that surfaces |
+| A module class that is not public | It is not discovered; T2 covers how that surfaces |
 
 ## Definition of Done
 

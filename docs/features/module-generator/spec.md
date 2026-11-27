@@ -39,10 +39,12 @@ throwaway module into a scratch copy of the repository on every run, so the gene
 on the day the skeleton changes under it. The boundary rules are not generated per module: they
 live once as a suite that scans every module present, so a module created by hand is covered too
 and deleting a module's own tests cannot remove a rule. The repository layout is corrected first, in this same work, because
-the template encodes paths: the host project is renamed `ModularMonolith.Api` for the surface it
-exposes while its folder keeps its name, its tests move beside it, and each generated module
-brings a solution filter holding that module, the shared kernel, the host and the module's own
-tests, so a developer can open one module rather than every module.
+the template encodes paths: a module keeps its tests inside its own
+folder, so a module is one directory that can be read or deleted whole, while the host's and the
+shared kernel's tests stay in the repository's shared test folder. That split is written down
+rather than left implied. Each generated module also brings a solution filter holding that
+module, the shared kernel, the host and the module's own tests, so a developer can open one
+module rather than every module. The host project keeps its name.
 
 Traceability. An earlier generator from an unrelated codebase was read for its shape only — the
 layer layout, the idea of optional layers, and the convention-based discovery that removes the
@@ -274,9 +276,10 @@ and no other module — so they can build it, run its tests and start the servic
 ### AC-15 (US-02) — happy path, one rule for where tests live
 
 **Given** the repository after this work
-**When** a module author looks for the tests of the host, or of any module
-**Then** they find them beside what they test, and the shared test folder holds only the suites
-that span more than one project — the boundary suite and the shared kernel's own tests
+**When** a module author looks for a module's tests
+**Then** they find them inside that module's own folder, and the written conventions state that
+rule plainly alongside the rule that the host's and the shared kernel's tests stay in the shared
+test folder
 
 ### AC-16 (US-02) — error, the written conventions match the code
 
@@ -345,10 +348,10 @@ generator's output had to be corrected is fixed in the generator as well
   generator produces the Orders module and proves it builds, boots and migrates; the Orders
   aggregate, its domain events and its real endpoints stay in the Orders step, as US-07 and AC-17
   record. — owner: Eugene Potashkin, closed during `sdd:specify`
-- [x] Does the repository layout change — host project renamed, host tests moved beside it — land
-  in this feature or before it? Settled: in this feature and first, because the template encodes
-  those paths and changing them afterwards breaks it; §1 and AC-15 record it. — owner: Eugene
-  Potashkin, closed during `sdd:specify`
+- [x] Does the repository layout change in this feature? Settled: nothing existing moves. A module
+  keeps its tests in its own folder, the host's and the shared kernel's stay where they are, and
+  the rule is written down so the repository states which applies where; §1 and AC-15 record it.
+  — owner: Eugene Potashkin, closed during `sdd:design`
 - [ ] Do the template's own sources belong in the solution, so they are built and formatted like
   every other file? Default now: no — they are excluded, and the generate-and-build job is what
   exercises them. — owner: Tech Lead, due: `sdd:design`

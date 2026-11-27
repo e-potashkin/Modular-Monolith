@@ -3,30 +3,9 @@
   "tasks": [
     {
       "id": "T1",
-      "title": "Rename the host project and move its tests beside it",
-      "layer": "wiring",
-      "deps": [],
-      "acs": [
-        "AC-15"
-      ],
-      "dod": "The solution builds and every existing test passes",
-      "files_hint": [
-        "ModularMonolith.slnx",
-        "src/Host/",
-        "tests/ModularMonolith.Host.Tests/",
-        ".github/workflows/ci.yml",
-        "CLAUDE.md"
-      ],
-      "file": "docs/features/module-generator/tasks/rename-the-host-project-and-move-its-tests.md",
-      "status": "todo"
-    },
-    {
-      "id": "T2",
       "title": "Replace the module contract with an instance interface and a base class",
       "layer": "wiring",
-      "deps": [
-        "T1"
-      ],
+      "deps": [],
       "acs": [],
       "dod": "The solution builds; `ModuleRegistry` no longer holds static mutable state",
       "files_hint": [
@@ -36,11 +15,11 @@
       "status": "todo"
     },
     {
-      "id": "T3",
+      "id": "T2",
       "title": "Discover modules from the dependency manifest",
       "layer": "wiring",
       "deps": [
-        "T2"
+        "T1"
       ],
       "acs": [
         "AC-11"
@@ -55,11 +34,11 @@
       "status": "todo"
     },
     {
-      "id": "T4",
+      "id": "T3",
       "title": "Refuse to serve traffic without a module, and exempt the migration pass",
       "layer": "wiring",
       "deps": [
-        "T3"
+        "T2"
       ],
       "acs": [
         "AC-10"
@@ -74,11 +53,11 @@
       "status": "todo"
     },
     {
-      "id": "T5",
+      "id": "T4",
       "title": "Add the module boundary rules and the wiring-completeness rule",
       "layer": "tests",
       "deps": [
-        "T2"
+        "T1"
       ],
       "acs": [
         "AC-03"
@@ -91,13 +70,15 @@
       "status": "todo"
     },
     {
-      "id": "T6",
+      "id": "T5",
       "title": "Write the template's module skeleton \u2014 the five projects and their tests",
       "layer": "app",
       "deps": [
-        "T2"
+        "T1"
       ],
-      "acs": [],
+      "acs": [
+        "AC-15"
+      ],
       "dod": "Generating by hand from the template content produces projects that build once tokens are substituted",
       "files_hint": [
         ".template/module/content/"
@@ -106,11 +87,11 @@
       "status": "todo"
     },
     {
-      "id": "T7",
+      "id": "T6",
       "title": "Write the template's example vertical slice",
       "layer": "domain",
       "deps": [
-        "T6"
+        "T5"
       ],
       "acs": [
         "AC-02",
@@ -125,11 +106,11 @@
       "status": "todo"
     },
     {
-      "id": "T8",
+      "id": "T7",
       "title": "Write the template manifest and its symbols",
       "layer": "app",
       "deps": [
-        "T6"
+        "T5"
       ],
       "acs": [],
       "dod": "`dotnet new` instantiates the template into a scratch directory",
@@ -140,11 +121,11 @@
       "status": "todo"
     },
     {
-      "id": "T9",
+      "id": "T8",
       "title": "Write the wrapper's validation, collision check and generation",
       "layer": "app",
       "deps": [
-        "T8"
+        "T7"
       ],
       "acs": [
         "AC-05",
@@ -158,11 +139,11 @@
       "status": "todo"
     },
     {
-      "id": "T10",
+      "id": "T9",
       "title": "Write the wrapper's wiring, verification and rollback",
       "layer": "app",
       "deps": [
-        "T9"
+        "T8"
       ],
       "acs": [
         "AC-01",
@@ -177,11 +158,11 @@
       "status": "todo"
     },
     {
-      "id": "T11",
+      "id": "T10",
       "title": "Emit a solution filter for each generated module",
       "layer": "app",
       "deps": [
-        "T10"
+        "T9"
       ],
       "acs": [
         "AC-14"
@@ -195,11 +176,11 @@
       "status": "todo"
     },
     {
-      "id": "T12",
+      "id": "T11",
       "title": "Produce the generated module's initial migration",
       "layer": "migration",
       "deps": [
-        "T7"
+        "T6"
       ],
       "acs": [
         "AC-13"
@@ -213,12 +194,12 @@
       "status": "todo"
     },
     {
-      "id": "T13",
+      "id": "T12",
       "title": "Add the generate-and-build job to continuous integration",
       "layer": "tests",
       "deps": [
-        "T11",
-        "T12"
+        "T10",
+        "T11"
       ],
       "acs": [
         "AC-09"
@@ -231,11 +212,11 @@
       "status": "todo"
     },
     {
-      "id": "T14",
+      "id": "T13",
       "title": "Correct the documents this change invalidates",
       "layer": "docs",
       "deps": [
-        "T4"
+        "T3"
       ],
       "acs": [
         "AC-16"
@@ -250,13 +231,13 @@
       "status": "todo"
     },
     {
-      "id": "T15",
+      "id": "T14",
       "title": "Produce the Orders module with the generator",
       "layer": "wiring",
       "deps": [
-        "T5",
-        "T13",
-        "T14"
+        "T4",
+        "T12",
+        "T13"
       ],
       "acs": [
         "AC-17"

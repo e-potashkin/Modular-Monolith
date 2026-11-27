@@ -1,9 +1,9 @@
 ---
-id: T11
+id: T10
 title: "Emit a solution filter for each generated module"
 layer: "app"
-deps: ["T10"]
-blocks: ["T13"]
+deps: ["T9"]
+blocks: ["T12"]
 acs: ["AC-14"]
 files_hint: [".template/module/create-module.sh", "solution-filters/"]
 owner: "Eugene Potashkin"
@@ -13,12 +13,12 @@ status: "todo"
 step: ""
 ---
 
-# T11 — Emit a solution filter for each generated module
+# T10 — Emit a solution filter for each generated module
 
 ## Place in the sequence
 
-- **Blocked by:** T10 — Write the wrapper's wiring, verification and rollback · **Blocks:** T13 — Add the generate-and-build job to continuous integration · **Wave:** 7 — needs the wiring and rollback from T10.
-- **Lane:** shares the wrapper script with T10 — serialized.
+- **Blocked by:** T9 — Write the wrapper's wiring, verification and rollback · **Blocks:** T12 — Add the generate-and-build job to continuous integration · **Wave:** 6.
+- **Lane:** shares the wrapper script with T9 — serialized.
 
 ## Why (user story)
 
@@ -77,7 +77,7 @@ Internal — no API surface.
 
 | Case | Behaviour |
 |---|---|
-| A filter already exists for that name | Caught by the collision check in T9 before anything is written |
+| A filter already exists for that name | Caught by the collision check in T8 before anything is written |
 | A run that rolls back | The filter is deleted with everything else created |
 
 ## Definition of Done

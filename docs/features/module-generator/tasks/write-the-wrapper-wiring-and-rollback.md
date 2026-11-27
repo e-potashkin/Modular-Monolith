@@ -1,9 +1,9 @@
 ---
-id: T10
+id: T9
 title: "Write the wrapper's wiring, verification and rollback"
 layer: "app"
-deps: ["T9"]
-blocks: ["T11"]
+deps: ["T8"]
+blocks: ["T10"]
 acs: ["AC-01", "AC-07", "AC-08"]
 files_hint: [".template/module/create-module.sh"]
 owner: "Eugene Potashkin"
@@ -13,12 +13,12 @@ status: "todo"
 step: ""
 ---
 
-# T10 — Write the wrapper's wiring, verification and rollback
+# T9 — Write the wrapper's wiring, verification and rollback
 
 ## Place in the sequence
 
-- **Blocked by:** T9 — Write the wrapper's validation, collision check and generation · **Blocks:** T11 — Emit a solution filter for each generated module · **Wave:** 6 — needs generation from T9.
-- **Lane:** shares the wrapper script with T9 and T11 — serialized.
+- **Blocked by:** T8 — Write the wrapper's validation, collision check and generation · **Blocks:** T10 — Emit a solution filter for each generated module · **Wave:** 5.
+- **Lane:** shares the wrapper script with T8 and T10 — serialized.
 
 ## Why (user story)
 

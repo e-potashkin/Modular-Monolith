@@ -1,9 +1,9 @@
 ---
-id: T7
+id: T6
 title: "Write the template's example vertical slice"
 layer: "domain"
-deps: ["T6"]
-blocks: ["T12"]
+deps: ["T5"]
+blocks: ["T11"]
 acs: ["AC-02", "AC-04", "AC-12"]
 files_hint: [".template/module/content/"]
 owner: "Eugene Potashkin"
@@ -13,12 +13,12 @@ status: "todo"
 step: ""
 ---
 
-# T7 — Write the template's example vertical slice
+# T6 — Write the template's example vertical slice
 
 ## Place in the sequence
 
-- **Blocked by:** T6 — Write the template's module skeleton — the five projects and their tests · **Blocks:** T12 — Produce the generated module's initial migration · **Wave:** 4 — needs the skeleton from T6.
-- **Lane:** shares `.template/module/` with T6 — serialized.
+- **Blocked by:** T5 — Write the template's module skeleton — the five projects and their tests · **Blocks:** T11 — Produce the generated module's initial migration · **Wave:** 3.
+- **Lane:** shares `.template/module/` with T5 — serialized.
 
 ## Why (user story)
 
@@ -115,7 +115,7 @@ Adds the one example that reaches every layer, which is what teaches the convent
 |---|---|
 | Validation fails | The handler returns a validation result; the base controller renders it. The module maps no status code |
 | The caller has no identity | Denied by the base controller; the module does nothing special |
-| A module name that does not singularise | The entity name is the `--entity` option's job, in T9 |
+| A module name that does not singularise | The entity name is the `--entity` option's job, in T8 |
 
 ## Definition of Done
 

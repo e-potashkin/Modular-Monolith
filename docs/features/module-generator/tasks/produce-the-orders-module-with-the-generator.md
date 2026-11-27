@@ -1,8 +1,8 @@
 ---
-id: T15
+id: T14
 title: "Produce the Orders module with the generator"
 layer: "wiring"
-deps: ["T5", "T13", "T14"]
+deps: ["T4", "T12", "T13"]
 blocks: []
 acs: ["AC-17"]
 files_hint: ["src/Modules/Orders/", "ModularMonolith.slnx", "src/Host/", "solution-filters/"]
@@ -13,11 +13,11 @@ status: "todo"
 step: ""
 ---
 
-# T15 — Produce the Orders module with the generator
+# T14 — Produce the Orders module with the generator
 
 ## Place in the sequence
 
-- **Blocked by:** T5 — Add the module boundary rules and the wiring-completeness rule, T13 — Add the generate-and-build job to continuous integration, T14 — Correct the documents this change invalidates · **Blocks:** nothing · **Wave:** 9 — last; it is the proof the rest worked.
+- **Blocked by:** T4 — Add the module boundary rules and the wiring-completeness rule, T12 — Add the generate-and-build job to continuous integration, T13 — Correct the documents this change invalidates · **Blocks:** nothing · **Wave:** 8.
 - **Lane:** own lane.
 
 ## Why (user story)

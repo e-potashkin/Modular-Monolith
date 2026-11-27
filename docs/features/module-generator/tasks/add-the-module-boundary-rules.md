@@ -1,9 +1,9 @@
 ---
-id: T5
+id: T4
 title: "Add the module boundary rules and the wiring-completeness rule"
 layer: "tests"
-deps: ["T2"]
-blocks: ["T15"]
+deps: ["T1"]
+blocks: ["T14"]
 acs: ["AC-03"]
 files_hint: ["tests/ModularMonolith.ArchitectureTests/"]
 owner: "Eugene Potashkin"
@@ -13,11 +13,11 @@ status: "todo"
 step: ""
 ---
 
-# T5 — Add the module boundary rules and the wiring-completeness rule
+# T4 — Add the module boundary rules and the wiring-completeness rule
 
 ## Place in the sequence
 
-- **Blocked by:** T2 — Replace the module contract with an instance interface and a base class · **Blocks:** T15 — Produce the Orders module with the generator · **Wave:** 3 — parallel with the template branch; needs only the contract from T2.
+- **Blocked by:** T1 — Replace the module contract with an instance interface and a base class · **Blocks:** T14 — Produce the Orders module with the generator · **Wave:** 2.
 - **Lane:** own lane.
 
 ## Why (user story)

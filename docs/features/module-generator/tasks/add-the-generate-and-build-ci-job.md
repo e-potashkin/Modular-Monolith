@@ -1,9 +1,9 @@
 ---
-id: T13
+id: T12
 title: "Add the generate-and-build job to continuous integration"
 layer: "tests"
-deps: ["T11", "T12"]
-blocks: ["T15"]
+deps: ["T10", "T11"]
+blocks: ["T14"]
 acs: ["AC-09"]
 files_hint: [".github/workflows/ci.yml"]
 owner: "Eugene Potashkin"
@@ -13,11 +13,11 @@ status: "todo"
 step: ""
 ---
 
-# T13 — Add the generate-and-build job to continuous integration
+# T12 — Add the generate-and-build job to continuous integration
 
 ## Place in the sequence
 
-- **Blocked by:** T11 — Emit a solution filter for each generated module, T12 — Produce the generated module's initial migration · **Blocks:** T15 — Produce the Orders module with the generator · **Wave:** 8 — needs a generator that completes, from T11, and a migration from T12.
+- **Blocked by:** T10 — Emit a solution filter for each generated module, T11 — Produce the generated module's initial migration · **Blocks:** T14 — Produce the Orders module with the generator · **Wave:** 7.
 - **Lane:** own lane.
 
 ## Why (user story)

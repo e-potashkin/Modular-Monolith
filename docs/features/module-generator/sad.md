@@ -166,8 +166,7 @@ generator invents is something a module author then has to unlearn.
 └── content/                            what the template writes, token-substituted
     └── src/Modules/ModuleName/         the five projects plus tests/
 
-src/Host/ModularMonolith.Host/          folder unchanged; the project inside is renamed
-└── ModularMonolith.Api.csproj          …and its tests move beside it, in the same folder
+src/Host/ModularMonolith.Host/          unchanged, tests included
 src/SharedKernel/…Api/Modules/          the module contract, base class and discovery
 tests/ModularMonolith.ArchitectureTests the boundary suite: discovers modules as the host does,
                                         and asserts every src/Modules/ project is wired

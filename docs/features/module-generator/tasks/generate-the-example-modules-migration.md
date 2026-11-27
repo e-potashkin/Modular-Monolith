@@ -1,9 +1,9 @@
 ---
-id: T12
+id: T11
 title: "Produce the generated module's initial migration"
 layer: "migration"
-deps: ["T7"]
-blocks: ["T13"]
+deps: ["T6"]
+blocks: ["T12"]
 acs: ["AC-13"]
 files_hint: [".template/module/content/", ".template/module/create-module.sh"]
 owner: "Eugene Potashkin"
@@ -13,11 +13,11 @@ status: "todo"
 step: ""
 ---
 
-# T12 — Produce the generated module's initial migration
+# T11 — Produce the generated module's initial migration
 
 ## Place in the sequence
 
-- **Blocked by:** T7 — Write the template's example vertical slice · **Blocks:** T13 — Add the generate-and-build job to continuous integration · **Wave:** 5 — needs the example entity from T7.
+- **Blocked by:** T6 — Write the template's example vertical slice · **Blocks:** T12 — Add the generate-and-build job to continuous integration · **Wave:** 4.
 - **Lane:** migration layer — serialized by the engine.
 
 ## Why (user story)

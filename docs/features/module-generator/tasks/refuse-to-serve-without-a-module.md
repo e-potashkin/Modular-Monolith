@@ -1,9 +1,9 @@
 ---
-id: T4
+id: T3
 title: "Refuse to serve traffic without a module, and exempt the migration pass"
 layer: "wiring"
-deps: ["T3"]
-blocks: ["T14"]
+deps: ["T2"]
+blocks: ["T13"]
 acs: ["AC-10"]
 files_hint: ["src/Host/ModularMonolith.Host/Program.cs", "src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/", "src/Host/ModularMonolith.Host.Tests/"]
 owner: "Eugene Potashkin"
@@ -13,12 +13,12 @@ status: "todo"
 step: ""
 ---
 
-# T4 — Refuse to serve traffic without a module, and exempt the migration pass
+# T3 — Refuse to serve traffic without a module, and exempt the migration pass
 
 ## Place in the sequence
 
-- **Blocked by:** T3 — Discover modules from the dependency manifest · **Blocks:** T14 — Correct the documents this change invalidates · **Wave:** 3 — needs discovery from T3.
-- **Lane:** shares `src/Host/` with T3 — serialized.
+- **Blocked by:** T2 — Discover modules from the dependency manifest · **Blocks:** T13 — Correct the documents this change invalidates · **Wave:** 3.
+- **Lane:** shares `src/Host/` with T2 — serialized.
 
 ## Why (user story)
 

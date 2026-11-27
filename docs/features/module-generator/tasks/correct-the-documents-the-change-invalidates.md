@@ -1,9 +1,9 @@
 ---
-id: T14
+id: T13
 title: "Correct the documents this change invalidates"
 layer: "docs"
-deps: ["T4"]
-blocks: ["T15"]
+deps: ["T3"]
+blocks: ["T14"]
 acs: ["AC-16"]
 files_hint: ["CLAUDE.md", "docs/architecture-map.md", "src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/"]
 owner: "Eugene Potashkin"
@@ -13,11 +13,11 @@ status: "todo"
 step: ""
 ---
 
-# T14 — Correct the documents this change invalidates
+# T13 — Correct the documents this change invalidates
 
 ## Place in the sequence
 
-- **Blocked by:** T4 — Refuse to serve traffic without a module, and exempt the migration pass · **Blocks:** T15 — Produce the Orders module with the generator · **Wave:** 4 — as soon as the runtime behaviour it describes is settled, after T4.
+- **Blocked by:** T3 — Refuse to serve traffic without a module, and exempt the migration pass · **Blocks:** T14 — Produce the Orders module with the generator · **Wave:** 4.
 - **Lane:** own lane.
 
 ## Why (user story)
@@ -74,7 +74,7 @@ Internal — no API surface.
 - [ ] Correct `CLAUDE.md`'s authorization sentence so it does not contradict the base controller
 - [ ] Correct the architecture map's conventions entry, which describes a contract that was never built
 - [ ] Correct the module registry's own documentation comment
-- [ ] Update `CLAUDE.md`'s layout and commands for the host rename from T1
+- [ ] State the test-location rule in `CLAUDE.md`: a module keeps its tests inside its own folder; the host's and the shared kernel's stay in the shared test folder
 
 ## Edge cases
 

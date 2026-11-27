@@ -1,10 +1,10 @@
 ---
-id: T6
+id: T5
 title: "Write the template's module skeleton — the five projects and their tests"
 layer: "app"
-deps: ["T2"]
-blocks: ["T7", "T8"]
-acs: []
+deps: ["T1"]
+blocks: ["T6", "T7"]
+acs: ["AC-15"]
 files_hint: [".template/module/content/"]
 owner: "Eugene Potashkin"
 estimate: "M"
@@ -13,12 +13,12 @@ status: "todo"
 step: ""
 ---
 
-# T6 — Write the template's module skeleton — the five projects and their tests
+# T5 — Write the template's module skeleton — the five projects and their tests
 
 ## Place in the sequence
 
-- **Blocked by:** T2 — Replace the module contract with an instance interface and a base class · **Blocks:** T7 — Write the template's example vertical slice, T8 — Write the template manifest and its symbols · **Wave:** 3 — parallel with T5; needs the contract shape from T2.
-- **Lane:** shares `.template/module/` with T7 and T8 — serialized.
+- **Blocked by:** T1 — Replace the module contract with an instance interface and a base class · **Blocks:** T6 — Write the template's example vertical slice, T7 — Write the template manifest and its symbols · **Wave:** 2.
+- **Lane:** shares `.template/module/` with T6 and T7 — serialized.
 
 ## Why (user story)
 
@@ -48,7 +48,7 @@ Produces the files the template writes: the layer projects, their references, an
 
 ## Data delta
 
-No DB changes in this task; the example entity arrives in T7.
+No DB changes in this task; the example entity arrives in T6.
 
 ## API contract
 
@@ -56,7 +56,15 @@ Internal — no API surface.
 
 ## Acceptance criteria
 
-No acceptance criterion is satisfied directly by this task. It is groundwork; the criteria it enables are listed on the tasks that depend on it.
+### AC-15 — happy path, one rule for where tests live
+
+> **Given** the repository after this work
+> **When** a module author looks for a module's tests
+> **Then** they find them inside that module's own folder, and the written conventions state that
+> rule plainly alongside the rule that the host's and the shared kernel's tests stay in the shared
+> test folder
+>
+> — `spec.md §5, AC-15, verbatim` · full text: [spec.md](../spec.md)
 
 ## Checklist
 
@@ -64,14 +72,15 @@ No acceptance criterion is satisfied directly by this task. It is groundwork; th
 - [ ] Write the module class deriving from `ModuleBase`, carrying the attribute and its registrations
 - [ ] Write a `DependencyInjection.cs` per layer: `AddApi`, `AddApplication`, `AddInfrastructure`
 - [ ] Have `AddInfrastructure` call `AddModuleDataAccess` and `AddMigrationTarget` so the author never writes them
-- [ ] Create the three test projects with the repository's test packages
+- [ ] Create the three test projects under the module's own `tests/` folder, so a module is one directory
+- [ ] State the test-location rule in the generated module's README: a module keeps its tests; the host's and the shared kernel's stay in the repository's shared test folder
 
 ## Edge cases
 
 | Case | Behaviour |
 |---|---|
-| A module name that is also a C# keyword | Rejected by the wrapper's name rule in T9, not here |
-| The template's files are not valid C# because of the tokens | Expected; they are excluded from the solution and proved by the CI job in T13 |
+| A module name that is also a C# keyword | Rejected by the wrapper's name rule in T8, not here |
+| The template's files are not valid C# because of the tokens | Expected; they are excluded from the solution and proved by the CI job in T12 |
 
 ## Definition of Done
 
