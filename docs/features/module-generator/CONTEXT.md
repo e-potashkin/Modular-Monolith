@@ -36,5 +36,12 @@ feature only.
   the solution, and making the host depend on it. Both are made with the platform's own
   command-line tools rather than by editing text. A module's schema and its migration order are
   derived from its name, so neither is written into a shared file.
+- **Boundary suite** — the repository-wide tests that scan every module present and assert the
+  rules a module must not break. Written once, not generated per module, so a module written by
+  hand is covered too.
+- **Solution filter** — a saved subset of the solution a developer can open instead of the whole
+  thing. A generated module's filter holds that module, the shared kernel, the host and the
+  module's own tests.
+- **Reserved name** — a module name the generator refuses because the platform already uses it.
 - **Drift** — the state where the generator still runs but produces a module that no longer
   matches the skeleton, because the skeleton changed and the template did not.
