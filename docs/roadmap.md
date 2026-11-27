@@ -52,9 +52,15 @@ rules its own code makes testable.
 | # | Question | Type | Owner | Blocks |
 |---|---|:---:|:---:|:---:|
 | D1 | When the migration run fails partway through tenants × modules, does it stop or continue and report per tenant? | grilling | human | 2 |
-| D2 | Do two contexts' database-wide migration locks serialise or deadlock against one database? | prototype | agent | 2 |
-| D3 | Does a distinct migrations-history table name per module avoid the provider's any-schema existence check? | prototype | agent | 2 |
 | D4 | Which two domains do the example modules model? | grilling | human | 3 |
+
+Resolved during the scaffold stage — kept here as history, not as open work:
+
+- **Do two contexts' migration locks deadlock against one database?** No. Measured concurrent and
+  sequential application on EF Core 11; both correct, no deadlock → [ADR-0004](./adr/0004-module-owned-migrations.md).
+- **Does a distinct history table name per module avoid a provider collision?** The collision does
+  not reproduce on these versions, so the convention was dropped in favour of EF Core's default
+  name scoped to each module's schema → [ADR-0004](./adr/0004-module-owned-migrations.md).
 
 ## Decisions so far
 
@@ -64,6 +70,7 @@ rules its own code makes testable.
 - Each module owns its migrations; the runner lives in the API host as a start mode → [`docs/idea-brief.md`](./idea-brief.md)
 - Two example modules with one real boundary between them → [`docs/idea-brief.md`](./idea-brief.md)
 - Target framework `net11.0`, accepted knowing it shares an end-of-support date with the current long-term release → [`docs/idea-brief.md`](./idea-brief.md)
+- Migrations-history tables use EF Core's default name, scoped per module schema → [`docs/adr/0004-module-owned-migrations.md`](./adr/0004-module-owned-migrations.md)
 
 ## Dependency graph
 
