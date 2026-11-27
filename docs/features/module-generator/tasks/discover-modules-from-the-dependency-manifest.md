@@ -9,8 +9,8 @@ files_hint: ["src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/", "src/
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T2 — Discover modules from the dependency manifest

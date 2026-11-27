@@ -7,13 +7,12 @@ using ModularMonolith.SharedKernel.Infrastructure.Migrations;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Modules live in src/Modules and are passed explicitly; nothing registers itself by accident.
-// The array is empty until the first example module exists.
-System.Reflection.Assembly[] moduleAssemblies = [];
+// Modules are discovered from the dependency manifest: every project library named *.Modules.*.
+var moduleAssemblies = ModuleDiscovery.DiscoverAssemblies();
 
-builder.Services.AddSharedApplication(moduleAssemblies);
+builder.Services.AddSharedApplication([.. moduleAssemblies]);
 builder.Services.AddSharedInfrastructure(builder.Configuration);
-builder.Services.AddModules(builder.Configuration, moduleAssemblies);
+builder.Services.AddModules(builder.Configuration, [.. moduleAssemblies]);
 builder.Services.AddInfrastructureHealthChecks(builder.Configuration);
 
 builder.Services.AddAuthentication();

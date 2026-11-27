@@ -39,6 +39,9 @@
     <PackageVersion Include="AspNetCore.HealthChecks.MongoDb" Version="9.0.0" />
     <PackageVersion Include="AspNetCore.HealthChecks.AzureStorage" Version="7.0.0" />
   </ItemGroup>
+  <ItemGroup Label="Platform">
+    <PackageVersion Include="Microsoft.Extensions.DependencyModel" Version="11.0.0" />
+  </ItemGroup>
   <ItemGroup Label="Api">
     <PackageVersion Include="Asp.Versioning.Mvc" Version="10.2.1" />
     <PackageVersion Include="Asp.Versioning.Mvc.ApiExplorer" Version="10.2.1" />

@@ -31,7 +31,7 @@
         "Directory.Packages.props"
       ],
       "file": "docs/features/module-generator/tasks/discover-modules-from-the-dependency-manifest.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T3",
