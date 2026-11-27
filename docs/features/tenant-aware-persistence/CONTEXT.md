@@ -15,6 +15,15 @@ Feature-scoped glossary. Roles and terms used in `spec.md` come from here verbat
 - **API caller** — the authenticated client of a service built from the skeleton. May be a person
   through a front end, or another service.
 
+### Approval roles
+
+These do not act in the system; they sign off on what is built. They appear in the architecture
+document's stakeholder table and nowhere in the acceptance criteria.
+
+- **Tech Lead** — approves the architecture document.
+- **Security Lead** — approves the tenant isolation boundary. Required here because the
+  specification classifies the data confidential and the failure mode is silent.
+
 ### Domain terms
 
 - **Tenant** — a customer of the service, whose data lives in its own database. Identified by a
