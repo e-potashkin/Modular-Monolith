@@ -118,8 +118,9 @@ No DB changes. This task reads the registry through the cache built in T2.
 ### AC-04 — authorization
 
 > **Given** a deployment that has deliberately enabled accepting the tenant from the request
-> **When** a caller whose credential names no tenant supplies one in the single place configuration
-> names for it
+> **When** a caller whose credential names no tenant supplies one in the single request header whose
+> name configuration fixes — a header and nothing else, so the surface is one field rather than a
+> family of places
 > **Then** the system serves that tenant, and this is the only circumstance in which a tenant
 > supplied by the caller is used
 >
@@ -139,7 +140,7 @@ No DB changes. This task reads the registry through the cache built in T2.
 
 ## Checklist
 
-- [ ] Add the middleware: read the tenant from the credential, then the configured field as fallback — `…Api/Tenancy/`
+- [ ] Add the middleware: read the tenant from the credential, then — only if enabled — from the one configured request header, which is the sole admissible fallback source — `…Api/Tenancy/`
 - [ ] Look the tenant up through the cache; refuse missing, unknown and disabled with one code and no details
 - [ ] Hold the exemption list for the probes, and refuse anything not on it that has no tenant
 - [ ] Set the tenant on the scope exactly once, through the primitive from T4
@@ -155,7 +156,8 @@ No DB changes. This task reads the registry through the cache built in T2.
 | Unknown tenant | Refused, indistinguishably from disabled, by response and by timing |
 | Disabled tenant, still within the staleness window | Served — the accepted cost of not reading the registry per request |
 | A new endpoint nobody exempted | Refused — the safe direction of the asymmetry |
-| The request carries the tenant field twice | Treated as absent rather than picking one, so the choice is never silent |
+| The request carries the tenant header twice | Treated as absent rather than picking one, so the choice is never silent |
+| A tenant is supplied by query, route or host instead | Ignored — a header is the only admissible source, so the surface stays one field |
 
 ## Definition of Done
 

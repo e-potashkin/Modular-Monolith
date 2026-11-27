@@ -70,8 +70,10 @@ Internal — no API surface.
 ### AC-09 — happy path
 
 > **Given** a module author with background work to run for several tenants
-> **When** they run it through the skeleton's per-tenant runner, which opens one child scope per
-> tenant and processes tenants one at a time
+> **When** they run it through the skeleton's per-tenant runner — either the entry point that takes
+> the tenants they name, or the one that covers every enabled tenant, each named so the call site
+> says which it is — and the runner opens one child scope per tenant and processes tenants one at a
+> time
 > **Then** each tenant's work is carried out against that tenant's data; a failure before any tenant
 > has succeeded stops the run as systemic, a failure after at least one success is recorded and the
 > run continues, and the run reports which tenants succeeded and which failed — the same policy the
@@ -81,11 +83,12 @@ Internal — no API surface.
 
 ## Checklist
 
-- [ ] Add the runner: take work, list enabled tenants in a fixed order, open a child scope per tenant — `…Application/Tenancy/`
+- [ ] Add TWO named entry points: one taking the tenants the caller names, one covering every enabled tenant — `…Application/Tenancy/`
+- [ ] Name them so the call site says which it is; the estate-wide one must be the deliberate choice, not the default
 - [ ] Apply the failure policy: stop if the first tenant fails, record and continue after any success
 - [ ] Return which tenants succeeded and which failed, so a caller can exit non-zero
 - [ ] Reuse the failure-policy type the migration runner already has rather than writing a second one
-- [ ] Add an overload that runs work for one named tenant, which the consumer hook will use later
+- [ ] The caller-supplied entry point is what the consumer hook will use later, with the tenant taken from the message
 
 ## Edge cases
 
@@ -94,6 +97,8 @@ Internal — no API surface.
 | The first tenant fails | The run stops, treated as systemic; nothing else is attempted |
 | A later tenant fails | Recorded against that tenant; the run continues |
 | No enabled tenants | The run reports nothing to do rather than failing |
+| The caller names a tenant that is not enabled | Refused for that tenant, named in the report — the runner does not silently skip it |
+| The estate-wide entry point is used | A pool is opened for every enabled tenant, which interacts with the capacity rule — the task must say so where a caller will read it |
 | Work is cancelled mid-run | Stops between tenants, never mid-tenant without reporting it |
 | A tenant is disabled during the run | Its work still completes — the list was taken at the start |
 
@@ -102,5 +107,6 @@ Internal — no API surface.
 - [ ] A test asserts a first-tenant failure stops the run and attempts no other tenant
 - [ ] A test asserts a later failure is recorded and the remaining tenants still run
 - [ ] A test asserts each tenant's work ran against that tenant's data
+- [ ] A test covers both entry points, including a caller naming one tenant
 - [ ] The failure policy is the same code the migration pass uses, not a copy
 - [ ] lint + format clean

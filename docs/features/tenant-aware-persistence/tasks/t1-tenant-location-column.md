@@ -78,12 +78,15 @@ Internal — no API surface. `Location` is derived from a credential and never l
 ### AC-13 — domain invariant
 
 > **Given** a registry that already places one tenant at a database
-> **When** anything writes a second tenant whose stored location resolves to the same server, port
-> and database name as an existing tenant's
+> **When** anything writes a second tenant whose stored location, compared as text after lowercasing
+> the host and the database name and filling in the default port, equals an existing tenant's
 > **Then** the registry itself refuses the write, whoever is making it, so two tenants can never be
-> made to share one database by a mistake in whatever provisions them. This increment adds that
-> constraint to the registry even though it does not otherwise write to it, because the constraint
-> is what makes every other criterion here meaningful
+> made to share one database by a mistake in whatever provisions them. The comparison is textual on
+> purpose: it can live in the store and therefore hold against every writer, which name resolution
+> could not. Its cost is that two different host names for one server still both insert — a limit
+> recorded rather than closed. This increment adds that constraint to the registry even though it
+> does not otherwise write to it, because the constraint is what makes every other criterion here
+> meaningful
 >
 > — `spec.md §5, AC-13, verbatim` · full text: [spec.md](../spec.md)
 

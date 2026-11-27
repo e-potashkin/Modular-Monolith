@@ -8,7 +8,7 @@ acs: ["AC-12"]
 files_hint: ["tests/"]
 owner: "Eugene Potashkin"
 estimate: "M"
-context_budget: "S"
+context_budget: "M"
 status: "todo"
 step: ""
 ---
@@ -64,12 +64,16 @@ Internal — these assertions are made against the database server, not through 
 ### AC-12 — error
 
 > **Given** a service serving many tenants over a long period
-> **When** the registry stops listing a tenant as enabled, or gives it a different location
-> **Then** the connections the service was holding for that tenant are released once work already in
-> flight for it has finished, and the database then shows none held for it. Releasing is never
-> triggered by a tenant merely being idle or by a count being exceeded: an idle tenant's connections
-> are already returned by ordinary idle handling, and releasing underneath work in flight is how a
-> service breaks requests it had already accepted
+> **When** a tenant's held entry expires and the service re-reads the registry, finding the tenant no
+> longer enabled or placed at a different location
+> **Then** the connections that copy of the service was holding for that tenant are released once
+> work already in flight for it has finished, and that copy then holds none for it. Expiry triggers
+> the re-read whether or not anything is asking for that tenant, so a tenant that has gone quiet is
+> still noticed; the deadline is therefore the staleness window plus one registry read. Releasing is
+> never triggered by a tenant merely being idle or by a count being exceeded: an idle tenant's
+> connections are already returned without releasing anything, and releasing underneath work in
+> flight is how a service breaks requests it had already accepted. Each copy detects and releases on
+> its own schedule, so the criterion is about one copy, not the fleet
 >
 > — `spec.md §5, AC-12, verbatim` · full text: [spec.md](../spec.md)
 

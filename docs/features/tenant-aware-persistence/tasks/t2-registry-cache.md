@@ -81,6 +81,7 @@ Internal — no API surface.
 - [ ] An identifier that resolves to no enabled tenant caches nothing at all
 - [ ] Expose the window as configuration, defaulting to 60 seconds
 - [ ] Count registry reads so the per-request figure can be asserted
+- [ ] An expiring entry triggers a re-read even when nothing is asking for that tenant, so the connection holder learns a tenant was disabled — this is what makes release reach a quiet tenant
 
 ## Edge cases
 
@@ -90,6 +91,7 @@ Internal — no API surface.
 | A thousand unknown identifiers are named | Nothing is retained for any of them, and no connection is opened |
 | The registry is unreachable | Tenants currently held keep being served; those whose entries expired are refused |
 | Two requests for the same uncached tenant arrive together | At most one registry read, or two that both succeed — never a cached miss stored as a hit |
+| An entry expires while no request is in flight | The re-read still happens, because release depends on it |
 
 ## Definition of Done
 

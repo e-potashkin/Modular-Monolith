@@ -78,12 +78,16 @@ Internal — no API surface.
 ### AC-12 — error
 
 > **Given** a service serving many tenants over a long period
-> **When** the registry stops listing a tenant as enabled, or gives it a different location
-> **Then** the connections the service was holding for that tenant are released once work already in
-> flight for it has finished, and the database then shows none held for it. Releasing is never
-> triggered by a tenant merely being idle or by a count being exceeded: an idle tenant's connections
-> are already returned by ordinary idle handling, and releasing underneath work in flight is how a
-> service breaks requests it had already accepted
+> **When** a tenant's held entry expires and the service re-reads the registry, finding the tenant no
+> longer enabled or placed at a different location
+> **Then** the connections that copy of the service was holding for that tenant are released once
+> work already in flight for it has finished, and that copy then holds none for it. Expiry triggers
+> the re-read whether or not anything is asking for that tenant, so a tenant that has gone quiet is
+> still noticed; the deadline is therefore the staleness window plus one registry read. Releasing is
+> never triggered by a tenant merely being idle or by a count being exceeded: an idle tenant's
+> connections are already returned without releasing anything, and releasing underneath work in
+> flight is how a service breaks requests it had already accepted. Each copy detects and releases on
+> its own schedule, so the criterion is about one copy, not the fleet
 >
 > — `spec.md §5, AC-12, verbatim` · full text: [spec.md](../spec.md)
 
@@ -93,6 +97,7 @@ Internal — no API surface.
 - [ ] Overwrite the pool settings when building it: maximum 4, minimum 0, idle lifetime, timeout — a registered location asking for 50 still yields 4
 - [ ] Share that one data source across every module context of the tenant
 - [ ] Release on disable or relocation only, after in-flight work ends — never on a timer, never on a count
+- [ ] Detection is entry expiry re-reading the registry, so a tenant with no traffic is still noticed; the deadline is the staleness window plus one read
 - [ ] Delete the per-tenant context-factory cache and its tenant limit if any remains
 
 ## Edge cases
@@ -103,6 +108,8 @@ Internal — no API surface.
 | 8 concurrent operations for one tenant | Work waits, then fails after 15 seconds, rather than opening a fifth connection |
 | A tenant goes idle | Its connections return on their own within 70 seconds; the tenant is NOT evicted |
 | A tenant is disabled while a request is in flight | Release waits for that request to finish |
+| A disabled tenant has no traffic at all | Its entry still expires, the re-read still happens, and release still occurs — the criterion must not depend on someone asking for that tenant |
+| Another copy of the service holds the same tenant | Each copy detects and releases on its own schedule; the criterion is about one copy, not the fleet |
 | A thousand unknown identifiers are named | No data source is built for any of them |
 
 ## Definition of Done
@@ -111,5 +118,6 @@ Internal — no API surface.
 - [ ] A test drives 8 concurrent operations for one tenant and observes waiting, not growth
 - [ ] A test stops traffic and asserts 0 connections within 70 seconds without eviction
 - [ ] A test disables a tenant mid-request and asserts the in-flight request completes
+- [ ] A test disables a tenant with no traffic and asserts release still happens within the window plus one read
 - [ ] No pooled data access object exists anywhere in the solution
 - [ ] lint + format clean
