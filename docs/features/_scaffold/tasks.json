@@ -1,0 +1,84 @@
+{
+  "slug": "_scaffold",
+  "tasks": [
+    {
+      "id": "S1",
+      "title": "Create the solution, build configuration and folder structure with a bootable host",
+      "layer": "scaffold",
+      "deps": [],
+      "acs": [],
+      "dod": "`dotnet build ModularMonolith.slnx` succeeds; `dotnet run --project src/Host/ModularMonolith.Host` starts and answers a health request; every project targets net11.0 and resolves its versions from Directory.Packages.props",
+      "files_hint": [
+        "ModularMonolith.slnx",
+        "Directory.Build.props",
+        "Directory.Packages.props",
+        ".editorconfig",
+        "src/Host/ModularMonolith.Host/",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Domain/",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Application/",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Api/",
+        "src/SharedKernel/ModularMonolith.SharedKernel.TestUtilities/",
+        "src/Modules/.gitkeep"
+      ]
+    },
+    {
+      "id": "S2",
+      "title": "Add local infrastructure for the five external systems",
+      "layer": "scaffold",
+      "deps": ["S1"],
+      "acs": [],
+      "dod": "`docker compose up -d` brings PostgreSQL, RabbitMQ, Redis, MongoDB and the blob-storage emulator to a healthy state; the host reads their connection settings from configuration and reports each as healthy",
+      "files_hint": [
+        "docker-compose.yml",
+        "src/Host/ModularMonolith.Host/appsettings.Development.json",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Api/HealthChecks/"
+      ]
+    },
+    {
+      "id": "S3",
+      "title": "Wire the TUnit test harness, the architecture-test project and the skeleton smoke test",
+      "layer": "scaffold",
+      "deps": ["S1"],
+      "acs": [],
+      "dod": "`dotnet test ModularMonolith.slnx` runs green with the smoke test present; the smoke test boots the host in memory and asserts it answers; the architecture-test project exists and runs, with its first rule asserting the SharedKernel domain layer references no infrastructure",
+      "files_hint": [
+        "tests/ModularMonolith.ArchitectureTests/",
+        "src/SharedKernel/ModularMonolith.SharedKernel.TestUtilities/",
+        "tests/ModularMonolith.Host.Tests/SkeletonSmokeTests.cs"
+      ]
+    },
+    {
+      "id": "S4",
+      "title": "Set up module-owned EF Core migrations, the core schema and the migrate start mode",
+      "layer": "scaffold",
+      "deps": ["S2", "S3"],
+      "acs": [],
+      "dod": "a core-schema context exists with its own migrations folder and a distinct history table name; `dotnet run --project src/Host/ModularMonolith.Host -- migrate` applies it to a local database and the migration reverts cleanly; the convention for adding a module migration is documented and exercised once",
+      "files_hint": [
+        "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Persistence/CoreDbContext.cs",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Persistence/Migrations/",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Persistence/CoreDbContextFactory.cs",
+        "src/Host/ModularMonolith.Host/Migrations/MigrationRunner.cs"
+      ]
+    },
+    {
+      "id": "S5",
+      "title": "Add the GitHub Actions workflow running build, unit tests, integration tests and format check",
+      "layer": "scaffold",
+      "deps": ["S3"],
+      "acs": [],
+      "dod": "the workflow file is valid; its commands match the machine keys in docs/architecture-map.md; it runs on push and pull request and fails the build on a format violation",
+      "files_hint": [".github/workflows/ci.yml"]
+    },
+    {
+      "id": "S6",
+      "title": "Write CLAUDE.md from the conventions the architecture map fixes",
+      "layer": "scaffold",
+      "deps": ["S1"],
+      "acs": [],
+      "dod": "CLAUDE.md states the module layout, the error-handling convention, the ID strategy, the migration rules including the distinct-history-table-name requirement, the boundary rules and the pinned-library ceilings, and contains no employer or vendor identifying information",
+      "files_hint": ["CLAUDE.md"]
+    }
+  ]
+}
