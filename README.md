@@ -45,10 +45,18 @@ tests/
 4. No cross-schema foreign keys. Referential integrity between modules is the application's job.
 5. Architecture tests enforce these rules, so the boundary cannot erode quietly.
 
-## Tenancy
+## What this deliberately leaves out
 
-Database per tenant. A tenant registry resolves the connection per request, and the migration
-runner applies every module's migrations to every tenant database, core schema first.
+**Tenancy.** There is no tenant registry, no per-request tenant and no per-tenant connection. A
+service that needs multi-tenancy brings it as a package and picks its own isolation model —
+database per tenant, schema per tenant, or a discriminator — rather than inheriting one from a
+template. A complete implementation of database-per-tenant, with an isolation test against real
+databases, is preserved on the branch `feature/tenant-aware-persistence` as the reference a
+package would be built from. Reasoning:
+[ADR-0011](docs/adr/0011-tenancy-is-not-part-of-the-skeleton.md).
+
+**Authentication and authorization.** No scheme, no policy, no `[Authorize]`. Those are decisions
+of the service; the host leaves the pipeline position where a deployment adds its own.
 
 ## Stack
 

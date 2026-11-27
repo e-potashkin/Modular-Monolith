@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ModularMonolith.SharedKernel.Infrastructure.Persistence;
 
 namespace ModularMonolith.SharedKernel.Infrastructure.HealthChecks;
 
@@ -30,17 +31,9 @@ public static class InfrastructureHealthChecks
         var builder = services.AddHealthChecks();
         string[] tags = [ReadyTag];
 
-        if (configuration.GetConnectionString("Postgres") is { Length: > 0 } postgres)
+        if (configuration.GetConnectionString(ModuleDataAccess.ConnectionName) is { Length: > 0 } postgres)
         {
             builder.AddNpgSql(postgres, name: "postgres", tags: tags);
-        }
-
-        // The admin database holds the tenant registry, so without it NO tenant can be resolved and
-        // every request fails. It is checked separately because it may be a different server from
-        // the tenant databases, in which case the check above would not notice it was down.
-        if (configuration.GetConnectionString(DependencyInjection.AdminConnectionName) is { Length: > 0 } admin)
-        {
-            builder.AddNpgSql(admin, name: "admin", tags: tags);
         }
 
         if (configuration.GetConnectionString("RabbitMq") is { Length: > 0 } rabbit)

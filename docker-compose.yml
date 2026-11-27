@@ -10,7 +10,7 @@ services:
     environment:
       POSTGRES_USER: app
       POSTGRES_PASSWORD: app
-      POSTGRES_DB: modular_monolith_admin
+      POSTGRES_DB: modular_monolith
     ports:
       - "55432:5432"
     volumes:

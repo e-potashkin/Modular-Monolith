@@ -1,0 +1,60 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace ModularMonolith.SharedKernel.Infrastructure.Persistence;
+
+/// <summary>Registers a module's <see cref="DbContext"/> against the service's one database.</summary>
+public static class ModuleDataAccess
+{
+    /// <summary>The configuration key holding the database connection string.</summary>
+    public const string ConnectionName = "Postgres";
+
+    /// <summary>
+    /// Registers <typeparamref name="TContext"/> as a scoped context on the single configured
+    /// connection, with its migrations-history table in the module's own schema under EF Core's
+    /// default name. Two contexts in one database, each with its history table in its own schema,
+    /// track their migrations independently (ADR-0004).
+    /// </summary>
+    /// <typeparam name="TContext">The module's context.</typeparam>
+    /// <param name="services">The service collection to add to.</param>
+    /// <param name="schema">The module's schema, which also holds its history table.</param>
+    /// <returns>The same service collection, for chaining.</returns>
+    public static IServiceCollection AddModuleDataAccess<TContext>(
+        this IServiceCollection services,
+        string schema)
+        where TContext : DbContext
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrWhiteSpace(schema);
+
+        // AddDbContext registers the context scoped by default; that is deliberate.
+        services.AddDbContext<TContext>((provider, options) =>
+        {
+            var connectionString = provider.GetRequiredService<IConfiguration>()
+                .GetConnectionString(ConnectionName)
+                ?? throw new InvalidOperationException(
+                    $"No '{ConnectionName}' connection string is configured.");
+
+            ConfigureOptions(options, connectionString, schema);
+        });
+
+        return services;
+    }
+
+    /// <summary>
+    /// Points a context at the database and puts its migrations-history table in the owning schema.
+    /// Shared with the design-time factories so the tools see the same configuration.
+    /// </summary>
+    /// <param name="builder">The options builder to configure.</param>
+    /// <param name="connectionString">The connection string.</param>
+    /// <param name="schema">The owning schema.</param>
+    public static void ConfigureOptions(DbContextOptionsBuilder builder, string connectionString, string schema)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        builder.UseNpgsql(connectionString, npgsql =>
+            npgsql.MigrationsHistoryTable(HistoryRepository.DefaultTableName, schema));
+    }
+}

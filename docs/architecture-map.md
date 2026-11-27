@@ -46,9 +46,9 @@ C4Container
     Container(mod_a, "Orders", "C# library set", "Aggregate, commands, domain events, outbox")
     Container(mod_b, "Inventory", "C# library set", "Queries, stock projection, caching")
     Container(bus, "Message broker", "RabbitMQ", "Integration events between modules")
-    ContainerDb(pg, "Tenant databases", "PostgreSQL", "One database per tenant, one schema per module")
+    ContainerDb(pg, "Application database", "PostgreSQL", "One schema per module, plus core")
     ContainerDb(redis, "Cache", "Redis", "Distributed cache and locks")
-    ContainerDb(mongo, "Settings store", "MongoDB", "Per-tenant configuration")
+    ContainerDb(mongo, "Settings store", "MongoDB", "Configuration documents")
     ContainerDb(blob, "Blob storage", "Object storage", "Exported files")
     Rel(client, host, "HTTP")
     Rel(host, mod_a, "Registers and routes to")
@@ -83,7 +83,7 @@ line. The scaffold stage materializes them; from then on they are citable.
 - **Module wiring / registration:** each module exposes one `Add<Module>Module(...)` extension; the host calls one per module — `src/Modules/<M>/…Api/<M>Module.cs`
 - **Error handling:** handlers return `ErrorOr<T>`; no exceptions for expected failures. One base controller maps error type to status code, puts `code` in the `ProblemDetails` extensions, copies error metadata through, and folds validation errors into `ValidationProblemDetails` — `src/SharedKernel/…Api/Controllers/ApiController.cs`
 - **IDs:** GUID version 7, generated in the application with `Guid.CreateVersion7()`, never database-generated — `src/SharedKernel/…Domain/Abstractions/`
-- **Persistence / DB access:** one `DbContext` per module, created **per unit of work and discarded** — never pooled, because a recycled context can carry state across a tenant boundary. Each tenant has one connection pool, built and sized by the service rather than by the registry, and shared by all that tenant's module contexts → [ADR-0007](./adr/0007-per-tenant-data-source-not-context-pooling.md). Repository plus unit of work over the context — `src/Modules/<M>/…Infrastructure/Persistence/`
+- **Persistence / DB access:** one `DbContext` per module, registered scoped and **never pooled**, because a recycled context can carry state from one unit of work into the next. Repository plus unit of work over the context — `src/Modules/<M>/…Infrastructure/Persistence/`
 - **Migrations:** EF Core, owned by the module, in the module's Infrastructure project. One schema per module plus a `core` schema; each context's migrations-history table sits in its own schema under EF Core's default name. A shared entity mapped by more than one context is excluded from all but the owning context's migrations with `ExcludeFromMigrations` — `src/Modules/<M>/…Infrastructure/Migrations/`
 - **Tests:** TUnit with TUnit.Assertions; unit tests beside the module, integration tests against real dependencies via Testcontainers, database state reset by Respawn — `src/Modules/<M>/tests/`
 - **Inter-module communication:** never a direct table read. Either a module contract (a synchronous in-process call through `…Contracts`) or an integration event over the broker — `src/Modules/<M>/…Contracts/`
@@ -93,10 +93,9 @@ line. The scaffold stage materializes them; from then on they are citable.
 
 | Store | Engine | Accessed via | Notes |
 |---|---|---|---|
-| Tenant databases | PostgreSQL | EF Core / Npgsql | One database per tenant; one schema per module plus `core` |
-| Tenant registry | PostgreSQL | EF Core | Lists tenants and their connection strings. Lives in its own **admin** database, not in a tenant database — the service cannot enumerate tenants from inside the databases it is trying to enumerate. Migrated once, before any tenant. |
+| Application database | PostgreSQL | EF Core / Npgsql | One schema per module, plus `core` |
 | Cache and locks | Redis | StackExchange.Redis | Distributed cache; distributed locks |
-| Settings store | MongoDB | MongoDB driver | Per-tenant configuration documents |
+| Settings store | MongoDB | MongoDB driver | Configuration documents |
 | File storage | Object storage | Blob client | Exported files; Azurite in tests |
 | Message broker | RabbitMQ | MassTransit 8.x | Integration events between modules |
 
@@ -118,7 +117,7 @@ line. The scaffold stage materializes them; from then on they are citable.
 - **The `dotnet test` invocation needs the `--solution` switch**, because the repository opts into Microsoft.Testing.Platform in `global.json`. The older `dotnet test <solution>` form fails.
 - **Local infrastructure uses offset host ports** (55432, 55672, 56379, 57017, 50000) so the stack does not collide with another local stack on the default ports.
 - **The Inventory stock projection is eventually consistent**, so it cannot by itself prevent overselling. Where that invariant is enforced is open decision D5 in [roadmap](./roadmap.md); the example must answer it explicitly rather than leave the impression that a projection is a constraint.
-- **Migrations must be backward compatible.** The failure policy leaves the estate mixed between a partial failure and its fix, so a migration that drops or renames a column breaks the tenants that have not migrated → [ADR-0006](./adr/0006-migration-failure-policy.md).
+- **Migrations must be backward compatible.** The failure policy can leave the database part-migrated between a failure and its fix, so a migration that drops or renames a column breaks the version still running → [ADR-0006](./adr/0006-migration-failure-policy.md).
 - **No cross-schema foreign keys** means referential integrity between modules is the application's responsibility.
 - **Five external systems** means integration runs start five containers; expect a slow suite.
 

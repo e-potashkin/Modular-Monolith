@@ -22,13 +22,22 @@ dependencies anywhere in the solution.
 | # | Step | Source | Size | Status |
 |---|---|---|:---:|---|
 | 1 | Bootable skeleton — solution, build configuration, API host, local infrastructure, continuous integration and the architecture-test harness | idea-brief.md §5 Out of scope | M | idea |
-| 2 | Tenant-aware persistence with per-module migrations — tenant registry, per-request connection, `core` schema, module-owned migrations, `migrate` start mode → [`tenant-aware-persistence`](./features/tenant-aware-persistence/) | idea-brief.md §2 Problem | XL | spec'd |
+| 2 | Per-module persistence — one `DbContext` per module against one database, `core` schema, module-owned migrations with each history table in its own schema, `migrate` start mode and its failure policy | idea-brief.md §2 Problem | M | idea |
 | 3 | Orders module, write side — aggregate, domain events, repository, validation, own schema, own migrations, endpoints | idea-brief.md §7 Recommendation | L | idea |
 | 4 | Asynchronous module boundary — integration events, outbox, broker, idempotent consumer | idea-brief.md §7 Recommendation | L | idea |
 | 5 | Inventory module, read side — queries, pagination, caching, a stock projection fed by Orders | idea-brief.md §7 Recommendation | M | idea |
 | 6 | Cross-cutting toolkit — decide the feature set and the fidelity of each | idea-brief.md §5 Out of scope | S | idea |
 | 7 | Cross-cutting toolkit — build it → see [Not yet specified](#not-yet-specified) | idea-brief.md §5 Out of scope | fog | idea |
 | 8 | Module and use-case templates updated to carry per-module migrations | idea-brief.md §5 Out of scope | M | idea |
+
+> **Tenancy left this roadmap on 2026-11-27.** Step 2 originally built multi-tenancy in full, and
+> that work is complete on the branch `feature/tenant-aware-persistence`. It was taken out of the
+> skeleton because tenancy reaches a service as a package rather than as copied scaffolding, and
+> because the tenant registry belongs to whatever provisions tenants, not to a service that reads
+> it — [ADR-0011](./adr/0011-tenancy-is-not-part-of-the-skeleton.md). Step 2 is now the part of
+> that work every project needs regardless of its isolation model. A multi-tenancy package, built
+> from that branch, is a separate piece of work and not a step of this skeleton.
+
 
 Architecture tests are not a step. The harness ships in step 1, and every later step adds the
 rules its own code makes testable.

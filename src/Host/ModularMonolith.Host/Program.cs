@@ -21,9 +21,9 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
-// `dotnet run -- migrate` applies every module's migrations to every tenant database and exits.
+// `dotnet run -- migrate` applies every module's migrations to the database and exits.
 // It is a start mode of this host rather than a separate project, so the runner reuses the host's
-// configuration, logging and tenant registry. In Kubernetes it runs as a Job before the rollout.
+// configuration and logging. In Kubernetes it runs as a Job before the rollout.
 if (args.Contains("migrate", StringComparer.OrdinalIgnoreCase))
 {
     var runner = app.Services.GetRequiredService<MigrationRunner>();
@@ -32,8 +32,7 @@ if (args.Contains("migrate", StringComparer.OrdinalIgnoreCase))
     foreach (var failure in result.Failed)
     {
         app.Logger.LogError(
-            "Tenant {TenantId} did not migrate: {Target} failed. {Message}",
-            failure.TenantId,
+            "{Target} did not migrate. {Message}",
             failure.Target,
             failure.Message);
     }
@@ -43,8 +42,8 @@ if (args.Contains("migrate", StringComparer.OrdinalIgnoreCase))
         result.Succeeded.Count,
         result.Failed.Count);
 
-    // A pass with any failed tenant exits non-zero so the deployment fails loudly, even though
-    // the healthy tenants were migrated.
+    // A pass with any failed target exits non-zero so the deployment fails loudly, even though
+    // the healthy targets were applied.
     Environment.ExitCode = result.IsComplete ? 0 : 1;
     return;
 }
