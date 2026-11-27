@@ -85,7 +85,9 @@ Confirmed constraints to preserve (**owner-accepted**, decided during the interv
 - **The migration runner lives inside the API host** as a start mode, not in a separate project.
 - **All five external systems stay wired and tested:** PostgreSQL, RabbitMQ, Redis, MongoDB and blob
   storage (an emulator in tests).
-- **One slim contracts project plus a typed REST client example**, with no package-feed metadata.
+- ~~One slim contracts project plus a typed REST client example.~~ **Superseded during the roadmap
+  pass:** the owner dropped it. It is a cross-service publishing pattern, not a modular-monolith
+  one, and it was the only step that did not serve the destination.
 - **The `dotnet new` templates stay and are extended.** The reference implementation already ships
   templates for a module and for a use case, plus code snippets. The owner stated these need updates
   and improvements rather than replacement.
@@ -170,7 +172,8 @@ boundary, the outbox, and tenant isolation across at least two tenant databases.
 | Example modules | Two, plus one real boundary between them |
 | Target framework | `net11.0` |
 | External systems | Keep all five |
-| Contracts packages | Keep one slim example with a typed REST client |
+| Contracts packages | ~~Keep one slim example~~ — dropped during the roadmap pass as out of scope |
+| Tenancy implementation | Hand-rolled, not a third-party multitenancy library |
 | Project generation | Extend the existing `dotnet new` templates rather than replace them |
 | Repository content | No company-identifying information, ever |
 
@@ -178,6 +181,20 @@ boundary, the outbox, and tenant isolation across at least two tenant databases.
 five external systems, two example modules — buys a skeleton a real project can adopt almost
 unchanged. It costs build size, test-suite speed, and ongoing maintenance of example code. The owner
 chose parity at every point where parity and simplicity conflicted.
+
+**Decisions added during the roadmap pass.** Two choices were made after this brief was first
+written, and they supersede the text above where they conflict.
+
+1. **Tenancy is hand-rolled.** The leading open-source multitenancy library for .NET targets
+   `net11.0` and would supply tenant resolution and per-tenant connection strings off the shelf,
+   but its published packages now require accepting a maintenance-fee licence for
+   revenue-generating use. A skeleton that depends on it passes that obligation to every project
+   generated from it. Since no library solves the migrate-every-tenant loop anyway — that is
+   hand-rolled in every implementation found — the library would have covered only the easy half.
+   **Owner-accepted.** *Risk:* tenant resolution has edge cases a mature library already handles,
+   notably resolution during remote authentication callbacks and tenant switching invalidating a
+   cached scoped context.
+2. **The contracts and typed-client example is dropped.** See §5.
 
 **Credible alternatives rejected.** A single kitchen-sink example module (rejected: cannot
 demonstrate a boundary). Row-level tenancy with query filters (rejected: leaks through the raw-SQL
@@ -199,4 +216,6 @@ Next action: `/sdd:specify modular-monolith-skeleton`.
 | 1 | What is the failure policy when a migration run fails partway through tenants × modules? | A partial run leaves tenants inconsistent across modules; the skeleton would teach a pattern that breaks on first failure | Non-blocking — a design decision for the next stage | Decide during design: fail closed and stop, or continue and report per tenant | unassigned |
 | 2 | Which concrete domains do the two example modules model? | Affects readability and how obvious the boundary is; a badly chosen pair makes the integration event look artificial | Non-blocking | Pick during specification — `Orders` and `Catalog` is the working proposal, not an accepted decision | unassigned |
 | 3 | Should the open-source authorization layer mirror a particular policy shape? | If a project must later swap in a different authorization library, a mismatched shape forces a rewrite of every module's authorization attributes | Non-blocking | Decide during design, once the module authorization surface is drawn | unassigned |
-| 4 | Do the architecture tests need to enforce the no-cross-schema rule, or is convention enough? | Without an automated check, the module boundary erodes quietly as the codebase grows | Non-blocking | Decide during specification; an architecture test is the working proposal | unassigned |
+| 4 | Do the architecture tests need to enforce the no-cross-schema rule, or is convention enough? | Without an automated check, the module boundary erodes quietly as the codebase grows | Resolved during the roadmap pass — the rules are enforced, and each step adds the rules it makes testable | — | — |
+| 5 | Does a distinct migrations-history table name per module suffice, or do two contexts in one database collide? | A reported provider issue makes the history-table existence check match the table in any schema, so one module could believe its migrations are already applied | Non-blocking, but it must be settled before the migration pipeline is built | Prototype two contexts against one database and observe | unassigned |
+| 6 | Do two contexts' database-wide migration locks serialise or deadlock in one database? | The migration runner applies several modules to the same tenant database in sequence; a deadlock there stops every tenant | Non-blocking, settle before the migration pipeline is built | Prototype; no documentation covers it | unassigned |
