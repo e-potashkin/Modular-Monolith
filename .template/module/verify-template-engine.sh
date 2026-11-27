@@ -92,7 +92,9 @@ assert_clean_output "$WORK/out2"
 step "Assert no post action ran"
 AFTER_WORK="$(snapshot)"
 [ "$BEFORE_WORK" = "$AFTER_WORK" ] || fail "files next to the output changed (a solution or other file was touched)"
-grep -q 'Orders\|Inventory' "$WORK/Sentinel.slnx" && fail "generated projects were added to a solution"
+# The repository's own solution lists Orders now, so the sentinel is compared with its source, not searched for a name.
+cmp -s "$REPO/ModularMonolith.slnx" "$WORK/Sentinel.slnx" || fail "generated projects were added to a solution"
+grep -q 'Inventory' "$WORK/Sentinel.slnx" && fail "generated projects were added to a solution"
 AFTER_REPO="$(git -C "$REPO" status --porcelain)"
 [ "$BEFORE_REPO" = "$AFTER_REPO" ] || fail "the repository working tree changed during generation"
 

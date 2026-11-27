@@ -32,7 +32,7 @@ for item in src/SharedKernel src/Host tests Directory.Build.props Directory.Pack
   cp -R "$REPO/$item" "$W/$item"
 done
 find "$W" \( -name bin -o -name obj -o -name TestResults \) -type d -prune -exec rm -rf {} + 2>/dev/null || true
-mkdir -p "$W/src/Modules"
+bash "$HERE/blank-modules.sh" "$W"  # the tracked tree has a real module now; start the scratch copy without one
 
 step "Copy template content and substitute ModuleName=$MODULE EntityName=$ENTITY"
 GEN="$SCRATCH/gen"

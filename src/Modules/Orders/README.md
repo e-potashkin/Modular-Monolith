@@ -1,0 +1,38 @@
+# Orders module
+
+The Orders module is one directory. Its five projects and its tests all live here.
+
+```
+src/Modules/Orders/
+  ModularMonolith.Modules.Orders.Domain          entities and domain events
+  ModularMonolith.Modules.Orders.Application     commands, queries, handlers
+  ModularMonolith.Modules.Orders.Infrastructure  the DbContext, migrations, repositories
+  ModularMonolith.Modules.Orders.Api             the module class and the controllers
+  ModularMonolith.Modules.Orders.Contracts       what other modules may use
+  tests/                                             this module's tests
+```
+
+## Where tests live
+
+1. A module keeps its tests inside its own `tests/` folder. Find them next to the code.
+2. The host's tests and the shared kernel's tests stay in the repository's shared `tests/` folder.
+3. The architecture tests also stay in the shared `tests/` folder.
+
+Each test project in `tests/` runs on its own: `dotnet test --project <path to the test project>`.
+
+## Your next step: create the initial migration
+
+The generator does not create a migration. A module with no migration is valid, and you create the first one yourself.
+Run these commands from the repository root. The restore comes first, because the EF tools need the new projects' package assets:
+
+```bash
+dotnet restore ModularMonolith.slnx
+dotnet ef migrations add InitialCreate \
+  --project src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure \
+  --startup-project src/Host/ModularMonolith.Host \
+  --context OrdersDbContext \
+  --output-dir Persistence/Migrations
+```
+
+The migration creates the table for the example entity in the module's own schema.
+Apply it with `dotnet run --project src/Host/ModularMonolith.Host -- migrate`.

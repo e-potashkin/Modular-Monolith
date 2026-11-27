@@ -23,9 +23,10 @@ Each test project in `tests/` runs on its own: `dotnet test --project <path to t
 ## Your next step: create the initial migration
 
 The generator does not create a migration. A module with no migration is valid, and you create the first one yourself.
-Run this command from the repository root:
+Run these commands from the repository root. The restore comes first, because the EF tools need the new projects' package assets:
 
 ```bash
+dotnet restore ModularMonolith.slnx
 dotnet ef migrations add InitialCreate \
   --project src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Infrastructure \
   --startup-project src/Host/ModularMonolith.Host \

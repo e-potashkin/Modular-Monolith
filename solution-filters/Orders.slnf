@@ -1,0 +1,20 @@
+{
+  "solution": {
+    "path": "../ModularMonolith.slnx",
+    "projects": [
+      "src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/ModularMonolith.Modules.Orders.Domain.csproj",
+      "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/ModularMonolith.Modules.Orders.Application.csproj",
+      "src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/ModularMonolith.Modules.Orders.Infrastructure.csproj",
+      "src/Modules/Orders/ModularMonolith.Modules.Orders.Api/ModularMonolith.Modules.Orders.Api.csproj",
+      "src/Modules/Orders/ModularMonolith.Modules.Orders.Contracts/ModularMonolith.Modules.Orders.Contracts.csproj",
+      "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests/ModularMonolith.Modules.Orders.UnitTests.csproj",
+      "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/ModularMonolith.Modules.Orders.IntegrationTests.csproj",
+      "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests/ModularMonolith.Modules.Orders.ApiTests.csproj",
+      "src/SharedKernel/ModularMonolith.SharedKernel.Domain/ModularMonolith.SharedKernel.Domain.csproj",
+      "src/SharedKernel/ModularMonolith.SharedKernel.Application/ModularMonolith.SharedKernel.Application.csproj",
+      "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/ModularMonolith.SharedKernel.Infrastructure.csproj",
+      "src/SharedKernel/ModularMonolith.SharedKernel.Api/ModularMonolith.SharedKernel.Api.csproj",
+      "src/SharedKernel/ModularMonolith.SharedKernel.TestUtilities/ModularMonolith.SharedKernel.TestUtilities.csproj"
+    ]
+  }
+}

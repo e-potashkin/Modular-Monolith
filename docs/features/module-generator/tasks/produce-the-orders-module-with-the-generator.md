@@ -9,8 +9,8 @@ files_hint: ["src/Modules/Orders/", "ModularMonolith.slnx", "src/Host/", "soluti
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T14 — Produce the Orders module with the generator

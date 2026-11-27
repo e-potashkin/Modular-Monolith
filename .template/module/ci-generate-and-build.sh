@@ -18,7 +18,7 @@ trap cleanup EXIT
 echo "==> Copy the repository to $COPY"
 mkdir -p "$COPY"
 rsync -a --exclude .git/ --exclude bin/ --exclude obj/ --exclude TestResults/ --exclude solution-filters/ "$REPO/" "$COPY/"
-find "$COPY/src/Modules" -mindepth 1 -delete 2>/dev/null || true
+bash "$COPY/.template/module/blank-modules.sh" "$COPY"  # the real tree carries Orders; the throwaway module starts from none
 
 echo "==> Generate module $NAME in the copy"
 bash "$COPY/.template/module/create-module.sh" "$NAME"

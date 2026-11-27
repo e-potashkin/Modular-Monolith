@@ -131,8 +131,12 @@ wire_solution() {
 wire_host() {
   # Test seam: CREATE_MODULE_FORCE_FAIL=host skips the real command; the read-back below still runs.
   [ "${CREATE_MODULE_FORCE_FAIL:-}" != host ] || return 0
-  dotnet add "$HOST_CSPROJ" reference \
-    "$MODULE_DIR/ModularMonolith.Modules.$NAME.Api/ModularMonolith.Modules.$NAME.Api.csproj" >/dev/null
+  # The boundary suite's wiring rule (R1) wants every module project declared by the host, not only Api.
+  local l refs=()
+  for l in "${LAYERS[@]}"; do
+    refs+=("$MODULE_DIR/ModularMonolith.Modules.$NAME.$l/ModularMonolith.Modules.$NAME.$l.csproj")
+  done
+  dotnet add "$HOST_CSPROJ" reference "${refs[@]}" >/dev/null
 }
 
 verify_solution() { # prints the first project the solution does not list
@@ -146,8 +150,11 @@ verify_solution() { # prints the first project the solution does not list
 }
 
 verify_host() {
-  grep -E '<ProjectReference' "$HOST_CSPROJ" \
-    | grep -Eq "Modules[\\\\/]$NAME[\\\\/]ModularMonolith.Modules.$NAME.Api[\\\\/]ModularMonolith.Modules.$NAME.Api.csproj"
+  local l
+  for l in "${LAYERS[@]}"; do
+    grep -E '<ProjectReference' "$HOST_CSPROJ" \
+      | grep -Eq "Modules[\\\\/]$NAME[\\\\/]ModularMonolith.Modules.$NAME.$l[\\\\/]ModularMonolith.Modules.$NAME.$l.csproj" || return 1
+  done
 }
 
 wire_and_verify() {
@@ -187,7 +194,8 @@ report() {
   echo "Changed:"
   echo "  ModularMonolith.slnx"
   echo "  src/Host/ModularMonolith.Host/ModularMonolith.Host.csproj"
-  echo "Next step: create the module's initial migration (run from the repository root):"
+  echo "Next step: create the module's initial migration (run from the repository root; restore first, because the EF tools need the new projects' assets):"
+  echo "  dotnet restore ModularMonolith.slnx"
   echo "  dotnet ef migrations add InitialCreate \\"
   echo "    --project src/Modules/$NAME/ModularMonolith.Modules.$NAME.Infrastructure \\"
   echo "    --startup-project src/Host/ModularMonolith.Host \\"

@@ -13,8 +13,8 @@
 #      and calls .template/module/ci-generate-and-build.sh, and it starts no database (no `services:`).
 #   2. The script, run against the real repository:
 #      - exits 0, in at most 180 seconds (the budget; the elapsed time is reported);
-#      - leaves the tracked working tree untouched (git status/diff before == after), src/Modules/ still
-#        empty and no solution-filters/ at the repo root;
+#      - leaves the tracked working tree untouched (git status/diff before == after), src/Modules/ and
+#        solution-filters/ (the real Orders module and its filter) unchanged, no Throwaway module in either;
 #      - generated a module and built it, and ran the suites of that module;
 #      - never called docker (a failing `docker` shim sits first on PATH and records every call).
 #   3. The script, run in a scratch copy whose shared kernel was broken in a way the template depends on
@@ -101,10 +101,11 @@ DOCKER_LOG="$SCRATCH/docker-calls.log"; : >"$DOCKER_LOG"
 printf '#!/usr/bin/env bash\necho "docker $*" >>"%s"\nexit 1\n' "$DOCKER_LOG" >"$SHIM/docker"
 chmod +x "$SHIM/docker"
 
-snap() { (cd "$REPO" && { git status --porcelain --ignored; git diff | shasum; git diff --cached | shasum; { ls -A src/Modules 2>/dev/null | grep -v "^\.gitkeep$" || true; }; ls -d solution-filters 2>/dev/null || true; }); }
+snap() { (cd "$REPO" && { git status --porcelain --ignored; git diff | shasum; git diff --cached | shasum; { find src/Modules solution-filters -type f -not -path "*/bin/*" -not -path "*/obj/*" -not -path "*/TestResults/*" -print0 2>/dev/null | sort -z | xargs -0 shasum 2>/dev/null || true; }; }); }
 BEFORE="$(snap)"
-[ -z "$(ls -A "$REPO/src/Modules" 2>/dev/null | grep -v "^\.gitkeep$" || true)" ] || fail "precondition: src/Modules/ is not empty"
-[ ! -e "$REPO/solution-filters" ] || fail "precondition: solution-filters/ already exists at the repo root"
+# src/Modules/ holds the real Orders module and solution-filters/ its filter; the snapshot above hashes both,
+# so "untouched" below also proves the job generated its throwaway module in a copy, not here.
+[ ! -e "$REPO/src/Modules/Throwaway" ] || fail "precondition: a Throwaway module already exists in the real tree"
 
 START=$SECONDS
 set +e; OUT="$(cd "$REPO" && PATH="$SHIM:$PATH" bash "$JOB_SCRIPT" 2>&1)"; CODE=$?; set -e
@@ -115,8 +116,8 @@ echo "    elapsed: ${ELAPSED}s (budget ${BUDGET}s)"
 
 AFTER="$(snap)"
 [ "$BEFORE" = "$AFTER" ] || fail "the job body changed the tracked working tree. Diff: $(diff <(printf '%s' "$BEFORE") <(printf '%s' "$AFTER") | head -20)"
-[ -z "$(ls -A "$REPO/src/Modules" 2>/dev/null | grep -v "^\.gitkeep$" || true)" ] || fail "src/Modules/ is no longer empty after the job"
-[ ! -e "$REPO/solution-filters" ] || fail "solution-filters/ appeared at the repo root"
+[ ! -e "$REPO/src/Modules/Throwaway" ] || fail "the job body wrote its throwaway module into the real src/Modules/"
+[ ! -e "$REPO/solution-filters/Throwaway.slnf" ] || fail "the job body wrote Throwaway.slnf into the real solution-filters/"
 echo "    ok: the tracked tree is untouched"
 
 [ ! -s "$DOCKER_LOG" ] || fail "the job body called docker: $(cat "$DOCKER_LOG")"
@@ -131,7 +132,7 @@ echo "    ok: a module was generated, built, and its no-dependency suites ran"
 step "Negative: the job body fails when the shared kernel breaks the template"
 mkdir -p "$SCRATCH/broken"
 rsync -a --exclude bin/ --exclude obj/ --exclude TestResults/ --exclude solution-filters/ "$REPO/" "$SCRATCH/broken/"
-find "$SCRATCH/broken/src/Modules" -mindepth 1 -delete 2>/dev/null || true
+bash "$SCRATCH/broken/.template/module/blank-modules.sh" "$SCRATCH/broken"
 AGG="$(find "$SCRATCH/broken/src/SharedKernel" -name AggregateRoot.cs -print -quit)"
 [ -n "$AGG" ] || fail "test setup: AggregateRoot.cs not found in the scratch copy"
 grep -q 'void Raise(' "$AGG" || fail "test setup: AggregateRoot.Raise not found"

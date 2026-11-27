@@ -38,7 +38,7 @@ for item in src/SharedKernel src/Host tests .template Directory.Build.props Dire
   cp -R "$REPO/$item" "$BASE/$item"
 done
 find "$BASE" \( -name bin -o -name obj -o -name TestResults \) -type d -prune -exec rm -rf {} + 2>/dev/null || true
-mkdir -p "$BASE/src/Modules"
+bash "$HERE/blank-modules.sh" "$BASE"  # the tracked tree has a real module now; start without one
 cp "$HERE/create-module.sh" "$BASE/.template/module/create-module.sh"
 
 fresh() { rm -rf "$W"; cp -R "$BASE" "$W"; }
