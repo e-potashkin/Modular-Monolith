@@ -5,7 +5,7 @@ updated_at: "2026-11-27"
 reflects_commit: "06be942"
 language: ".NET 11 / C#"
 build_cmd: "dotnet build ModularMonolith.slnx"
-test_cmd: "dotnet test ModularMonolith.slnx"
+test_cmd: "dotnet test --solution ModularMonolith.slnx"
 lint_cmd: "dotnet format ModularMonolith.slnx --verify-no-changes"
 migration_tool: "ef-core"
 frontend: ""
@@ -114,7 +114,9 @@ line. The scaffold stage materializes them; from then on they are citable.
 
 - **MassTransit 8.x loses support on 31 December 2026.** Pinned deliberately to stay free; v9 is commercial. The skeleton's messaging abstractions sit behind SharedKernel interfaces so the broker library can be replaced without touching module code. Owner-accepted → [ADR-0005](./adr/0005-pin-free-library-versions.md)
 - **MediatR is pinned at 12.5.0**, the last free release, April 2025. No fixes will arrive. Same mitigation: the mediator is used through SharedKernel abstractions.
-- **Two migration behaviours are unverified** — whether a distinct history table name per module avoids the provider's any-schema existence check, and whether two contexts' database-wide migration locks serialise or deadlock against one database. Both must be settled by prototype before the migration pipeline is built → open decisions D2 and D3 in [roadmap](./roadmap.md).
+- **Migration behaviour, partially verified by the scaffold.** Applying the admin context and the core context to the same server produced distinct history tables (`__migrations_history_admin`, `__migrations_history_core`) with no collision, and the core migration applied, reverted and re-applied cleanly. The runner applies contexts **sequentially**, and EF takes a database-wide lock per application, so no deadlock arises in this design. What remains unverified is the **parallel** case — two contexts migrating one database at the same time — which this skeleton does not do → open decisions D2 and D3 in [roadmap](./roadmap.md).
+- **The `dotnet test` invocation needs the `--solution` switch**, because the repository opts into Microsoft.Testing.Platform in `global.json`. The older `dotnet test <solution>` form fails.
+- **Local infrastructure uses offset host ports** (55432, 55672, 56379, 57017, 50000) so the stack does not collide with another local stack on the default ports.
 - **No cross-schema foreign keys** means referential integrity between modules is the application's responsibility.
 - **Five external systems** means integration runs start five containers; expect a slow suite.
 
