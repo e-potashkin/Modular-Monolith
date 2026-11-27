@@ -16,7 +16,7 @@
 | T6 | Write the template's example vertical slice | domain | Eugene Potashkin | M | T5 | done | COMMIT |
 | T7 | Write the template manifest and its symbols | app | Eugene Potashkin | M | T5 | done | COMMIT |
 | T8 | Write the wrapper's validation, collision check and generation | app | Eugene Potashkin | M | T7 | done | COMMIT |
-| T9 | Write the wrapper's wiring, verification and rollback | app | Eugene Potashkin | M | T8 | todo | — |
+| T9 | Write the wrapper's wiring, verification and rollback | app | Eugene Potashkin | M | T8 | done | COMMIT |
 | T10 | Emit a solution filter for each generated module | app | Eugene Potashkin | S | T9 | todo | — |
 | T11 | Produce the generated module's initial migration | migration | Eugene Potashkin | S | T6 | todo | — |
 | T12 | Add the generate-and-build job to continuous integration | tests | Eugene Potashkin | M | T10, T11 | todo | — |

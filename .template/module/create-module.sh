@@ -79,13 +79,104 @@ generate() {
   dotnet new mm-module "${args[@]}" -o "$REPO" >/dev/null
 }
 
+# Wiring, verification and rollback (exit 4). The rollback restores byte-for-byte copies of the two
+# changed files and removes only the ONE recorded module folder; it never deletes by pattern.
+BACKUP_DIR=""; MODULE_DIR=""; FILTER_FILE=""
+LAYERS=(Domain Application Infrastructure Api Contracts)
+TESTS=(UnitTests IntegrationTests ApiTests)
+
+record() { # before acting: pristine copies of what the wiring will change, and the one folder to remove
+  BACKUP_DIR="$(mktemp -d)"
+  cp -p "$SLNX" "$BACKUP_DIR/ModularMonolith.slnx"
+  cp -p "$HOST_CSPROJ" "$BACKUP_DIR/host.csproj"
+  MODULE_DIR="$MODULES_DIR/$NAME"
+}
+
+rollback() { # site-message
+  local failed=()
+  cp -p "$BACKUP_DIR/ModularMonolith.slnx" "$SLNX" || failed+=("ModularMonolith.slnx")
+  cp -p "$BACKUP_DIR/host.csproj" "$HOST_CSPROJ" || failed+=("src/Host/ModularMonolith.Host/ModularMonolith.Host.csproj")
+  if [ -n "$MODULE_DIR" ]; then
+    rm -rf "$MODULE_DIR" || true
+    [ ! -e "$MODULE_DIR" ] || failed+=("src/Modules/$NAME")
+  fi
+  [ -z "$FILTER_FILE" ] || rm -f "$FILTER_FILE" || failed+=("$FILTER_FILE")
+  if [ ${#failed[@]} -gt 0 ]; then
+    echo "create-module: $1" >&2
+    echo "create-module: the rollback could not undo: ${failed[*]}. Restore them by hand (git checkout)." >&2
+    exit 4
+  fi
+  rm -rf "$BACKUP_DIR"
+  echo "create-module: $1 Every change was undone and the checkout is restored." >&2
+  exit 4
+}
+
+wire_solution() {
+  # Test seam: CREATE_MODULE_FORCE_FAIL=solution skips the real command; the read-back below still runs.
+  [ "${CREATE_MODULE_FORCE_FAIL:-}" != solution ] || return 0
+  local l t
+  for l in "${LAYERS[@]}"; do
+    dotnet sln "$SLNX" add --include-references false --solution-folder "src/Modules/$NAME" \
+      "$MODULE_DIR/ModularMonolith.Modules.$NAME.$l/ModularMonolith.Modules.$NAME.$l.csproj" >/dev/null
+  done
+  for t in "${TESTS[@]}"; do
+    dotnet sln "$SLNX" add --include-references false --solution-folder "src/Modules/$NAME/tests" \
+      "$MODULE_DIR/tests/ModularMonolith.Modules.$NAME.$t/ModularMonolith.Modules.$NAME.$t.csproj" >/dev/null
+  done
+}
+
+wire_host() {
+  # Test seam: CREATE_MODULE_FORCE_FAIL=host skips the real command; the read-back below still runs.
+  [ "${CREATE_MODULE_FORCE_FAIL:-}" != host ] || return 0
+  dotnet add "$HOST_CSPROJ" reference \
+    "$MODULE_DIR/ModularMonolith.Modules.$NAME.Api/ModularMonolith.Modules.$NAME.Api.csproj" >/dev/null
+}
+
+verify_solution() { # prints the first project the solution does not list
+  local p="ModularMonolith.Modules.$NAME" l t
+  for l in "${LAYERS[@]}"; do
+    grep -Eq "<Project[[:space:]]+Path=\"src/Modules/$NAME/$p.$l/$p.$l.csproj\"" "$SLNX" || { echo "$p.$l"; return 1; }
+  done
+  for t in "${TESTS[@]}"; do
+    grep -Eq "<Project[[:space:]]+Path=\"src/Modules/$NAME/tests/$p.$t/$p.$t.csproj\"" "$SLNX" || { echo "$p.$t"; return 1; }
+  done
+}
+
+verify_host() {
+  grep -E '<ProjectReference' "$HOST_CSPROJ" \
+    | grep -Eq "Modules[\\\\/]$NAME[\\\\/]ModularMonolith.Modules.$NAME.Api[\\\\/]ModularMonolith.Modules.$NAME.Api.csproj"
+}
+
+wire_and_verify() {
+  local missing
+  wire_solution || rollback "the solution change failed (slnx): dotnet sln add did not succeed."
+  if ! missing="$(verify_solution)"; then
+    rollback "the solution change did not take (slnx does not list $missing)."
+  fi
+  wire_host || rollback "the host change failed: dotnet add reference did not succeed."
+  verify_host || rollback "the host change did not take (host project has no reference to the module's Api project)."
+}
+
+report() {
+  echo "Created:"
+  (cd "$REPO" && find "src/Modules/$NAME" -type f | sort | sed 's/^/  /')
+  echo "Changed:"
+  echo "  ModularMonolith.slnx"
+  echo "  src/Host/ModularMonolith.Host/ModularMonolith.Host.csproj"
+  echo "Elapsed: $((SECONDS - START))s"
+}
+
 main() {
+  START=$SECONDS
   parse_args "$@"
   validate_name
   check_collisions
-  generate
-  # T9: wire the solution and host, verify, roll back on failure (exit 4). T10: solution filter.
-  echo "Created src/Modules/$NAME"
+  record
+  generate || rollback "generation failed."
+  wire_and_verify
+  # T10: solution filter (record FILTER_FILE before creating it).
+  rm -rf "$BACKUP_DIR"
+  report
 }
 
 main "$@"

@@ -155,7 +155,7 @@
         ".template/module/create-module.sh"
       ],
       "file": "docs/features/module-generator/tasks/write-the-wrapper-wiring-and-rollback.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T10",
