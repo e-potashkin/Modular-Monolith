@@ -117,6 +117,7 @@ line. The scaffold stage materializes them; from then on they are citable.
 - **Migration behaviour, verified by prototype.** Two contexts sharing one database track their migrations independently, whether their history tables share a name or not, and concurrent application does not deadlock. Measured on EF Core 11 and the PostgreSQL provider 11; see [ADR-0004](./adr/0004-module-owned-migrations.md). Not measured: whether the migration lock serialises under long-running migrations.
 - **The `dotnet test` invocation needs the `--solution` switch**, because the repository opts into Microsoft.Testing.Platform in `global.json`. The older `dotnet test <solution>` form fails.
 - **Local infrastructure uses offset host ports** (55432, 55672, 56379, 57017, 50000) so the stack does not collide with another local stack on the default ports.
+- **Migrations must be backward compatible.** The failure policy leaves the estate mixed between a partial failure and its fix, so a migration that drops or renames a column breaks the tenants that have not migrated → [ADR-0006](./adr/0006-migration-failure-policy.md).
 - **No cross-schema foreign keys** means referential integrity between modules is the application's responsibility.
 - **Five external systems** means integration runs start five containers; expect a slow suite.
 
