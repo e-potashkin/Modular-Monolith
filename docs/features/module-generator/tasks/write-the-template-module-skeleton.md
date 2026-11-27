@@ -9,8 +9,8 @@ files_hint: [".template/module/content/"]
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T5 — Write the template's module skeleton — the five projects and their tests

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\ModularMonolith.Modules.ModuleName.Domain\ModularMonolith.Modules.ModuleName.Domain.csproj" />
+    <ProjectReference Include="..\ModularMonolith.Modules.ModuleName.Contracts\ModularMonolith.Modules.ModuleName.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\SharedKernel\ModularMonolith.SharedKernel.Application\ModularMonolith.SharedKernel.Application.csproj" />
+  </ItemGroup>
+
+</Project>

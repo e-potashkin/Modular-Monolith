@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="TUnit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\ModularMonolith.Modules.ModuleName.Domain\ModularMonolith.Modules.ModuleName.Domain.csproj" />
+    <ProjectReference Include="..\..\ModularMonolith.Modules.ModuleName.Application\ModularMonolith.Modules.ModuleName.Application.csproj" />
+  </ItemGroup>
+</Project>
