@@ -40,6 +40,12 @@ tenant established refuses to run rather than falling back to a default. Module 
 this as ordinary data access — they ask for their module's store and get the current tenant's — so
 the safe path is also the path of least effort.
 
+The service holds one set of connections per tenant, shared by all of that tenant's modules, and it
+decides how large that set may be rather than inheriting the figure from whatever registered the
+tenant. Data access objects themselves are created fresh for each piece of work and thrown away;
+nothing is recycled between tenants, because an object carried from one tenant's work to another's
+is the failure this increment exists to prevent.
+
 <!-- Decision overrides land here. -->
 
 ## 2. Goals
@@ -220,11 +226,12 @@ while the caller's answer still revealed none of it
 ### AC-12 (US-06) — error
 
 **Given** a service serving many tenants over a long period
-**When** a tenant is evicted from the cache, either because it has not been used recently and the
-cache is full, or because its entry has expired and the registry no longer lists it as enabled
-**Then** everything the service was holding for that tenant is released — its cache entry, the
-pool of prepared data access for it, and the database connections that pool held — after any work
-already in flight for that tenant has finished, so its use does not grow without limit
+**When** the registry stops listing a tenant as enabled, or gives it a different location
+**Then** the connections the service was holding for that tenant are released once work already in
+flight for it has finished, and the database then shows none held for it. Releasing is never
+triggered by a tenant merely being idle or by a count being exceeded: an idle tenant's connections
+are already returned by ordinary idle handling, and releasing underneath work in flight is how a
+service breaks requests it had already accepted
 
 ### AC-13 (US-02) — domain invariant
 
@@ -244,12 +251,14 @@ is what makes every other criterion here meaningful
 | Added latency p99 of establishing the tenant | ≤ 20 ms | the same two probes and the same per-request difference, 99th percentile |
 | Registry reads per request | ≤ 1, and 0 while the tenant is held in the cache | count of registry queries per request under a repeated-caller load |
 | Registry staleness window | ≤ 60 s between a tenant being disabled and being refused. The entry expires 60 s after it was written, not 60 s after it was last used — a continuously busy tenant must expire on the same schedule as an idle one, or a disabled tenant with traffic would never be refused | measured by disabling a tenant that is under sustained traffic and timing until its requests are refused |
-| Database connections held | ≤ 4 per tenant, enforced as a hard pool limit, not an expectation. One pool exists per tenant and is shared by all that tenant's module contexts. A context that cannot obtain a connection waits and then fails rather than opening a fifth — this bounds concurrency per tenant on purpose, so the server limit cannot be overrun | connection count on the database server during a load test across 20 tenants, plus a test asserting the configured limit |
-| Tenants held in the cache | ≤ 20 by default, least-recently-used evicted beyond that. The default is chosen so that 20 tenants × 4 connections stays under a 100-connection server | cache size counter, asserted by a convention test |
-| Headroom against the server's connection limit | tenants held × connections per tenant ≤ 80% of the server's configured limit — 20 × 4 = 80 against 100. Raising either figure requires raising the server limit or putting a connection proxy in front; the service refuses to start rather than exceed it silently | a startup check comparing the two configured figures against the server's reported limit, and a test asserting the service refuses to start when they exceed it |
-| Retained contexts per tenant per module | ≤ 8. This bounds MEMORY and is unrelated to the connection limit above, which bounds concurrency: eight prepared contexts may exist while at most four of them hold a connection at any moment | the configured pool size, asserted by a convention test |
-| Tenant resolution failures caused by the service itself | 0 across the isolation and load tests | test run output |
+| Connections held per tenant, per process | ≤ 4, and the figure is the service's, not the registry's: the service overwrites whatever pool settings a tenant's registered location carries before using it | a test registering a tenant whose location asks for 50 connections, then asserting the database shows at most 4 for it under concurrent load |
+| Concurrency per tenant, per process | work beyond 4 concurrent database operations for one tenant waits, then fails after 15 s rather than opening a fifth connection | a load test driving 8 concurrent operations for one tenant and observing waiting rather than growth |
+| Connections held for an idle tenant | 0 within 70 s of its last use, without the tenant being evicted or its entry removed | connection count on the database server 70 s after traffic for a tenant stops |
+| Tenants held at once | no ceiling imposed by the service — the number is whatever the registry enables. Exactly 0 is held for any identifier that is not an enabled tenant, however many are named | a test naming 1000 unknown tenants and asserting 0 are retained and 0 connections opened |
+| Headroom against the server's connection limit | peak concurrently active tenants × 4, plus the registry's own connections, multiplied by the number of running copies of the service, plus the migration pass, ≤ 80% of the server's limit | a documented capacity rule plus an alert on the server's own connection count; it is not enforced at startup, because one copy of the service cannot know how many others are running |
+| Scale beyond that headroom | at more than 20 concurrently active tenants per running copy against a 100-connection server, a connection proxy that multiplexes becomes necessary, together with a per-database connection limit set when the tenant is provisioned — the only bound that holds across every running copy. Both are named in the conventions document rather than built here | the conventions document states the figure and both measures; the capacity rule computes it from the configured connections per tenant and the server's limit |
 | Isolation test runtime | ≤ 60 s for the two-tenant suite | continuous integration job duration |
+| Tenant resolution failures caused by the service itself | 0 across the isolation and load tests | test run output |
 
 ## 6.1 Security / privacy
 
@@ -312,6 +321,8 @@ is what makes every other criterion here meaningful
 - [ ] Should a tenant whose database is unreachable fail its own requests only, or be treated as
   disabled until it recovers? Default now: its requests fail and nothing else changes. — owner:
   unassigned, due: before `sdd:design`
-- [ ] Is 20 tenants a sensible default cache size for the skeleton, given that exceeding it needs a
-  raised server limit or a connection proxy? Default now: 20, sized for a 100-connection server. —
-  owner: unassigned, due: before `sdd:tasks`
+- [ ] Should the skeleton promise a connection bound it enforces inside one process, accepting that
+  holding fewer tenants means reconnecting constantly, or a per-tenant bound plus a documented
+  capacity rule, with a connection proxy as the path beyond it? Default now: the per-tenant bound
+  and the capacity rule, which is what every implementation examined does. — owner: Eugene
+  Potashkin, due: before `sdd:design`
