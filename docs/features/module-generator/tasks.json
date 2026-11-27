@@ -1,0 +1,275 @@
+{
+  "slug": "module-generator",
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Rename the host project and move its tests beside it",
+      "layer": "wiring",
+      "deps": [],
+      "acs": [
+        "AC-15"
+      ],
+      "dod": "The solution builds and every existing test passes",
+      "files_hint": [
+        "ModularMonolith.slnx",
+        "src/Host/",
+        "tests/ModularMonolith.Host.Tests/",
+        ".github/workflows/ci.yml",
+        "CLAUDE.md"
+      ],
+      "file": "docs/features/module-generator/tasks/rename-the-host-project-and-move-its-tests.md",
+      "status": "todo"
+    },
+    {
+      "id": "T2",
+      "title": "Replace the module contract with an instance interface and a base class",
+      "layer": "wiring",
+      "deps": [
+        "T1"
+      ],
+      "acs": [],
+      "dod": "The solution builds; `ModuleRegistry` no longer holds static mutable state",
+      "files_hint": [
+        "src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/"
+      ],
+      "file": "docs/features/module-generator/tasks/replace-the-module-contract-and-its-registry.md",
+      "status": "todo"
+    },
+    {
+      "id": "T3",
+      "title": "Discover modules from the dependency manifest",
+      "layer": "wiring",
+      "deps": [
+        "T2"
+      ],
+      "acs": [
+        "AC-11"
+      ],
+      "dod": "A test asserts a referenced-but-unused module project is discovered",
+      "files_hint": [
+        "src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/",
+        "src/Host/ModularMonolith.Host/Program.cs",
+        "Directory.Packages.props"
+      ],
+      "file": "docs/features/module-generator/tasks/discover-modules-from-the-dependency-manifest.md",
+      "status": "todo"
+    },
+    {
+      "id": "T4",
+      "title": "Refuse to serve traffic without a module, and exempt the migration pass",
+      "layer": "wiring",
+      "deps": [
+        "T3"
+      ],
+      "acs": [
+        "AC-10"
+      ],
+      "dod": "A test asserts serving refuses with no module and the message names what was searched",
+      "files_hint": [
+        "src/Host/ModularMonolith.Host/Program.cs",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/",
+        "src/Host/ModularMonolith.Host.Tests/"
+      ],
+      "file": "docs/features/module-generator/tasks/refuse-to-serve-without-a-module.md",
+      "status": "todo"
+    },
+    {
+      "id": "T5",
+      "title": "Add the module boundary rules and the wiring-completeness rule",
+      "layer": "tests",
+      "deps": [
+        "T2"
+      ],
+      "acs": [
+        "AC-03"
+      ],
+      "dod": "Each rule has a test that fails against a deliberately broken fixture",
+      "files_hint": [
+        "tests/ModularMonolith.ArchitectureTests/"
+      ],
+      "file": "docs/features/module-generator/tasks/add-the-module-boundary-rules.md",
+      "status": "todo"
+    },
+    {
+      "id": "T6",
+      "title": "Write the template's module skeleton \u2014 the five projects and their tests",
+      "layer": "app",
+      "deps": [
+        "T2"
+      ],
+      "acs": [],
+      "dod": "Generating by hand from the template content produces projects that build once tokens are substituted",
+      "files_hint": [
+        ".template/module/content/"
+      ],
+      "file": "docs/features/module-generator/tasks/write-the-template-module-skeleton.md",
+      "status": "todo"
+    },
+    {
+      "id": "T7",
+      "title": "Write the template's example vertical slice",
+      "layer": "domain",
+      "deps": [
+        "T6"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-04",
+        "AC-12"
+      ],
+      "dod": "The generated example builds and its unit tests pass",
+      "files_hint": [
+        ".template/module/content/"
+      ],
+      "file": "docs/features/module-generator/tasks/write-the-template-example-slice.md",
+      "status": "todo"
+    },
+    {
+      "id": "T8",
+      "title": "Write the template manifest and its symbols",
+      "layer": "app",
+      "deps": [
+        "T6"
+      ],
+      "acs": [],
+      "dod": "`dotnet new` instantiates the template into a scratch directory",
+      "files_hint": [
+        ".template/module/.template.config/template.json"
+      ],
+      "file": "docs/features/module-generator/tasks/write-the-template-manifest.md",
+      "status": "todo"
+    },
+    {
+      "id": "T9",
+      "title": "Write the wrapper's validation, collision check and generation",
+      "layer": "app",
+      "deps": [
+        "T8"
+      ],
+      "acs": [
+        "AC-05",
+        "AC-06"
+      ],
+      "dod": "A test runs the wrapper against each refusal case and asserts the working tree is byte-identical afterwards",
+      "files_hint": [
+        ".template/module/create-module.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/write-the-wrapper-validation-and-generation.md",
+      "status": "todo"
+    },
+    {
+      "id": "T10",
+      "title": "Write the wrapper's wiring, verification and rollback",
+      "layer": "app",
+      "deps": [
+        "T9"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-07",
+        "AC-08"
+      ],
+      "dod": "A test simulates a wiring change that does not take and asserts the working tree is restored",
+      "files_hint": [
+        ".template/module/create-module.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/write-the-wrapper-wiring-and-rollback.md",
+      "status": "todo"
+    },
+    {
+      "id": "T11",
+      "title": "Emit a solution filter for each generated module",
+      "layer": "app",
+      "deps": [
+        "T10"
+      ],
+      "acs": [
+        "AC-14"
+      ],
+      "dod": "Opening the generated filter builds the module and runs its tests",
+      "files_hint": [
+        ".template/module/create-module.sh",
+        "solution-filters/"
+      ],
+      "file": "docs/features/module-generator/tasks/emit-the-per-module-solution-filter.md",
+      "status": "todo"
+    },
+    {
+      "id": "T12",
+      "title": "Produce the generated module's initial migration",
+      "layer": "migration",
+      "deps": [
+        "T7"
+      ],
+      "acs": [
+        "AC-13"
+      ],
+      "dod": "A generated module's migration applies and reverts cleanly against a container",
+      "files_hint": [
+        ".template/module/content/",
+        ".template/module/create-module.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/generate-the-example-modules-migration.md",
+      "status": "todo"
+    },
+    {
+      "id": "T13",
+      "title": "Add the generate-and-build job to continuous integration",
+      "layer": "tests",
+      "deps": [
+        "T11",
+        "T12"
+      ],
+      "acs": [
+        "AC-09"
+      ],
+      "dod": "The job fails when the shared kernel changes in a way that breaks the template",
+      "files_hint": [
+        ".github/workflows/ci.yml"
+      ],
+      "file": "docs/features/module-generator/tasks/add-the-generate-and-build-ci-job.md",
+      "status": "todo"
+    },
+    {
+      "id": "T14",
+      "title": "Correct the documents this change invalidates",
+      "layer": "docs",
+      "deps": [
+        "T4"
+      ],
+      "acs": [
+        "AC-16"
+      ],
+      "dod": "No document describes the explicit module array or the `Add<Module>Module` contract",
+      "files_hint": [
+        "CLAUDE.md",
+        "docs/architecture-map.md",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/"
+      ],
+      "file": "docs/features/module-generator/tasks/correct-the-documents-the-change-invalidates.md",
+      "status": "todo"
+    },
+    {
+      "id": "T15",
+      "title": "Produce the Orders module with the generator",
+      "layer": "wiring",
+      "deps": [
+        "T5",
+        "T13",
+        "T14"
+      ],
+      "acs": [
+        "AC-17"
+      ],
+      "dod": "`src/Modules/Orders/` exists and was produced by the generator, not by hand",
+      "files_hint": [
+        "src/Modules/Orders/",
+        "ModularMonolith.slnx",
+        "src/Host/",
+        "solution-filters/"
+      ],
+      "file": "docs/features/module-generator/tasks/produce-the-orders-module-with-the-generator.md",
+      "status": "todo"
+    }
+  ]
+}
