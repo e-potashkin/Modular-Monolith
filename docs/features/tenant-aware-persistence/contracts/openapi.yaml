@@ -1,0 +1,162 @@
+openapi: 3.1.0
+
+info:
+  title: Tenant-aware persistence
+  version: 0.1.0
+  description: |
+    This increment defines no resources. It defines the request behaviour that every future
+    operation in this service inherits: how the tenant is established, what happens when it cannot
+    be, and which operations are deliberately exempt.
+
+    A service built from this skeleton serves several tenants, each with its own database. Isolation
+    is enforced by which database a request connects to, not by how its queries are written, so the
+    tenant must be established before any operation runs. The components below are what a module's
+    endpoints reference rather than restate — one refusal shape, one error envelope, one security
+    scheme. The only operations described here are the two probes, because they are the only
+    operations that exist until the first module arrives.
+
+servers:
+  - url: https://api.example.test
+    description: Production
+  - url: http://localhost:5199
+    description: Local
+
+# Every operation requires a credential unless it declares `security: []`.
+# The credential also names the tenant; see the TenantCredential scheme.
+security:
+  - TenantCredential: []
+
+paths:
+  /health:
+    get:
+      summary: Liveness - the process is running
+      operationId: getLiveness
+      description: |
+        Deliberately not tenant-scoped, and deliberately exempt from tenant establishment. It
+        reports only that the process is up; it reaches no database and takes no credential.
+      security: []
+      tags: [probes]
+      responses:
+        "200":
+          description: The process is running.
+          content:
+            text/plain:
+              schema:
+                type: string
+                enum: [Healthy]
+              example: Healthy
+
+  /health/ready:
+    get:
+      summary: Readiness - every dependency answers
+      operationId: getReadiness
+      description: |
+        Deliberately not tenant-scoped. Reports whether every external dependency answers,
+        including the admin database that holds the tenant registry. Without that database no
+        tenant can be established, so a service that cannot reach it is not ready even though its
+        process is healthy.
+      security: []
+      tags: [probes]
+      responses:
+        "200":
+          description: Every dependency answers.
+          content:
+            text/plain:
+              schema:
+                type: string
+                enum: [Healthy]
+              example: Healthy
+        "503":
+          description: At least one dependency does not answer.
+          content:
+            text/plain:
+              schema:
+                type: string
+                enum: [Unhealthy]
+              example: Unhealthy
+
+components:
+  securitySchemes:
+    TenantCredential:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        A signed credential. When it names a tenant, that tenant is used and anything the request
+        carries is ignored - enabling the header below can never move an authenticated caller.
+
+    TenantHeader:
+      type: apiKey
+      in: header
+      name: X-Tenant-Id
+      description: |
+        A fallback, used ONLY when the credential names no tenant, and ONLY in a deployment that
+        has deliberately enabled it. The header name is configurable; this is the default.
+
+        Enabling it lets a caller whose credential names no tenant choose their own, so the service
+        records a warning at startup when it is on. It is intended for local development and for
+        deployments behind a gateway that strips any client-supplied value and sets its own. The
+        service cannot verify that such a gateway exists.
+
+  responses:
+    TenantNotEstablished:
+      description: |
+        The tenant could not be established. Returned identically whether no tenant was named, the
+        named tenant is unknown, or it is not enabled - the response does not say which, because
+        distinguishing them would let a caller discover which tenant identifiers exist, and tenant
+        identifiers are often customer names.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: tenant.not_established
+            message: The request could not be attributed to a tenant.
+
+    Unauthorized:
+      description: The credential is missing, expired, or not valid.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: auth.unauthorized
+            message: A valid credential is required.
+
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          pattern: '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$'
+          description: Stable, machine-readable. Module, then error name.
+          examples: [tenant.not_established, auth.unauthorized]
+        message:
+          type: string
+          maxLength: 512
+          description: Human-readable. Never carries a connection detail or a tenant identifier.
+        details:
+          type: object
+          additionalProperties: true
+          description: |
+            Optional, machine-readable context. A refusal to establish a tenant carries NO details,
+            deliberately - anything here would distinguish the three refusal cases.
+
+    Page:
+      type: object
+      description: |
+        The wrapper every list operation returns. Defined here so the first module does not invent
+        its own. Cursor-based: no operation offsets, because offsets degrade as pages grow.
+      required: [items, has_next, has_prev]
+      properties:
+        items:
+          type: array
+          items: {}
+        has_next: { type: boolean }
+        has_prev: { type: boolean }
+        next_cursor:
+          type: [string, "null"]
+          description: Pass as `after` to fetch the following page. Null on the last page.
