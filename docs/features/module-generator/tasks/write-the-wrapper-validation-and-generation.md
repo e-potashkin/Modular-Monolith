@@ -9,8 +9,8 @@ files_hint: [".template/module/create-module.sh"]
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T8 — Write the wrapper's validation, collision check and generation

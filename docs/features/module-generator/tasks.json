@@ -136,7 +136,7 @@
         ".template/module/create-module.sh"
       ],
       "file": "docs/features/module-generator/tasks/write-the-wrapper-validation-and-generation.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T9",
