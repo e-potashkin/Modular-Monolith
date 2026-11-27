@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="NetArchTest.Rules" />
+    <PackageReference Include="TUnit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SharedKernel\ModularMonolith.SharedKernel.Domain\ModularMonolith.SharedKernel.Domain.csproj" />
+    <ProjectReference Include="..\..\src\SharedKernel\ModularMonolith.SharedKernel.Application\ModularMonolith.SharedKernel.Application.csproj" />
+    <ProjectReference Include="..\..\src\SharedKernel\ModularMonolith.SharedKernel.Infrastructure\ModularMonolith.SharedKernel.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\SharedKernel\ModularMonolith.SharedKernel.Api\ModularMonolith.SharedKernel.Api.csproj" />
+  </ItemGroup>
+</Project>
