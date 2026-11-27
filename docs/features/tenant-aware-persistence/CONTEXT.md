@@ -22,10 +22,20 @@ Feature-scoped glossary. Roles and terms used in `spec.md` come from here verbat
 - **Tenant registry** — the record of which tenants exist, whether each is enabled, and where its
   database is. Lives in the admin database, which is the one database not owned by a tenant.
 - **Tenant scope** — the span of work carried out for exactly one tenant. A request is one; so is
-  one message being consumed, and one iteration of the migration pass.
+  one message being consumed, and one iteration of the migration pass. A scope keeps its tenant for
+  its whole life and cannot be moved to another. Scopes may nest: work inside one tenant's scope may
+  open a child scope for a different tenant, which is how work for several tenants is carried out.
 - **Tenant-scoped operation** — any work that reads or writes a tenant's data. It is only valid
   inside a tenant scope.
 - **Enabled tenant** — a tenant the service currently serves. A disabled tenant is skipped by the
-  migration pass and refused at the edge.
+  migration pass and refused at the edge, within the registry's staleness window.
+
+- **Registry staleness window** — how long the service may keep serving a tenant after the registry
+  stopped listing it as enabled. It exists because the registry is not read on every request. The
+  window runs from when the entry was cached, not from when it was last used.
+
+- **Per-tenant runner** — the means the skeleton provides for carrying out background work across
+  tenants: one child scope per tenant, processed one at a time, under the same failure policy as the
+  migration pass.
 - **Module** — an independent part of the monolith, owning its schema inside every tenant database.
 - **Admin database** — holds the tenant registry. Not per-tenant; migrated once, before any tenant.
