@@ -1,0 +1,178 @@
+using System.Reflection;
+using System.Xml.Linq;
+using ModularMonolith.SharedKernel.Api.Modules;
+using ModularMonolith.SharedKernel.Domain.Abstractions;
+
+namespace ModularMonolith.ArchitectureTests;
+
+/// <summary>
+/// The repository-wide module boundary suite (ADR-0004). Each rule is proven against a deliberately
+/// broken fixture, so it cannot pass vacuously while src/Modules is empty.
+/// </summary>
+public sealed class ModuleBoundaryTests
+{
+    private const string OrdersApp = "ModularMonolith.Modules.Orders.Application";
+
+    // ---- R1 wiring completeness ----
+
+    [Test]
+    public async Task Wiring_flags_a_module_project_the_host_does_not_declare()
+    {
+        string[] onDisk = ["Orders/ModularMonolith.Modules.Orders.Api/ModularMonolith.Modules.Orders.Api.csproj"];
+        string[] declared = [];
+
+        var violations = ModuleBoundaryRules.CheckWiring(onDisk, declared);
+
+        await Assert.That(violations).Count().IsEqualTo(1);
+        await Assert.That(violations[0]).Contains("ModularMonolith.Modules.Orders.Api");
+        await Assert.That(violations[0]).Contains(ModuleBoundaryRules.WiringRule);
+    }
+
+    [Test]
+    public async Task Wiring_accepts_a_module_project_the_host_declares()
+    {
+        string[] onDisk = ["Orders/ModularMonolith.Modules.Orders.Api/ModularMonolith.Modules.Orders.Api.csproj"];
+        string[] declared = ["..\\..\\Modules\\Orders\\ModularMonolith.Modules.Orders.Api\\ModularMonolith.Modules.Orders.Api.csproj"];
+
+        await Assert.That(ModuleBoundaryRules.CheckWiring(onDisk, declared)).IsEmpty();
+    }
+
+    [Test]
+    public async Task Wiring_holds_for_the_repository()
+    {
+        var root = RepositoryRoot();
+        var modulesDir = Path.Combine(root, "src", "Modules");
+        var onDisk = Directory.Exists(modulesDir)
+            ? Directory.GetFiles(modulesDir, "*.csproj", SearchOption.AllDirectories)
+                .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}tests{Path.DirectorySeparatorChar}"))
+                .Select(path => Path.GetRelativePath(modulesDir, path))
+                .ToArray()
+            : [];
+        var hostCsproj = Path.Combine(root, "src", "Host", "ModularMonolith.Host", "ModularMonolith.Host.csproj");
+        var declared = XDocument.Load(hostCsproj)
+            .Descendants("ProjectReference")
+            .Select(e => (string?)e.Attribute("Include") ?? string.Empty)
+            .ToArray();
+
+        var violations = ModuleBoundaryRules.CheckWiring(onDisk, declared);
+
+        await Assert.That(violations).IsEmpty().Because(string.Join("; ", violations));
+    }
+
+    // ---- R2 domain purity ----
+
+    [Test]
+    public async Task DomainPurity_flags_a_domain_that_references_the_orm()
+    {
+        // Stand-in: the SharedKernel.Infrastructure assembly genuinely references EF Core, so it plays
+        // the "broken domain" of a module named Orders. No real module exists yet to break on purpose.
+        var brokenDomain = typeof(ModularMonolith.SharedKernel.Infrastructure.Persistence.ModuleDataAccess).Assembly;
+
+        var violations = ModuleBoundaryRules.CheckDomainPurity("Orders", brokenDomain);
+
+        await Assert.That(violations).IsNotEmpty();
+        await Assert.That(violations.All(v => v.Contains("Orders") && v.Contains(ModuleBoundaryRules.DomainPurityRule))).IsTrue();
+    }
+
+    [Test]
+    public async Task DomainPurity_accepts_a_domain_with_no_mediator_or_orm()
+    {
+        // SharedKernel.Domain references neither library (LayeringTests enforces the same).
+        var cleanDomain = typeof(Entity).Assembly;
+
+        await Assert.That(ModuleBoundaryRules.CheckDomainPurity("Orders", cleanDomain)).IsEmpty();
+    }
+
+    [Test]
+    public async Task DomainPurity_holds_for_every_discovered_module()
+    {
+        var violations = DiscoveredModuleAssemblies()
+            .Where(a => a.GetName().Name!.EndsWith(".Domain", StringComparison.Ordinal))
+            .SelectMany(a => ModuleBoundaryRules.CheckDomainPurity(ModuleNameOf(a.GetName().Name!), a))
+            .ToArray();
+
+        await Assert.That(violations).IsEmpty().Because(string.Join("; ", violations));
+    }
+
+    // ---- R3 module isolation ----
+
+    [Test]
+    public async Task Isolation_flags_a_reference_to_another_modules_internals()
+    {
+        var dependencies = new Dictionary<string, IReadOnlyCollection<string>>
+        {
+            [OrdersApp] = ["ModularMonolith.Modules.Billing.Domain"],
+        };
+
+        var violations = ModuleBoundaryRules.CheckIsolation(dependencies);
+
+        await Assert.That(violations).Count().IsEqualTo(1);
+        await Assert.That(violations[0]).Contains("Orders");
+        await Assert.That(violations[0]).Contains("Billing.Domain");
+        await Assert.That(violations[0]).Contains(ModuleBoundaryRules.IsolationRule);
+    }
+
+    [Test]
+    [Arguments("Domain")]
+    [Arguments("Application")]
+    [Arguments("Infrastructure")]
+    [Arguments("Api")]
+    public async Task Isolation_flags_every_internal_layer_of_another_module(string layer)
+    {
+        var dependencies = new Dictionary<string, IReadOnlyCollection<string>>
+        {
+            [OrdersApp] = [$"ModularMonolith.Modules.Billing.{layer}"],
+        };
+
+        await Assert.That(ModuleBoundaryRules.CheckIsolation(dependencies)).Count().IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task Isolation_allows_another_modules_contracts_and_its_own_layers()
+    {
+        var dependencies = new Dictionary<string, IReadOnlyCollection<string>>
+        {
+            [OrdersApp] =
+            [
+                "ModularMonolith.Modules.Billing.Contracts",
+                "ModularMonolith.Modules.Orders.Domain",
+                "ModularMonolith.SharedKernel.Application",
+            ],
+        };
+
+        await Assert.That(ModuleBoundaryRules.CheckIsolation(dependencies)).IsEmpty();
+    }
+
+    [Test]
+    public async Task Isolation_holds_for_every_discovered_module()
+    {
+        var dependencies = DiscoveredModuleAssemblies().ToDictionary(
+            a => a.GetName().Name!,
+            a => (IReadOnlyCollection<string>)[.. a.GetReferencedAssemblies().Select(r => r.Name!)]);
+
+        var violations = ModuleBoundaryRules.CheckIsolation(dependencies);
+
+        await Assert.That(violations).IsEmpty().Because(string.Join("; ", violations));
+    }
+
+    // ---- helpers ----
+
+    private static IReadOnlyList<Assembly> DiscoveredModuleAssemblies() => ModuleDiscovery.DiscoverAssemblies();
+
+    private static string ModuleNameOf(string assemblyName)
+    {
+        var rest = assemblyName[(assemblyName.IndexOf(".Modules.", StringComparison.Ordinal) + ".Modules.".Length)..];
+        return rest.Split('.')[0];
+    }
+
+    private static string RepositoryRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ModularMonolith.slnx")))
+        {
+            dir = dir.Parent;
+        }
+
+        return dir?.FullName ?? throw new InvalidOperationException("Repository root not found.");
+    }
+}

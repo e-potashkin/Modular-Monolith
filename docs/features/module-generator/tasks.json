@@ -67,7 +67,7 @@
         "tests/ModularMonolith.ArchitectureTests/"
       ],
       "file": "docs/features/module-generator/tasks/add-the-module-boundary-rules.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T5",

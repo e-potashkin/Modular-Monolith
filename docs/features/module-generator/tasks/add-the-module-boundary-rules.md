@@ -9,8 +9,8 @@ files_hint: ["tests/ModularMonolith.ArchitectureTests/"]
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T4 — Add the module boundary rules and the wiring-completeness rule
