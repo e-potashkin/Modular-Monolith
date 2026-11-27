@@ -94,7 +94,7 @@ line. The scaffold stage materializes them; from then on they are citable.
 | Store | Engine | Accessed via | Notes |
 |---|---|---|---|
 | Tenant databases | PostgreSQL | EF Core / Npgsql | One database per tenant; one schema per module plus `core` |
-| Tenant registry | PostgreSQL | EF Core | Lists tenants and their connection strings; lives in `core` |
+| Tenant registry | PostgreSQL | EF Core | Lists tenants and their connection strings. Lives in its own **admin** database, not in a tenant database — the service cannot enumerate tenants from inside the databases it is trying to enumerate. Migrated once, before any tenant. |
 | Cache and locks | Redis | StackExchange.Redis | Distributed cache; distributed locks |
 | Settings store | MongoDB | MongoDB driver | Per-tenant configuration documents |
 | File storage | Object storage | Blob client | Exported files; Azurite in tests |
