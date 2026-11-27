@@ -50,8 +50,7 @@ public static class DependencyInjection
         services.AddScoped<ConfiguredTenantSeeder>();
 
         // The core schema lives inside every tenant database and is migrated before any module.
-        services.AddSingleton<ITenantDbContextFactory<CoreDbContext>>(
-            new TenantDbContextFactory<CoreDbContext>(Schemas.Core));
+        services.AddSingleton<ITenantDbContextFactory<CoreDbContext>>(new TenantDbContextFactory<CoreDbContext>(Schemas.Core));
         services.AddMigrationTarget<CoreDbContext>(Schemas.Core, order: 0);
 
         services.AddSingleton<MigrationRunner>();

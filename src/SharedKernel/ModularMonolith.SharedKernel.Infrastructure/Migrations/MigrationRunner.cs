@@ -21,17 +21,13 @@ public sealed class MigrationRunner(
     ILogger<MigrationRunner> logger)
 {
     /// <summary>
-    /// Runs the whole pass.
+    /// Runs the whole pass: the admin database, then the declared tenants, then every target
+    /// against every enabled tenant.
     /// </summary>
-    /// <remarks>
-    /// The failure policy is FAIL CLOSED: the first tenant that fails stops the run. Not
-    /// migrating is recoverable because the next deployment retries it, whereas a half-migrated
-    /// estate is discovered tenant by tenant, in production. Whether this is the right policy is
-    /// still an open decision — see docs/roadmap.md, decision D1.
-    /// </remarks>
     /// <param name="cancellationToken">Observed between targets.</param>
-    /// <returns>The number of tenant databases migrated.</returns>
-    public async Task<int> RunAsync(CancellationToken cancellationToken = default)
+    /// <returns>Which tenants reached the latest version and which did not.</returns>
+    /// <exception cref="SystemicMigrationFailureException">The first tenant failed.</exception>
+    public async Task<MigrationPassResult> RunAsync(CancellationToken cancellationToken = default)
     {
         await MigrateAdminAsync(cancellationToken).ConfigureAwait(false);
         await SeedDeclaredTenantsAsync(cancellationToken).ConfigureAwait(false);
@@ -40,27 +36,104 @@ public sealed class MigrationRunner(
         if (tenants.Count == 0)
         {
             logger.LogWarning("No enabled tenants found. Nothing to migrate.");
-            return 0;
+            return new MigrationPassResult([], []);
         }
 
-        var ordered = targets.OrderBy(target => target.Order).ThenBy(target => target.Name, StringComparer.Ordinal).ToList();
+        return await RunForTenantsAsync(tenants, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Applies every target to every given tenant, under the failure policy.
+    /// </summary>
+    /// <remarks>
+    /// THE FAILURE POLICY. Two different failures wear one name here. A SYSTEMIC failure — a
+    /// defective migration, a code error — fails for every tenant, so attempting it across the
+    /// estate only spreads the damage. A PER-TENANT failure — an unreachable database, data that
+    /// violates a new constraint — affects one tenant, and stopping the pass would strand every
+    /// healthy tenant behind it.
+    ///
+    /// They are told apart by a cheap heuristic: a failure with NO prior success is treated as
+    /// systemic and stops the pass at once, before anything has been applied anywhere. A failure
+    /// AFTER at least one tenant has succeeded is treated as per-tenant: it is recorded, the pass
+    /// continues with the remaining tenants, and the caller exits non-zero with a per-tenant
+    /// report.
+    ///
+    /// The heuristic is not classification. A systemic failure that happens to spare the first
+    /// tenant will still be attempted against the rest.
+    ///
+    /// This policy assumes BACKWARD-COMPATIBLE migrations, because between a partial failure and
+    /// its fix the estate is mixed: some tenants on the new schema, some on the old, one
+    /// application version serving both. A migration that drops or renames a column breaks the
+    /// tenants that have not migrated. Expand first, contract in a later release.
+    /// </remarks>
+    /// <param name="tenants">The tenants to migrate, in the order they should be attempted.</param>
+    /// <param name="cancellationToken">Observed between targets.</param>
+    /// <returns>Which tenants reached the latest version and which did not.</returns>
+    /// <exception cref="SystemicMigrationFailureException">The first tenant failed.</exception>
+    public async Task<MigrationPassResult> RunForTenantsAsync(
+        IReadOnlyList<Tenant> tenants,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(tenants);
+
+        var ordered = targets
+            .OrderBy(target => target.Order)
+            .ThenBy(target => target.Name, StringComparer.Ordinal)
+            .ToList();
+
+        var succeeded = new List<string>();
+        var failed = new List<TenantMigrationFailure>();
 
         foreach (var tenant in tenants)
         {
-            foreach (var target in ordered)
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var current = string.Empty;
+            try
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                logger.LogInformation(
-                    "Migrating {Target} for tenant {TenantId}.", target.Name, tenant.Id);
-                await target.MigrateAsync(services, tenant.ConnectionString, cancellationToken)
-                    .ConfigureAwait(false);
+                foreach (var target in ordered)
+                {
+                    current = target.Name;
+                    logger.LogInformation(
+                        "Migrating {Target} for tenant {TenantId}.", target.Name, tenant.Id);
+                    await target.MigrateAsync(services, tenant.ConnectionString, cancellationToken)
+                        .ConfigureAwait(false);
+                }
+
+                succeeded.Add(tenant.Id);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                if (succeeded.Count == 0)
+                {
+                    logger.LogCritical(
+                        ex,
+                        "Migrating {Target} failed for the first tenant {TenantId}. Treating this as "
+                        + "systemic and stopping before any other tenant is touched.",
+                        current,
+                        tenant.Id);
+
+                    throw new SystemicMigrationFailureException(tenant.Id, current, ex);
+                }
+
+                logger.LogError(
+                    ex,
+                    "Migrating {Target} failed for tenant {TenantId}. {Succeeded} tenants have already "
+                    + "succeeded, so this is treated as a per-tenant failure and the pass continues.",
+                    current,
+                    tenant.Id,
+                    succeeded.Count);
+
+                failed.Add(new TenantMigrationFailure(tenant.Id, current, ex.Message));
             }
         }
 
         logger.LogInformation(
-            "Migrated {TargetCount} targets across {TenantCount} tenants.", ordered.Count, tenants.Count);
+            "Migration pass finished. Succeeded: {Succeeded}. Failed: {Failed}.",
+            succeeded.Count,
+            failed.Count);
 
-        return tenants.Count;
+        return new MigrationPassResult(succeeded, failed);
     }
 
     private async Task MigrateAdminAsync(CancellationToken cancellationToken)

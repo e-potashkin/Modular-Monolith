@@ -27,8 +27,25 @@ var app = builder.Build();
 if (args.Contains("migrate", StringComparer.OrdinalIgnoreCase))
 {
     var runner = app.Services.GetRequiredService<MigrationRunner>();
-    var migrated = await runner.RunAsync().ConfigureAwait(false);
-    app.Logger.LogInformation("Migration pass complete. Tenants migrated: {Count}.", migrated);
+    var result = await runner.RunAsync().ConfigureAwait(false);
+
+    foreach (var failure in result.Failed)
+    {
+        app.Logger.LogError(
+            "Tenant {TenantId} did not migrate: {Target} failed. {Message}",
+            failure.TenantId,
+            failure.Target,
+            failure.Message);
+    }
+
+    app.Logger.LogInformation(
+        "Migration pass complete. Succeeded: {Succeeded}. Failed: {Failed}.",
+        result.Succeeded.Count,
+        result.Failed.Count);
+
+    // A pass with any failed tenant exits non-zero so the deployment fails loudly, even though
+    // the healthy tenants were migrated.
+    Environment.ExitCode = result.IsComplete ? 0 : 1;
     return;
 }
 

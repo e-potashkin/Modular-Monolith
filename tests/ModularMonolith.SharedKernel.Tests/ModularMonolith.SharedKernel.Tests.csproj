@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="TUnit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SharedKernel\ModularMonolith.SharedKernel.Infrastructure\ModularMonolith.SharedKernel.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

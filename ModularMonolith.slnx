@@ -12,5 +12,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/ModularMonolith.ArchitectureTests/ModularMonolith.ArchitectureTests.csproj" />
     <Project Path="tests/ModularMonolith.Host.Tests/ModularMonolith.Host.Tests.csproj" />
+    <Project Path="tests/ModularMonolith.SharedKernel.Tests/ModularMonolith.SharedKernel.Tests.csproj" />
   </Folder>
 </Solution>

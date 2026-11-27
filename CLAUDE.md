@@ -44,6 +44,11 @@ tests/ModularMonolith.Host.Tests       the skeleton smoke test
   per tenant, and a cached singleton would serve one tenant's data to another.
 - **Tenancy.** Database per tenant. `ITenantContext` carries the current tenant;
   `ITenantRegistry` lists them. The migration runner walks every enabled tenant.
+- **Migrations must be backward compatible.** The migration pass stops if the FIRST tenant fails
+  and continues past a later failure, exiting non-zero either way. So between a failure and its
+  fix the estate is mixed — some tenants on the new schema, some on the old, one application
+  version serving both. Expand first, contract in a later release: add a column, backfill, switch
+  the reads, and only then drop the old one. See `docs/adr/0006-migration-failure-policy.md`.
 - **Modules.** Each exposes a type implementing `IModule` with `Name`, `PresentationAssembly` and
   `Register`. The host passes module assemblies explicitly; nothing self-registers.
 - **Tests.** TUnit with `TUnit.Assertions` (`await Assert.That(x).IsEqualTo(y)`). Integration
