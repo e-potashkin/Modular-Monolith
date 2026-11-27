@@ -46,11 +46,17 @@ to prevent.
 ## Consequences
 
 **Positive**
-- Isolation is enforced by the connection, not by query construction, so no query can leak across
-  tenants.
+- For the relational store, isolation is enforced by the connection rather than by query
+  construction, so a query cannot reach another tenant's rows however it is written.
 - A tenant can be backed up, restored or relocated independently.
 
 **Negative**
+- **The guarantee covers the relational store only.** The cache, the document store and the blob
+  store are single shared instances, so for those three, isolation depends on every key, filter and
+  path being constructed with the tenant in it — which is precisely the reviewer-vigilance failure
+  that row-level isolation was rejected for. Whatever the first module does with a cache key
+  becomes the pattern every later module copies, so the skeleton must provide a tenant-scoped key
+  helper rather than leaving it to discipline.
 - The migration runner must loop every tenant database for every module; no library provides that
   loop, so it is bespoke work.
 - Integration tests need at least two tenants to prove isolation, which makes runs slower.
