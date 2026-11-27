@@ -33,6 +33,14 @@ tests/ModularMonolith.Host.Tests       the skeleton smoke test
 7. **The domain layer references no library that can be swapped.** It does not reference the
    mediator or the ORM. An architecture test enforces both.
 
+**Which of these a test actually enforces.** Rule 7 only, by
+`tests/ModularMonolith.ArchitectureTests/LayeringTests.cs`, together with the application layer not
+reaching infrastructure or the API. Rules 1, 2, 4, 5 and 6 are conventions today: `src/Modules/` is
+empty, so a scan has nothing to inspect and would pass vacuously. **The first module must bring
+those tests with it** — a rule nothing checks is a rule that erodes. Rule 3 was measured once
+against EF Core 11 and the PostgreSQL provider, as ADR-0004 records; it has no standing test
+either.
+
 ## Conventions
 
 - **Errors.** Handlers return `ErrorOr<T>`; no exceptions for expected failures. `ApiController`

@@ -43,7 +43,11 @@ tests/
 3. A module never reads another module's tables. Cross-module data moves through a contract
    or an integration event.
 4. No cross-schema foreign keys. Referential integrity between modules is the application's job.
-5. Architecture tests enforce these rules, so the boundary cannot erode quietly.
+Architecture tests enforce the layering today — the domain depends on no other layer and on
+neither the mediator nor the ORM, and the application depends on neither infrastructure nor the
+API. **Rules 1 to 4 above are not yet enforced by a test**, because `src/Modules/` is empty and
+there is nothing for such a test to inspect. The first module brings those tests with it; until
+then the rules are conventions, not guarantees.
 
 ## What this deliberately leaves out
 
