@@ -1,5 +1,5 @@
 ---
-status: Accepted
+status: Superseded
 owner: "Eugene Potashkin"
 reviewers: []
 updated_at: "2026-11-27"
@@ -9,9 +9,22 @@ ticket: ""
 
 # 0007 — Hold one connection pool per tenant and create data access objects per unit of work
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0011](./0011-tenancy-is-not-part-of-the-skeleton.md) on 2026-11-27
 - **Date:** 2026-11-27
 - **Deciders:** Eugene Potashkin
+
+> **What survived, and what did not.** Tenancy left the skeleton, so the per-tenant data source
+> this ADR chose has no subject here any more: there is one database, one connection string, and
+> the provider's own pool. The reasoning below is kept because it is the evidence a multi-tenancy
+> package will be built from, and it still refutes the design it was commissioned to falsify.
+>
+> One conclusion outlived its context and is now a skeleton convention in its own right: **context
+> objects are created per unit of work and never pooled.** A module's `DbContext` is registered
+> scoped, because a recycled context can carry state from one unit of work into the next. That
+> rule is recorded in `CLAUDE.md` and enforced by `AddModuleDataAccess`, not by this ADR.
+>
+> The full tenancy implementation this ADR describes lives on the branch
+> `feature/tenant-aware-persistence`.
 
 ## Context
 
@@ -105,4 +118,4 @@ finished. Idle connections are returned by the driver's own idle handling, which
 
 - Specification: [[../features/tenant-aware-persistence/spec.md]] §6
 - Architecture map: [[../architecture-map.md]]
-- Related ADR: [[0003-database-per-tenant]]
+- Related ADR: [[0003-database-per-tenant]], [[0011-tenancy-is-not-part-of-the-skeleton]]

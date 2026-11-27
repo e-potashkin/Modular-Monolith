@@ -11,7 +11,7 @@ ticket: ""
 - **Status:** Accepted
 - **Date:** 2026-11-27
 - **Deciders:** Eugene Potashkin
-- **Supersedes:** [ADR-0003](./0003-database-per-tenant.md)
+- **Supersedes:** [ADR-0003](./0003-database-per-tenant.md), [ADR-0007](./0007-per-tenant-data-source-not-context-pooling.md)
 
 ## Context
 
