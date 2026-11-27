@@ -1,0 +1,259 @@
+{
+  "slug": "tenant-aware-persistence",
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Give the registry a credential-free location column and make it unique",
+      "layer": "migration",
+      "deps": [],
+      "acs": [
+        "AC-13"
+      ],
+      "dod": "The staged pairs are promoted, and the generated migration applies and reverts cleanly",
+      "files_hint": [
+        "docs/features/tenant-aware-persistence/migrations/",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Persistence/Admin/"
+      ],
+      "file": "docs/features/tenant-aware-persistence/tasks/t1-tenant-location-column.md",
+      "status": "todo"
+    },
+    {
+      "id": "T2",
+      "title": "Cache the tenant registry with an absolute expiry",
+      "layer": "infra",
+      "deps": [],
+      "acs": [
+        "AC-05"
+      ],
+      "dod": "A test disables a tenant under sustained traffic and asserts refusal within the window",
+      "files_hint": [
+        "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Tenancy/"
+      ],
+      "file": "docs/features/tenant-aware-persistence/tasks/t2-registry-cache.md",
+      "status": "todo"
+    },
+    {
+      "id": "T3",
+      "title": "Hold one connection pool per tenant, sized by the service",
+      "layer": "infra",
+      "deps": [
+        "T1"
+      ],
+      "acs": [
+        "AC-12"
+      ],
+      "dod": "A test registers a tenant asking for 50 connections and asserts the server shows at most 4",
+      "files_hint": [
+        "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Persistence/"
+      ],
+      "file": "docs/features/tenant-aware-persistence/tasks/t3-per-tenant-connection-holder.md",
+      "status": "todo"
+    },
+    {
+      "id": "T4",
+      "title": "Make a scope carry one tenant for its whole life, and refuse work without one",
+      "layer": "app",
+      "deps": [],
+      "acs": [
+        "AC-07",
+        "AC-08"
+      ],
+      "dod": "A test asserts a second, different tenant on one scope is refused",
+      "files_hint": [
+        "src/SharedKernel/ModularMonolith.SharedKernel.Application/Tenancy/",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Tenancy/TenantContext.cs"
+      ],
+      "file": "docs/features/tenant-aware-persistence/tasks/t4-tenant-scope-primitive.md",
+      "status": "todo"
+    },
+    {
+      "id": "T5",
+      "title": "Give a module tenant-aware data access from one registration call",
+      "layer": "infra",
+      "deps": [
+        "T3",
+        "T4"
+      ],
+      "acs": [
+        "AC-06"
+      ],
+      "dod": "A test registers a module context with this call and asserts a query returns only the current tenant's rows",
+      "files_hint": [
+        "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Persistence/",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/DependencyInjection.cs"
+      ],
+      "file": "docs/features/tenant-aware-persistence/tasks/t5-module-data-access-registration.md",
+      "status": "todo"
+    },
+    {
+      "id": "T6",
+      "title": "Establish the tenant before routing, or refuse identically",
+      "layer": "ports",
+      "deps": [
+        "T2",
+        "T4"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-02",
+        "AC-02b",
+        "AC-03",
+        "AC-04",
+        "AC-05"
+      ],
+      "dod": "A test asserts the credential wins when both sources name a tenant",
+      "files_hint": [
+        "src/SharedKernel/ModularMonolith.SharedKernel.Api/Tenancy/",
+        "src/Host/ModularMonolith.Host/Program.cs"
+      ],
+      "file": "docs/features/tenant-aware-persistence/tasks/t6-tenant-resolution-middleware.md",
+      "status": "todo"
+    },
+    {
+      "id": "T7",
+      "title": "Warn at startup when a caller may choose their own tenant",
+      "layer": "ports",
+      "deps": [
+        "T6"
+      ],
+      "acs": [
+        "AC-04b"
+      ],
+      "dod": "A test asserts the warning is recorded when the setting is on",
+      "files_hint": [
+        "src/Host/ModularMonolith.Host/Program.cs",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Api/Tenancy/"
+      ],
+      "file": "docs/features/tenant-aware-persistence/tasks/t7-startup-warning.md",
+      "status": "todo"
+    },
+    {
+      "id": "T8",
+      "title": "Record why a request was refused without telling the caller",
+      "layer": "ports",
+      "deps": [
+        "T6"
+      ],
+      "acs": [
+        "AC-11"
+      ],
+      "dod": "A test asserts all three reasons are recorded distinctly",
+      "files_hint": [
+        "src/SharedKernel/ModularMonolith.SharedKernel.Api/Tenancy/"
+      ],
+      "file": "docs/features/tenant-aware-persistence/tasks/t8-operator-record-of-refusals.md",
+      "status": "todo"
+    },
+    {
+      "id": "T9",
+      "title": "Run background work for every tenant under the migration failure policy",
+      "layer": "app",
+      "deps": [
+        "T2",
+        "T4"
+      ],
+      "acs": [
+        "AC-09"
+      ],
+      "dod": "A test asserts a first-tenant failure stops the run and attempts no other tenant",
+      "files_hint": [
+        "src/SharedKernel/ModularMonolith.SharedKernel.Application/Tenancy/",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Tenancy/"
+      ],
+      "file": "docs/features/tenant-aware-persistence/tasks/t9-per-tenant-runner.md",
+      "status": "todo"
+    },
+    {
+      "id": "T10",
+      "title": "Compose the host so the tenancy pieces run in the right order",
+      "layer": "wiring",
+      "deps": [
+        "T5",
+        "T6",
+        "T9"
+      ],
+      "acs": [
+        "AC-01"
+      ],
+      "dod": "The host starts, the probes answer, and a tenant-scoped request reaches a module",
+      "files_hint": [
+        "src/Host/ModularMonolith.Host/Program.cs",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/DependencyInjection.cs"
+      ],
+      "file": "docs/features/tenant-aware-persistence/tasks/t10-host-composition.md",
+      "status": "todo"
+    },
+    {
+      "id": "T11",
+      "title": "Prove isolation with two tenants against databases the test creates",
+      "layer": "tests",
+      "deps": [
+        "T10"
+      ],
+      "acs": [
+        "AC-10",
+        "AC-01",
+        "AC-06"
+      ],
+      "dod": "The suite creates two tenant databases, exercises both, and discards them",
+      "files_hint": [
+        "tests/",
+        "src/SharedKernel/ModularMonolith.SharedKernel.TestUtilities/"
+      ],
+      "file": "docs/features/tenant-aware-persistence/tasks/t11-two-tenant-isolation-test.md",
+      "status": "todo"
+    },
+    {
+      "id": "T12",
+      "title": "Prove unknown and disabled tenants cannot be told apart by timing",
+      "layer": "tests",
+      "deps": [
+        "T10"
+      ],
+      "acs": [
+        "AC-02b"
+      ],
+      "dod": "The test asserts medians within one millisecond over 1000 samples each",
+      "files_hint": [
+        "tests/"
+      ],
+      "file": "docs/features/tenant-aware-persistence/tasks/t12-refusal-timing-test.md",
+      "status": "todo"
+    },
+    {
+      "id": "T13",
+      "title": "Prove the connection figures are the service\u2019s, not the registry\u2019s",
+      "layer": "tests",
+      "deps": [
+        "T10"
+      ],
+      "acs": [
+        "AC-12"
+      ],
+      "dod": "Each of the five assertions above has its own test and passes",
+      "files_hint": [
+        "tests/"
+      ],
+      "file": "docs/features/tenant-aware-persistence/tasks/t13-connection-budget-tests.md",
+      "status": "todo"
+    },
+    {
+      "id": "T14",
+      "title": "Write down what a module author must do, and what they must never do",
+      "layer": "docs",
+      "deps": [
+        "T10"
+      ],
+      "acs": [
+        "AC-06"
+      ],
+      "dod": "A reader can add a tenant-aware module from this document alone",
+      "files_hint": [
+        "CLAUDE.md",
+        "docs/architecture-map.md"
+      ],
+      "file": "docs/features/tenant-aware-persistence/tasks/t14-module-author-conventions.md",
+      "status": "todo"
+    }
+  ]
+}
