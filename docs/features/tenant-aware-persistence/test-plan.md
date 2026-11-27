@@ -36,18 +36,18 @@ cheapest to assert.
 | AC-02b error | refusal timing carries no signal | integration | over a thousand refusals of each kind, the two medians differ by no more than a millisecond |
 | AC-03 authorization | credential wins over a request-supplied tenant | unit | the resolver returns the credential's tenant and ignores the request's |
 | AC-03 authorization | a request-supplied tenant cannot move an authenticated caller | integration | the caller is served their credential's tenant, whatever the request carries |
-| AC-04 authorization | request source is used only when the credential names none | integration | used when the credential is silent and the source is enabled, refused when it is not |
+| AC-04 authorization | the one configured request header is the only fallback source | integration | used when the credential is silent and the source is enabled; a tenant supplied by query, route or host is ignored |
 | AC-04b authorization | the service warns when a caller may choose their own tenant | unit | a warning is recorded at startup naming the field and the consequence |
 | AC-05 cross-context | a disabled tenant stops being served | integration | refused once its registry entry expires, served until then |
 | AC-06 happy path | a module query returns only the current tenant's records | integration | records of the other tenant are absent, and the module's own code mentions no tenant |
 | AC-06 happy path | a module written with no tenancy code is isolated anyway | e2e | the test module, registered through the production call, returns only the caller's data |
 | AC-07 domain invariant | work without a tenant refuses rather than choosing one | unit | the attempt fails saying no tenant was established |
 | AC-08 domain invariant | a scope serves one tenant for its whole life | unit | a second, different tenant on the same scope is refused; the same one again is accepted |
-| AC-09 happy path | background work runs once per tenant, against that tenant | integration | each tenant's work touched only its own database, and the run reports per tenant |
+| AC-09 happy path | both runner entry points scope work per tenant | integration | the caller-named entry point runs only the tenants named; the estate-wide one runs every enabled tenant; each touched only its own database, and the run reports per tenant |
 | AC-10 happy path | two tenants cannot see each other's records | e2e | a record written as one tenant is absent when read as the other |
 | AC-11 happy path | the operator learns the reason the caller does not | integration | all three reasons recorded distinctly with the attempted identifier, while responses stay identical |
-| AC-12 error | a disabled tenant's resources are released | integration | connections released after in-flight work ends, and not released merely because the tenant went idle |
-| AC-13 domain invariant | two tenants cannot be placed at one database | integration | the second write is refused, including when the two differ only by username |
+| AC-12 error | a disabled tenant's resources are released, even with no traffic | integration | the expiring entry triggers a re-read, connections are released after in-flight work ends, and nothing is released merely because the tenant went idle |
+| AC-13 domain invariant | two tenants cannot be placed at one database | integration | the second write is refused when the normalised locations match — differing only by username, by casing, or by an implied versus explicit port |
 | — (infrastructure) | the probes answer as the document says | contract | both probes match the published shape and need no credential |
 
 Every criterion in §5 has at least one row. Two criteria — a caller reading their own data, and a
@@ -67,6 +67,8 @@ shortcut. Without that, the call every future module copies would ship untested.
 - **A new endpoint nobody added to the exemption list** → refused. The safe direction.
 - **Registry unreachable** → tenants currently held keep being served; those whose entries expired
   are refused. Not every tenant fails.
+- **A disabled tenant with no traffic at all** → still released, because entry expiry triggers the
+  re-read rather than a request doing it. A test that only disables busy tenants would miss this.
 - **A tenant's own database unreachable** → that tenant's requests fail; no other tenant is
   affected and the tenant is not treated as disabled.
 - **A registered location asking for more connections than the service allows** → the service's
@@ -91,18 +93,25 @@ shortcut. Without that, the call every future module copies would ship untested.
 
 ## NFR validation (load)
 
-- **Added latency of establishing the tenant, p95 ≤ 5 ms and p99 ≤ 20 ms** → sustain 200 requests
-  per second for 5 minutes against a tenant-scoped probe and the liveness probe alternately; assert
-  the 95th and 99th percentiles of the per-request difference stay within those figures.
+- **Establishing an already-held tenant, p95 ≤ 5 ms and p99 ≤ 20 ms** → sustain 200 requests per
+  second for 5 minutes against a tenant-scoped probe and the liveness probe **alternately**,
+  differencing the i-th pair, with the tenant already held throughout; assert the 95th and 99th
+  percentiles of those per-request differences.
+- **Establishing a tenant not currently held, p95 ≤ 50 ms** → the same alternating pairing, with
+  each tenant named once so every request is a first one; assert the 95th percentile. This figure
+  is mostly registry latency, which the service does not control — it bounds the cold path rather
+  than letting it hide behind the warm one.
 - **Connections held per tenant ≤ 4** → drive 20 concurrent operations for one tenant for 2
   minutes, with that tenant registered at a location asking for 50; assert the database server
   reports no more than 4 connections for it throughout.
 - **Concurrency beyond the pool waits rather than growing** → drive 8 concurrent operations for one
   tenant for 1 minute; assert work waits and then fails at 15 seconds, and that no fifth connection
   is opened.
-- **Headroom against the server's limit** → with 20 tenants active and 4 connections each, sustain
-  load for 5 minutes; assert total connections stay at or below 80% of the server's configured
-  limit and that no request fails for want of a connection.
+- **Headroom against the server's limit** → compute the tenant count from the rule
+  `((active tenants per copy × 4) + 2) × copies + 4 ≤ 80% of the limit` for the test server, run
+  that many tenants active for 5 minutes, and assert total connections stay within the budget and
+  that no request fails for want of a connection. The count is computed, never quoted — a figure
+  written here would go stale the moment any input changes.
 
 ## CI placement
 
