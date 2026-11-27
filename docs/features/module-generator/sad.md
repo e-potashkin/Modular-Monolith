@@ -209,12 +209,12 @@ C4Container
 
 ## 6. Runtime view
 
-**Critical flow 1: generating a module**
+### Flow 1 — generating a module
 
 ```mermaid
 sequenceDiagram
     actor Author as Module author
-    participant Wrapper as create-module.sh
+    participant Wrapper as Generator
     participant Engine as Template engine
     participant Sln as Solution and host project
     Author->>Wrapper: run with a module name
@@ -236,7 +236,7 @@ sequenceDiagram
     end
 ```
 
-**Critical flow 2: a module being discovered at startup**
+### Flow 2 — a module being discovered at startup
 
 ```mermaid
 sequenceDiagram
@@ -257,6 +257,128 @@ sequenceDiagram
         Host->>Runner: core first, then every module
     end
 ```
+
+### Flow 3 — continuous integration regenerating a throwaway module
+
+```mermaid
+sequenceDiagram
+    participant CI as Continuous integration
+    participant Scratch as Scratch copy of the repository
+    participant Gen as Generator
+    participant Build as Build and test
+    Note over CI,Scratch: the tracked working tree is never written to
+    CI->>Scratch: copy the repository
+    CI->>Gen: generate a throwaway module into the copy
+    Gen->>Scratch: create the module and wire it in
+    CI->>Build: build the copy
+    CI->>Build: run the suites that need no external dependency
+    alt the module does not build, or a suite fails
+        Build-->>CI: report what broke
+        CI-->>CI: fail the change that caused it
+    else everything passes
+        Build-->>CI: green
+        CI->>Scratch: discard
+    end
+    Note over CI,Build: budgeted at three minutes; no database container is started
+```
+
+### Flow 4 — calling a generated module's example operation
+
+```mermaid
+sequenceDiagram
+    actor Caller
+    participant Test as Generated integration test
+    participant Host as API host
+    participant Module as Generated module
+    participant Store as Application database
+    Note over Test,Host: the skeleton supplies no authentication scheme, so the test supplies one
+    Test->>Host: start, with an authentication scheme registered
+    Host->>Module: discover and register
+    Host->>Store: apply the module's migrations
+    alt the caller has no valid identity
+        Caller->>Host: invoke the example operation
+        Host-->>Caller: deny, because the shared base controller requires an authenticated caller
+    else the caller is authenticated
+        Caller->>Host: invoke the example operation
+        Host->>Module: route to the module's handler
+        Module->>Module: validate, then build the entity with an application-generated identifier
+        Note over Module,Store: persists the example entity in the module's own schema
+        Module->>Store: write
+        Store-->>Module: written
+        Module-->>Host: a result rather than an exception
+        Host-->>Caller: confirm
+    end
+```
+
+### Flow 5 — the boundary suite checking every module
+
+```mermaid
+sequenceDiagram
+    participant Suite as Boundary suite
+    participant Host as API host dependencies
+    participant Disk as Projects under src/Modules
+    participant Modules as Discovered modules
+    Suite->>Host: read the declared dependencies, as the host does
+    Host-->>Suite: the modules the host was built against
+    Suite->>Disk: list every module project present
+    alt a module on disk is not a declared host dependency
+        Suite-->>Suite: fail, naming the module that nobody wired in
+    else every module on disk is wired
+        loop for each discovered module
+            Suite->>Modules: inspect the module's assemblies
+            alt the domain depends on the mediator, or the module reaches another module internals
+                Modules-->>Suite: the violating types
+                Suite-->>Suite: fail, naming both the module and the rule
+            else the module respects the rules
+                Modules-->>Suite: no violation
+            end
+        end
+    end
+    Note over Suite,Modules: the rules live here, so deleting a module own tests removes none of them
+```
+
+### Coverage
+
+Every §4 user story maps to at least one flow, and every §5 acceptance criterion to a flow, a
+branch, or an explicit non-runtime reason.
+
+| User story | Flow |
+|---|---|
+| US-01 Create a module in one command | Flow 1 |
+| US-02 Inherit the conventions | Flows 4 and 5 |
+| US-03 Be stopped before a half-made module exists | Flow 1, refusal branches |
+| US-04 See the wiring that was done | Flow 1, verification and rollback branches |
+| US-05 Learn the day the template stops matching | Flow 3 |
+| US-06 Be told when no module was found | Flow 2, refusal branch |
+| US-07 Prove the generator on the first real module | Flows 1 and 2 |
+| US-08 Work on one module at a time | non-runtime — see below |
+
+| AC | Shown by |
+|---|---|
+| AC-01 | Flow 1, happy path |
+| AC-02 | Flow 4, authenticated branch |
+| AC-03 | Flow 5, violation branch |
+| AC-04 | non-runtime — the example teaches by being read, not by executing |
+| AC-05 | Flow 1, invalid-name branch |
+| AC-06 | Flow 1, collision branch |
+| AC-07 | Flow 1, rollback branch |
+| AC-08 | Flow 1, final message |
+| AC-09 | Flow 3 |
+| AC-10 | Flow 2, refusal branch and the exempt migration pass |
+| AC-11 | Flow 2, discovery from the manifest |
+| AC-12 | Flow 4, unauthenticated branch |
+| AC-13 | Flow 2, the migration pass applying the platform tables first |
+| AC-14 | non-runtime — opening a solution filter and building is a build-time action |
+| AC-15 | non-runtime — where test projects sit is a layout property, checked by inspection |
+| AC-16 | non-runtime — whether a document matches the code is checked by reading both |
+| AC-17 | non-runtime — a process criterion about how the Orders module comes to exist |
+
+### Flagged for design
+
+- Flow 3 introduces a scratch copy of the repository as a participant, and Flow 5 introduces the
+  boundary suite reading the host's declared dependencies. Neither is drawn as a container in §5;
+  both are build-time participants rather than deployed ones, so no container is proposed, but
+  `design` should confirm that reading is intended.
 
 ## 7. Deployment view
 
