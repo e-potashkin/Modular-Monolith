@@ -34,12 +34,15 @@ would mean a hand-made module becomes the reference that the generator is then f
 into the host, with no manual edit left to the module author. The host finds its modules by
 convention rather than from a list anyone maintains, so adding a module is a matter of the module
 existing and being referenced, not of remembering to register it. The generated module arrives
-with a working example reaching through every layer, with its own boundary tests, and continuous
-integration generates a throwaway module on every run so the generator fails loudly on the day the
-skeleton changes under it. The repository layout is corrected first, in this same work, because
-the template encodes paths: the host project is renamed for the surface it exposes, its tests move
-beside it so that every test project sits with what it tests, and each generated module brings a
-solution filter so a developer can open one module rather than the whole solution.
+with a working example reaching through every layer, and continuous integration generates a
+throwaway module into a scratch copy of the repository on every run, so the generator fails loudly
+on the day the skeleton changes under it. The boundary rules are not generated per module: they
+live once as a suite that scans every module present, so a module created by hand is covered too
+and deleting a module's own tests cannot remove a rule. The repository layout is corrected first, in this same work, because
+the template encodes paths: the host project is renamed `ModularMonolith.Api` for the surface it
+exposes while its folder keeps its name, its tests move beside it, and each generated module
+brings a solution filter holding that module, the shared kernel, the host and the module's own
+tests, so a developer can open one module rather than every module.
 
 Traceability. An earlier generator from an unrelated codebase was read for its shape only — the
 layer layout, the idea of optional layers, and the convention-based discovery that removes the
@@ -50,11 +53,16 @@ for assemblies and swallows per-assembly failures; neither is reproduced here.
 
 The composition this feature settles. A module is an instance implementing the module contract,
 with a base class supplying defaults, so a module declares only what differs from the default. The
-base class derives the module's schema from its name and defaults its migration order, which means
+base class derives the module's schema from its name, lower-cased so it matches the platform
+schema's own spelling, and gives every module the same default migration order, which means
 neither has to be written into a shared file when a module is created. The host finds its modules
-among its own declared dependencies, so the only thing creating a module changes outside its own
-folder is the solution listing and the host's dependency on it — both performed by the platform's
-own command-line tools rather than by editing text. A host that finds no module refuses to start.
+at startup among the dependencies it declares, read from the dependency manifest the build emits
+rather than from the host assembly's own reference list — a project reference whose types the host
+never uses is absent from that list, so reading it would miss a correctly wired module. The only
+thing creating a module changes outside its own folder is the solution listing and the host's
+dependency on it, both performed by the platform's own command-line tools rather than by editing
+text. A host that finds no module refuses to serve traffic; it still runs a migration pass, so a
+service with no module yet can apply the platform's own migrations.
 
 Decision override: the host no longer receives its modules explicitly — rationale: the explicit
 array documented in `CLAUDE.md` and in the module registry is a list a human must edit for every
@@ -163,18 +171,19 @@ builds and its tests pass with no further edit by the author
 
 ### AC-02 (US-01) — happy path, the module is reachable
 
-**Given** a module generated as in AC-01
-**When** the service is started
-**Then** the module's example operation answers, and the module's schema and its migrations are
-applied by the migration pass
+**Given** a module generated as in AC-01, started by its own generated test, which supplies the
+authentication scheme the skeleton deliberately leaves to a deployment
+**When** the test calls the module's example operation as an authenticated caller
+**Then** the operation answers, and the module's schema and its migrations have been applied by
+the migration pass
 
 ### AC-03 (US-02) — domain invariant violation
 
-**Given** a generated module whose author has made its domain layer depend on the mediator
-library, or has made one module reach into another module's internals
+**Given** any module present in the repository, generated or written by hand, whose domain layer
+has been made to depend on the mediator library, or which reaches into another module's internals
 **When** the test suite runs
-**Then** the boundary tests that arrived with the generated module fail and name the rule that was
-broken
+**Then** the repository-wide boundary suite, which scans every module present, fails and names
+both the module and the rule that was broken
 
 ### AC-04 (US-02) — happy path, the example teaches the conventions
 
@@ -186,25 +195,29 @@ stored row in the module's own schema
 
 ### AC-05 (US-03) — invalid input
 
-**Given** a module author who supplies a name that is empty, is not a single capitalised word, or
-matches a module that already exists
+**Given** a module author who supplies a name that is empty, that is not one capitalised word
+possibly joined with further capitalised words and digits, that is one of the names the platform
+reserves for itself, or that differs only in capitalisation from a module that already exists —
+which collides, because a module's schema is its name lower-cased
 **When** they run the generator
 **Then** the generator stops before writing anything, states which rule the name broke, and leaves
 the checkout exactly as it was
 
 ### AC-06 (US-03) — invalid input, a collision in the wiring
 
-**Given** a checkout where the module folder is absent, but the solution already lists a project
-of that name, or the host already declares a dependency on a module of that name
+**Given** a checkout where any one of the three places a module can already be present holds that
+name — its own folder, the solution's list of projects, or the host's declared dependencies —
+even when the other two do not
 **When** the module author runs the generator for that name
-**Then** the generator stops before writing anything and names the collision it found
+**Then** the generator stops before writing anything and names which of the three collided
 
 ### AC-07 (US-04) — error, a wiring edit that did not take
 
 **Given** a generation in which adding the module to the solution, or making the host depend on
-it, does not take effect
+it, does not take effect, after the module's own files have already been written
 **When** the generator checks its own work before finishing
-**Then** it reports which change did not take effect and does not report success
+**Then** it reports which change did not take effect, undoes everything it did — the module folder
+and any change that did take — so the checkout is as it was, and does not report success
 
 ### AC-08 (US-04) — happy path, the author is told what changed
 
@@ -216,24 +229,26 @@ it, does not take effect
 
 **Given** a skeleton maintainer who changes the shared code a generated module depends on
 **When** the automated build runs on their change
-**Then** the build generates a throwaway module, builds it and runs its tests, and fails on that
-change if the generated module no longer fits
+**Then** the build generates a throwaway module into a scratch copy of the repository, leaving the
+tracked files untouched, builds it and runs the suites that need no external dependency, and fails
+that change if the generated module does not build or those suites do not pass
 
 ### AC-10 (US-06) — authorization
 
 **Given** a service whose declared dependencies contain no module the service can recognise
-**When** the service starts
+**When** the service is started to serve traffic
 **Then** it refuses to start and names what it searched and what it found, rather than starting
-healthy with no module registered
+healthy with no module registered; started instead to apply migrations, it runs the pass normally,
+so a service with no module yet can still migrate the platform's own tables
 
-### AC-10b (US-01) — happy path, no list to maintain
+### AC-11 (US-01) — happy path, no list to maintain
 
 **Given** a module author who has generated a module and made the host depend on it
 **When** the service starts
 **Then** the module is found and its operations answer, without the author having added it to any
 list of modules kept by hand
 
-### AC-11 (US-02) — authorization, the generated example is closed by default
+### AC-12 (US-02) — authorization, the generated example is closed by default
 
 **Given** a generated module's example operation, in a deployment that has supplied an
 authentication scheme
@@ -241,7 +256,7 @@ authentication scheme
 **Then** the caller is denied, because the generated example is built on the shared base
 controller that requires an authenticated caller, and the generated module does not opt out
 
-### AC-12 (US-07) — cross-context
+### AC-13 (US-07) — cross-context
 
 **Given** more than one module registered in the same service
 **When** the migration pass runs
@@ -253,14 +268,15 @@ applied first
 
 **Given** a generated module
 **When** the module author opens the module on its own rather than the whole solution
-**Then** they get that module together with the shared code it depends on, and it builds
+**Then** they get that module, the shared code it depends on, the host and the module's own tests,
+and no other module — so they can build it, run its tests and start the service from it
 
 ### AC-15 (US-02) — happy path, one rule for where tests live
 
 **Given** the repository after this work
-**When** a module author looks for the tests of any project
-**Then** they find them beside that project, and the shared test folder holds only the suites that
-span the whole repository
+**When** a module author looks for the tests of the host, or of any module
+**Then** they find them beside what they test, and the shared test folder holds only the suites
+that span more than one project — the boundary suite and the shared kernel's own tests
 
 ### AC-16 (US-02) — error, the written conventions match the code
 
@@ -269,7 +285,7 @@ span the whole repository
 **Then** they describe the contract the code actually uses, and no document still describes a
 contract that was replaced
 
-### AC-13 (US-07) — happy path
+### AC-17 (US-07) — happy path
 
 **Given** the generator is complete
 **When** the first real module of this repository is added
@@ -280,7 +296,7 @@ generator's output had to be corrected is fixed in the generator as well
 
 | Aspect | Target | Measurement |
 |---|---|---|
-| Time to generate a module | ≤ 30 s on a developer machine, excluding package restore | the elapsed time the command reports when it finishes |
+| Time to generate a module | ≤ 30 s excluding package restore | the elapsed time the command reports when it finishes, taken on the generate-and-build job's runner |
 | Time from empty checkout to a building module | ≤ 5 min including restore and build | duration of the generate-and-build job on a cold runner |
 | Generated module build cleanliness | 0 warnings and 0 formatting differences | the build and formatting steps of the automated build |
 | Added duration of the automated build | ≤ 3 min for the generate-and-build job | job duration in the build history |
@@ -325,11 +341,11 @@ generator's output had to be corrected is fixed in the generator as well
 
 ## 8. Open questions
 
-- [ ] Where is the line between this feature and the roadmap's Orders step? Settled: the
+- [x] Where is the line between this feature and the roadmap's Orders step? Settled: the
   generator produces the Orders module and proves it builds, boots and migrates; the Orders
-  aggregate, its domain events and its real endpoints stay in the Orders step, as US-07 and AC-13
+  aggregate, its domain events and its real endpoints stay in the Orders step, as US-07 and AC-17
   record. — owner: Eugene Potashkin, closed during `sdd:specify`
-- [ ] Does the repository layout change — host project renamed, host tests moved beside it — land
+- [x] Does the repository layout change — host project renamed, host tests moved beside it — land
   in this feature or before it? Settled: in this feature and first, because the template encodes
   those paths and changing them afterwards breaks it; §1 and AC-15 record it. — owner: Eugene
   Potashkin, closed during `sdd:specify`
@@ -339,10 +355,10 @@ generator's output had to be corrected is fixed in the generator as well
 - [ ] Does the generated example stay in a module once the author has written real code, or is
   deleting it part of the author's first task? Default now: deleting it is part of the author's
   first task, and the generated module says so. — owner: Eugene Potashkin, due: before `sdd:tasks`
-- [ ] The skeleton today has no module at all, so a host that refuses to start without one cannot
-  boot, and the existing smoke test boots it. Default now: the refusal is the default and the
-  smoke test opts out explicitly, so the opt-out is visible in exactly one place. — owner: Tech
-  Lead, due: `sdd:design`
+- [ ] The skeleton today has no module at all, and AC-10 makes a module-less host refuse to serve
+  traffic, while the existing smoke test boots one. The migration pass is already exempt. Default
+  now: the refusal stands and the smoke test opts out explicitly, so the opt-out is visible in
+  exactly one place. — owner: Tech Lead, due: `sdd:design`
 - [ ] Reversing the explicit-registration decision changes `CLAUDE.md`, the architecture map and
   the module registry's own documented rationale, and the architecture map additionally describes
   a third contract that was never built. Correcting them is in scope here, as AC-16 records; what
