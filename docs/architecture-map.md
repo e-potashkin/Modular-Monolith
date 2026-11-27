@@ -43,8 +43,8 @@ C4Container
     Person(client, "API client", "Calls the service over HTTP")
     Container(host, "API host", "ASP.NET Core on .NET 11", "Registers modules, routes requests, applies migrations in migrate mode")
     Container(sk, "SharedKernel", "C# library set", "CQRS, persistence, messaging, tenancy, cross-cutting concerns")
-    Container(mod_a, "Example module A, write side", "C# library set", "Aggregate, commands, domain events, outbox")
-    Container(mod_b, "Example module B, read side", "C# library set", "Queries, projection, caching")
+    Container(mod_a, "Orders", "C# library set", "Aggregate, commands, domain events, outbox")
+    Container(mod_b, "Inventory", "C# library set", "Queries, stock projection, caching")
     Container(bus, "Message broker", "RabbitMQ", "Integration events between modules")
     ContainerDb(pg, "Tenant databases", "PostgreSQL", "One database per tenant, one schema per module")
     ContainerDb(redis, "Cache", "Redis", "Distributed cache and locks")
@@ -71,8 +71,8 @@ Target layout. Nothing below exists yet; the scaffold stage creates it.
 |---|---|---|---|---|
 | Host | `src/Host/ModularMonolith.Host` | api | `Program.cs` | HTTP host, module registration, `migrate` start mode |
 | SharedKernel | `src/SharedKernel/ModularMonolith.SharedKernel.{Domain,Application,Infrastructure,Api,TestUtilities}` | domain / app / infra / api | `DependencyInjection.cs` per layer | Cross-cutting concerns every module builds on |
-| Example module A | `src/Modules/<A>` | domain / app / infra / api / contracts | `<A>Module.cs` | Write-side example — not yet named, open decision D4 in [roadmap](./roadmap.md) |
-| Example module B | `src/Modules/<B>` | domain / app / infra / api / contracts | `<B>Module.cs` | Read-side example — not yet named, open decision D4 in [roadmap](./roadmap.md) |
+| Orders | `src/Modules/Orders` | domain / app / infra / api / contracts | `OrdersModule.cs` | Write-side example — order aggregate, domain events, outbox |
+| Inventory | `src/Modules/Inventory` | domain / app / infra / api / contracts | `InventoryModule.cs` | Read-side example — stock projected from Orders' integration events |
 | Architecture tests | `tests/ModularMonolith.ArchitectureTests` | tests | — | Enforces the boundary rules below |
 
 ## Conventions (the rules a new feature must match)
@@ -106,7 +106,7 @@ line. The scaffold stage materializes them; from then on they are citable.
 
 ## Where things live / closest precedents
 
-- A new module → `src/Modules/<Name>/` with the five projects and a `tests/` folder, modelled on example module A for write-side work or example module B for read-side work.
+- A new module → `src/Modules/<Name>/` with the five projects and a `tests/` folder, modelled on Orders for write-side work or Inventory for read-side work.
 - A new cross-cutting capability → the matching `SharedKernel` layer, exposed as an interface from `…Application` or `…Domain` and implemented in `…Infrastructure`.
 - A new migration → the owning module's `Infrastructure/Migrations`, added with `dotnet ef migrations add <Name> --project src/Modules/<M>/…Infrastructure --startup-project src/Host/ModularMonolith.Host --context <M>DbContext`.
 
@@ -117,6 +117,7 @@ line. The scaffold stage materializes them; from then on they are citable.
 - **Migration behaviour, verified by prototype.** Two contexts sharing one database track their migrations independently, whether their history tables share a name or not, and concurrent application does not deadlock. Measured on EF Core 11 and the PostgreSQL provider 11; see [ADR-0004](./adr/0004-module-owned-migrations.md). Not measured: whether the migration lock serialises under long-running migrations.
 - **The `dotnet test` invocation needs the `--solution` switch**, because the repository opts into Microsoft.Testing.Platform in `global.json`. The older `dotnet test <solution>` form fails.
 - **Local infrastructure uses offset host ports** (55432, 55672, 56379, 57017, 50000) so the stack does not collide with another local stack on the default ports.
+- **The Inventory stock projection is eventually consistent**, so it cannot by itself prevent overselling. Where that invariant is enforced is open decision D5 in [roadmap](./roadmap.md); the example must answer it explicitly rather than leave the impression that a projection is a constraint.
 - **Migrations must be backward compatible.** The failure policy leaves the estate mixed between a partial failure and its fix, so a migration that drops or renames a column breaks the tenants that have not migrated → [ADR-0006](./adr/0006-migration-failure-policy.md).
 - **No cross-schema foreign keys** means referential integrity between modules is the application's responsibility.
 - **Five external systems** means integration runs start five containers; expect a slow suite.
