@@ -10,7 +10,7 @@ feature_size: "M"
 
 > **Glossary:** [CONTEXT](./CONTEXT.md)
 > **Reference module / docs / channels used:** `CLAUDE.md`, `docs/architecture-map.md`,
-> `docs/roadmap.md` (step 8), `docs/adr/0004-module-owned-migrations.md`,
+> `docs/roadmap.md` (step 3), `docs/adr/0004-module-owned-migrations.md`,
 > `docs/adr/0006-migration-failure-policy.md`, the SharedKernel sources under
 > `src/SharedKernel/`, `src/Host/ModularMonolith.Host/Program.cs`,
 > `tests/ModularMonolith.ArchitectureTests/LayeringTests.cs`.
@@ -26,7 +26,7 @@ table in the wrong schema, or that never reaches the routing pipeline at all. No
 mistakes fails a build.
 
 The repository is about to grow its first real module, and the roadmap already carries this work
-as step 8. Building the generator first means the first module is produced by it, which is the
+as step 3. Building the generator first means the first module is produced by it, which is the
 only honest test of whether the conventions can in fact be carried mechanically. Building it after
 would mean a hand-made module becomes the reference that the generator is then fitted to.
 
@@ -75,12 +75,12 @@ decision and updates `CLAUDE.md` and the architecture map with it.
 Decision override: this work runs before the Orders step rather than after it — rationale: the
 roadmap's dependency graph requires the template to mirror a real module, and it is honoured in
 substance instead of in order, because the generator produces the Orders module itself rather than
-copying a hand-written one. Two consequences are accepted with it. The roadmap's step 8 covers
-module *and* use-case templates; only the module template is built here, and the use-case template
-stays on the roadmap. Step 8's execution zone is declared disjoint from the host and the shared
-kernel, and this work touches both; it therefore cannot run in parallel with the steps that zone
-was separated from. The roadmap edge, the wave table and the step's scope are corrected in this
-same change.
+copying a hand-written one. Two consequences are accepted with it. The roadmap step covered
+module *and* use-case templates; only the module template is built here, so the step was split
+and the use-case template became a step in its own right. That step's execution zone was declared
+disjoint from the host and the shared kernel, and this work touches both; it therefore cannot run
+in parallel with the steps that zone was separated from, and takes a wave alone. The roadmap edge,
+the wave table, the step numbering and the step's scope are corrected in the same change.
 
 ## 2. Goals
 

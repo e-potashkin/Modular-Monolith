@@ -46,7 +46,7 @@ derived from a credential and never leaves the service.
 
 | Check | Result |
 |---|---|
-| Every criterion maps to an operation or response | **Partially, by sequence.** AC-02, AC-02b, AC-05 → `TenantNotEstablished`. AC-03, AC-04, AC-04b → the two security schemes. AC-01 and AC-06 have **no operation**, accepted: they need a module endpoint, and Orders and Inventory arrive at roadmap steps 3 and 5. AC-07 to AC-10, AC-12 and AC-13 have no HTTP surface at all — background work, a test, and a store constraint |
+| Every criterion maps to an operation or response | **Partially, by sequence.** AC-02, AC-02b, AC-05 → `TenantNotEstablished`. AC-03, AC-04, AC-04b → the two security schemes. AC-01 and AC-06 have **no operation**, accepted: they need a module endpoint, and Orders and Inventory arrive at roadmap steps 4 and 8. AC-07 to AC-10, AC-12 and AC-13 have no HTTP surface at all — background work, a test, and a store constraint |
 | AC-11 deliberately absent from the contract | **Correct.** What the operator sees must NOT appear in any response; showing it would undo AC-02 |
 | Every operation maps to a user story | **Flagged, accepted.** Neither probe traces to a §4 user story. Both trace to ADR-0008's exemption list, which is deliberate — writing a user story for a liveness probe would be ceremony, while the exemption itself matters, because an endpoint nobody exempts is refused |
 | Every sequence branch has a response | **Pass.** F2 and F5 are the only flows with a caller-visible branch; both resolve to `TenantNotEstablished` |
@@ -57,7 +57,7 @@ derived from a credential and never leaves the service.
 2. **Fields with no column origin.** Accepted; recorded as contract conventions.
 3. **Probes without a user story.** Accepted as infrastructure traced to ADR-0008.
 4. **Two criteria with no operation.** Accepted as deferred to the module contracts at roadmap
-   steps 3 and 5.
+   steps 4 and 8.
 
 ## Lint
 
