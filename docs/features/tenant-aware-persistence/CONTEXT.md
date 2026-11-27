@@ -39,6 +39,11 @@ document's stakeholder table and nowhere in the acceptance criteria.
 - **Enabled tenant** — a tenant the service currently serves. A disabled tenant is skipped by the
   migration pass and refused at the edge, within the registry's staleness window.
 
+- **Concurrently active tenant** — a tenant with work in flight at a given moment. Distinct from a
+  tenant merely *held*: a held tenant that is idle costs an empty pool and no connections, which is
+  why the number held is uncapped while the number concurrently active is what capacity is planned
+  against.
+
 - **Registry staleness window** — how long the service may keep serving a tenant after the registry
   stopped listing it as enabled. It exists because the registry is not read on every request. The
   window runs from when the entry was cached, not from when it was last used.
