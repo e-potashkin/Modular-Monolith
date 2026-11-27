@@ -187,6 +187,12 @@ report() {
   echo "Changed:"
   echo "  ModularMonolith.slnx"
   echo "  src/Host/ModularMonolith.Host/ModularMonolith.Host.csproj"
+  echo "Next step: create the module's initial migration (run from the repository root):"
+  echo "  dotnet ef migrations add InitialCreate \\"
+  echo "    --project src/Modules/$NAME/ModularMonolith.Modules.$NAME.Infrastructure \\"
+  echo "    --startup-project src/Host/ModularMonolith.Host \\"
+  echo "    --context ${NAME}DbContext \\"
+  echo "    --output-dir Persistence/Migrations"
   echo "Elapsed: $((SECONDS - START))s"
 }
 

@@ -19,3 +19,19 @@ src/Modules/ModuleName/
 3. The architecture tests also stay in the shared `tests/` folder.
 
 Each test project in `tests/` runs on its own: `dotnet test --project <path to the test project>`.
+
+## Your next step: create the initial migration
+
+The generator does not create a migration. A module with no migration is valid, and you create the first one yourself.
+Run this command from the repository root:
+
+```bash
+dotnet ef migrations add InitialCreate \
+  --project src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Infrastructure \
+  --startup-project src/Host/ModularMonolith.Host \
+  --context ModuleNameDbContext \
+  --output-dir Persistence/Migrations
+```
+
+The migration creates the table for the example entity in the module's own schema.
+Apply it with `dotnet run --project src/Host/ModularMonolith.Host -- migrate`.

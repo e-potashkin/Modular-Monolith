@@ -191,7 +191,7 @@
         ".template/module/create-module.sh"
       ],
       "file": "docs/features/module-generator/tasks/generate-the-example-modules-migration.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T12",

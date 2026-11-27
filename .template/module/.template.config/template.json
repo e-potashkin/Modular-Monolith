@@ -54,9 +54,25 @@
       },
       "replaces": "EntityName",
       "fileRename": "EntityName"
+    },
+    "EntityTableName": {
+      "type": "derived",
+      "datatype": "text",
+      "valueSource": "EntityName",
+      "valueTransform": "pluralTableName",
+      "replaces": "EntityTableName"
     }
   },
   "forms": {
+    "pluralTableName": {
+      "identifier": "chain",
+      "steps": [ "lowerCase", "appendS" ]
+    },
+    "appendS": {
+      "identifier": "replace",
+      "pattern": "^(.*[^s])$",
+      "replacement": "$1s"
+    },
     "dropTrailingS": {
       "identifier": "replace",
       "pattern": "s$",

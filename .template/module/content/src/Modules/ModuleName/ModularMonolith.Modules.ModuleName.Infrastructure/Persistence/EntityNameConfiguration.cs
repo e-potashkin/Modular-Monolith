@@ -13,6 +13,8 @@ public sealed class EntityNameConfiguration : IEntityTypeConfiguration<Aggregate
     {
         ArgumentNullException.ThrowIfNull(builder);
 
+        // The designed table name: the entity name lower-cased, plus "s" unless it already ends in one.
+        builder.ToTable("EntityTableName");
         builder.HasKey(aggregate => aggregate.Id);
         builder.Property(aggregate => aggregate.Id).ValueGeneratedNever();
         builder.Property(aggregate => aggregate.Reference).IsRequired().HasMaxLength(Aggregate.ReferenceMaxLength);

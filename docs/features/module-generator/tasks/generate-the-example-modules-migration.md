@@ -9,8 +9,8 @@ files_hint: [".template/module/content/", ".template/module/create-module.sh"]
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T11 — Produce the generated module's initial migration

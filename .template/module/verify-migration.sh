@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# Verifies T11 (AC-13): a generated module gets an initial migration that matches the expected DDL in
+# docs/features/module-generator/data-model.md, applies and reverts against a real Postgres container,
+# keeps its history table in its own schema, and migrates after the platform's core schema.
+# Runs in a scratch copy of the repository; the tracked working tree is never written to.
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+REPO="$(cd "$HERE/../.." && pwd -P)"
+
+fail() { echo "verify-migration.sh FAILED: $*" >&2; exit 1; }
+step() { echo "==> $*"; }
+
+command -v dotnet >/dev/null || fail "dotnet not found"
+command -v docker >/dev/null || fail "docker not found (this test needs a real container)"
+docker info >/dev/null 2>&1 || fail "docker is not reachable (this test needs a real container)"
+
+SCRATCH="$(cd "$(mktemp -d)" && pwd -P)"
+W="$SCRATCH/repo"
+CID=""
+cleanup() {
+  [ -z "$CID" ] || docker rm -f "$CID" >/dev/null 2>&1 || true
+  dotnet new uninstall "$W/.template/module" >/dev/null 2>&1 || true
+  rm -rf "$SCRATCH"
+}
+trap cleanup EXIT
+
+MODULE=Orders; ENTITY=Order; SCHEMA=orders
+INFRA="src/Modules/$MODULE/ModularMonolith.Modules.$MODULE.Infrastructure"
+HOST="src/Host/ModularMonolith.Host"
+
+step "Copy the repository to a scratch directory"
+mkdir -p "$W/src"
+for item in src/SharedKernel src/Host tests .template Directory.Build.props Directory.Packages.props \
+            ModularMonolith.slnx global.json .editorconfig NuGet.config .config; do
+  [ -e "$REPO/$item" ] || continue
+  mkdir -p "$W/$(dirname "$item")"
+  cp -R "$REPO/$item" "$W/$item"
+done
+find "$W" \( -name bin -o -name obj -o -name TestResults \) -type d -prune -exec rm -rf {} + 2>/dev/null || true
+mkdir -p "$W/src/Modules"
+cp "$HERE/create-module.sh" "$W/.template/module/create-module.sh"
+
+step "Generate $MODULE (entity $ENTITY) with the wrapper"
+(cd "$W" && bash .template/module/create-module.sh "$MODULE" --entity "$ENTITY" >"$SCRATCH/gen.log" 2>&1) \
+  || { cat "$SCRATCH/gen.log" >&2; fail "the generator did not exit 0"; }
+
+step "Restore the scratch copy (the host references the generated module)"
+(cd "$W" && dotnet restore "$HOST/ModularMonolith.Host.csproj" >"$SCRATCH/restore.log" 2>&1) \
+  || { tail -30 "$SCRATCH/restore.log" >&2; fail "dotnet restore of the host failed"; }
+
+step "Run the documented 'dotnet ef migrations add' command"
+(cd "$W" && dotnet tool restore >/dev/null) || fail "dotnet tool restore failed"
+set +e
+(cd "$W" && dotnet ef migrations add InitialCreate \
+  --project "$INFRA/ModularMonolith.Modules.$MODULE.Infrastructure.csproj" \
+  --startup-project "$HOST/ModularMonolith.Host.csproj" \
+  --context "${MODULE}DbContext" \
+  --output-dir Persistence/Migrations >"$SCRATCH/ef.log" 2>&1)
+EF=$?
+set -e
+[ "$EF" = 0 ] || { tail -30 "$SCRATCH/ef.log" >&2; fail "dotnet ef migrations add exited $EF"; }
+
+MIG_DIR="$W/$INFRA/Persistence/Migrations"
+MIG="$(find "$MIG_DIR" -name '*_InitialCreate.cs' ! -name '*.Designer.cs' -print -quit 2>/dev/null || true)"
+[ -n "$MIG" ] || fail "no *_InitialCreate.cs migration under $MIG_DIR"
+[ -f "${MIG%.cs}.Designer.cs" ] || fail "no .Designer.cs next to $MIG"
+[ -f "$MIG_DIR/${MODULE}DbContextModelSnapshot.cs" ] || fail "no ${MODULE}DbContextModelSnapshot.cs in $MIG_DIR"
+
+step "Compare the emitted Up against the expected DDL (data-model.md)"
+UP="$(sed -n '/protected override void Up/,/protected override void Down/p' "$MIG")"
+has() { printf '%s' "$UP" | tr -s ' \n' ' ' | grep -Eq -- "$1" || fail "emitted Up lacks: $2"; }
+has 'EnsureSchema\( name: "orders"' 'EnsureSchema for schema "orders"'
+has 'CreateTable\( name: "orders", schema: "orders"' 'CreateTable name "orders" in schema "orders"'
+has 'Id = table\.Column<Guid>\(type: "uuid", nullable: false\)' 'Id as uuid, not null'
+has 'Reference = table\.Column<string>\(type: "character varying\(64\)", maxLength: 64, nullable: false\)' 'Reference as varchar(64) not null'
+has 'PlacedOn = table\.Column<DateTimeOffset>\(type: "timestamp with time zone", nullable: false\)' 'PlacedOn as timestamptz not null'
+has 'table\.PrimaryKey\("PK_orders", x => x\.Id\)' 'primary key PK_orders on Id'
+
+step "Start a throwaway Postgres container"
+CID="$(docker run --rm -d -e POSTGRES_USER=app -e POSTGRES_PASSWORD=app -e POSTGRES_DB=modular_monolith \
+  -p 127.0.0.1::5432 postgres:18-alpine)" || fail "could not start postgres:18-alpine"
+PORT="$(docker port "$CID" 5432/tcp | head -1 | sed 's/.*://')"
+for _ in $(seq 1 60); do
+  docker exec "$CID" pg_isready -U app -d modular_monolith >/dev/null 2>&1 && break
+  sleep 1
+done
+sleep 2
+docker exec "$CID" pg_isready -U app -d modular_monolith >/dev/null 2>&1 || fail "postgres did not become ready"
+CONN="Host=127.0.0.1;Port=$PORT;Database=modular_monolith;Username=app;Password=app"
+psql() { docker exec "$CID" psql -U app -d modular_monolith -tA -c "$1"; }
+
+step "Run the host's migration pass"
+set +e
+(cd "$W" && ConnectionStrings__Postgres="$CONN" dotnet run --project "$HOST/ModularMonolith.Host.csproj" -- migrate >"$SCRATCH/migrate.log" 2>&1)
+MC=$?
+set -e
+[ "$MC" = 0 ] || { tail -40 "$SCRATCH/migrate.log" >&2; fail "the migration pass exited $MC"; }
+
+[ "$(psql "select count(*) from information_schema.tables where table_schema='$SCHEMA' and table_name='orders'")" = 1 ] \
+  || fail "table $SCHEMA.orders does not exist after the migration pass"
+[ "$(psql "select count(*) from information_schema.tables where table_schema='$SCHEMA' and table_name='__EFMigrationsHistory'")" = 1 ] \
+  || fail "history table $SCHEMA.\"__EFMigrationsHistory\" is not in the module's own schema"
+[ "$(psql "select count(*) from \"$SCHEMA\".\"__EFMigrationsHistory\"")" -ge 1 ] || fail "module history table has no rows"
+[ "$(psql "select count(*) from information_schema.tables where table_schema='public' and table_name='__EFMigrationsHistory'")" = 0 ] \
+  || fail "a history table landed in the public schema"
+[ "$(psql "select count(*) from information_schema.tables where table_schema='core' and table_name='outbox_messages'")" = 1 ] \
+  || fail "the platform's core tables were not migrated"
+[ "$(psql "select count(*) from information_schema.tables where table_schema='core' and table_name='__EFMigrationsHistory'")" = 1 ] \
+  || fail "the core history table is not in the core schema"
+
+step "Check that core migrated before the module (AC-13)"
+CORE_LINE="$(grep -n 'Migrating ' "$SCRATCH/migrate.log" | grep -i 'core' | head -1 | cut -d: -f1 || true)"
+MOD_LINE="$(grep -n 'Migrating ' "$SCRATCH/migrate.log" | grep "$MODULE" | head -1 | cut -d: -f1 || true)"
+[ -n "$CORE_LINE" ] && [ -n "$MOD_LINE" ] || fail "migration log does not show both core and $MODULE being migrated"
+[ "$CORE_LINE" -lt "$MOD_LINE" ] || fail "core was not migrated before $MODULE"
+
+step "Revert the migration"
+(cd "$W" && dotnet ef database update 0 \
+  --project "$INFRA/ModularMonolith.Modules.$MODULE.Infrastructure.csproj" \
+  --startup-project "$HOST/ModularMonolith.Host.csproj" \
+  --context "${MODULE}DbContext" --connection "$CONN" >"$SCRATCH/revert.log" 2>&1) \
+  || { tail -30 "$SCRATCH/revert.log" >&2; fail "dotnet ef database update 0 failed"; }
+[ "$(psql "select count(*) from information_schema.tables where table_schema='$SCHEMA' and table_name='orders'")" = 0 ] \
+  || fail "table $SCHEMA.orders still exists after the revert"
+
+echo "verify-migration.sh PASSED"
