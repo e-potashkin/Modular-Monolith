@@ -301,12 +301,17 @@ sequenceDiagram
     else the caller is authenticated
         Caller->>Host: invoke the example operation
         Host->>Module: route to the module's handler
-        Module->>Module: validate, then build the entity with an application-generated identifier
-        Note over Module,Store: persists the example entity in the module's own schema
-        Module->>Store: write
-        Store-->>Module: written
-        Module-->>Host: a result rather than an exception
-        Host-->>Caller: confirm
+        alt the request fails validation
+            Module-->>Host: a validation failure, carried as a result rather than thrown
+            Host-->>Caller: reject, naming each field that failed and why
+        else the request is valid
+            Module->>Module: build the entity with an application-generated identifier
+            Note over Module,Store: persists the example entity in the module's own schema
+            Module->>Store: write
+            Store-->>Module: written
+            Module-->>Host: a result rather than an exception
+            Host-->>Caller: confirm
+        end
     end
 ```
 
@@ -358,7 +363,7 @@ branch, or an explicit non-runtime reason.
 | AC-01 | Flow 1, happy path |
 | AC-02 | Flow 4, authenticated branch |
 | AC-03 | Flow 5, violation branch |
-| AC-04 | non-runtime — the example teaches by being read, not by executing |
+| AC-04 | Flow 4, validation branch (the example shows validation being enforced); the rest of AC-04 is read, not executed |
 | AC-05 | Flow 1, invalid-name branch |
 | AC-06 | Flow 1, collision branch |
 | AC-07 | Flow 1, rollback branch |
