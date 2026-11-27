@@ -1,0 +1,31 @@
+# CONTEXT — tenant-aware-persistence
+
+Feature-scoped glossary. Roles and terms used in `spec.md` come from here verbatim.
+
+## Glossary
+
+### Roles
+
+- **Service engineer** — builds a service from this skeleton and adds modules to it. Reads the
+  SharedKernel to learn how tenancy works, and relies on it to make the wrong thing hard.
+- **Module author** — a service engineer working inside one module. Writes handlers and a
+  `DbContext`, and must not have to think about which tenant's database is in play.
+- **Operator** — deploys and runs a service built from the skeleton. Runs the migration pass,
+  watches health, and is the one who sees a tenant failing.
+- **API caller** — the authenticated client of a service built from the skeleton. May be a person
+  through a front end, or another service.
+
+### Domain terms
+
+- **Tenant** — a customer of the service, whose data lives in its own database. Identified by a
+  stable identifier carried on every request.
+- **Tenant registry** — the record of which tenants exist, whether each is enabled, and where its
+  database is. Lives in the admin database, which is the one database not owned by a tenant.
+- **Tenant scope** — the span of work carried out for exactly one tenant. A request is one; so is
+  one message being consumed, and one iteration of the migration pass.
+- **Tenant-scoped operation** — any work that reads or writes a tenant's data. It is only valid
+  inside a tenant scope.
+- **Enabled tenant** — a tenant the service currently serves. A disabled tenant is skipped by the
+  migration pass and refused at the edge.
+- **Module** — an independent part of the monolith, owning its schema inside every tenant database.
+- **Admin database** — holds the tenant registry. Not per-tenant; migrated once, before any tenant.
