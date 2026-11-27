@@ -8,7 +8,7 @@
 
 | # | Task | Layer | Owner | Estimate | Blocked by | Status | Step |
 |---|---|---|---|---|---|---|---|
-| T1 | Replace the module contract with an instance interface and a base class | wiring | Eugene Potashkin | M | — | todo | — |
+| T1 | Replace the module contract with an instance interface and a base class | wiring | Eugene Potashkin | M | — | done | COMMIT |
 | T2 | Discover modules from the dependency manifest | wiring | Eugene Potashkin | M | T1 | todo | — |
 | T3 | Refuse to serve traffic without a module, and exempt the migration pass | wiring | Eugene Potashkin | S | T2 | todo | — |
 | T4 | Add the module boundary rules and the wiring-completeness rule | tests | Eugene Potashkin | M | T1 | todo | — |

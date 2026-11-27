@@ -12,7 +12,7 @@
         "src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/"
       ],
       "file": "docs/features/module-generator/tasks/replace-the-module-contract-and-its-registry.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T2",
@@ -71,7 +71,7 @@
     },
     {
       "id": "T5",
-      "title": "Write the template's module skeleton \u2014 the five projects and their tests",
+      "title": "Write the template's module skeleton — the five projects and their tests",
       "layer": "app",
       "deps": [
         "T1"
