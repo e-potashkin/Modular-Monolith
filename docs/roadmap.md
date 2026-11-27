@@ -22,7 +22,7 @@ dependencies anywhere in the solution.
 | # | Step | Source | Size | Status |
 |---|---|---|:---:|---|
 | 1 | Bootable skeleton — solution, build configuration, API host, local infrastructure, continuous integration and the architecture-test harness | idea-brief.md §5 Out of scope | M | idea |
-| 2 | Tenant-aware persistence with per-module migrations — tenant registry, per-request connection, `core` schema, module-owned migrations, `migrate` start mode | idea-brief.md §2 Problem | XL | idea |
+| 2 | Tenant-aware persistence with per-module migrations — tenant registry, per-request connection, `core` schema, module-owned migrations, `migrate` start mode → [`tenant-aware-persistence`](./features/tenant-aware-persistence/) | idea-brief.md §2 Problem | XL | spec'd |
 | 3 | Orders module, write side — aggregate, domain events, repository, validation, own schema, own migrations, endpoints | idea-brief.md §7 Recommendation | L | idea |
 | 4 | Asynchronous module boundary — integration events, outbox, broker, idempotent consumer | idea-brief.md §7 Recommendation | L | idea |
 | 5 | Inventory module, read side — queries, pagination, caching, a stock projection fed by Orders | idea-brief.md §7 Recommendation | M | idea |
@@ -37,7 +37,7 @@ rules its own code makes testable.
 
 | Area | What we'd have to learn | Blocks | How it gets sharpened |
 |---|---|:---:|---|
-| Cross-cutting toolkit | Which of audit logging, correlation, telemetry, background jobs, distributed locking, export, the settings store, blob storage and health checks the skeleton ships, and what each should demonstrate in a skeleton that has no product domain. The features can be listed; what any of them should *show* cannot be stated yet. | 7 | Step 6 — a recon pass judging each feature against the first example module |
+| Cross-cutting toolkit | Which of audit logging, correlation, telemetry, background jobs, distributed locking, export, the settings store, blob storage and health checks the skeleton ships, and what each should demonstrate in a skeleton that has no product domain. The features can be listed; what any of them should *show* cannot be stated yet. **One item is not optional:** ADR-0003 requires a tenant-scoped key helper for the shared cache, document store and blob storage, because for those three the isolation guarantee rests on every key carrying the tenant. The tenancy spec declares it out of its own scope and defers it here. | 7 | Step 6 — a recon pass judging each feature against the first example module |
 
 ## Out of scope
 
