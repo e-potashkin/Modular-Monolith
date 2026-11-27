@@ -51,7 +51,6 @@ rules its own code makes testable.
 
 | # | Question | Type | Owner | Blocks |
 |---|---|:---:|:---:|:---:|
-| D1 | When the migration run fails partway through tenants × modules, does it stop or continue and report per tenant? | grilling | human | 2 |
 | D4 | Which two domains do the example modules model? | grilling | human | 3 |
 
 Resolved during the scaffold stage — kept here as history, not as open work:
@@ -61,6 +60,9 @@ Resolved during the scaffold stage — kept here as history, not as open work:
 - **Does a distinct history table name per module avoid a provider collision?** The collision does
   not reproduce on these versions, so the convention was dropped in favour of EF Core's default
   name scoped to each module's schema → [ADR-0004](./adr/0004-module-owned-migrations.md).
+- **What happens when the migration pass fails partway through?** It stops if the first tenant
+  fails and continues if a later one does, exiting non-zero either way
+  → [ADR-0006](./adr/0006-migration-failure-policy.md).
 
 ## Decisions so far
 
@@ -71,6 +73,7 @@ Resolved during the scaffold stage — kept here as history, not as open work:
 - Two example modules with one real boundary between them → [`docs/idea-brief.md`](./idea-brief.md)
 - Target framework `net11.0`, accepted knowing it shares an end-of-support date with the current long-term release → [`docs/idea-brief.md`](./idea-brief.md)
 - Migrations-history tables use EF Core's default name, scoped per module schema → [`docs/adr/0004-module-owned-migrations.md`](./adr/0004-module-owned-migrations.md)
+- The migration pass stops on a first-tenant failure and continues past a later one → [`docs/adr/0006-migration-failure-policy.md`](./adr/0006-migration-failure-policy.md)
 
 ## Dependency graph
 
