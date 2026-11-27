@@ -132,20 +132,33 @@ nothing about which tenant identifiers exist
 tenants, measured under the same conditions
 **When** an observer compares the two median refusal times
 **Then** they differ by no more than one millisecond, which is below the noise of a network round
-trip and so carries no usable signal about which tenant identifiers exist
+trip and so carries no usable signal about which tenant identifiers exist. A request naming no
+tenant at all is refused before the registry is consulted and may be measurably faster: that
+reveals only that the caller supplied nothing, which the caller already knows, and equalising it
+would mean paying a lookup on every anonymous request
 
 ### AC-03 (US-02) — authorization
 
-**Given** a deployment where the tenant is taken from the caller's signed credential
-**When** a caller supplies a tenant identifier alongside that credential by any other means
-**Then** the system ignores the supplied identifier and serves the tenant the credential names
+**Given** any deployment, whether or not it accepts a tenant from the request
+**When** the caller's signed credential names a tenant and the request also carries one
+**Then** the system serves the tenant the credential names and ignores the one the request carries,
+so enabling the request as a source can never move an authenticated caller to another tenant
 
 ### AC-04 (US-02) — authorization
 
-**Given** a deployment that has deliberately enabled accepting the tenant from the request itself
+**Given** a deployment that has deliberately enabled accepting the tenant from the request
+**When** a caller whose credential names no tenant supplies one in the single place configuration
+names for it
+**Then** the system serves that tenant, and this is the only circumstance in which a tenant
+supplied by the caller is used
+
+### AC-04b (US-02, US-04) — authorization
+
+**Given** a deployment that has enabled accepting the tenant from the request
 **When** the service starts
-**Then** it records that this is enabled, naming it as a setting that lets the caller choose the
-tenant, so the choice is visible to anyone reading the service's own startup record
+**Then** it records a warning that callers without a tenant in their credential may choose their
+own tenant, so the condition is visible in the service's own startup record rather than only in
+whatever configured it
 
 ### AC-05 (US-02) — cross-context
 
@@ -173,21 +186,29 @@ choosing one
 ### AC-08 (US-05) — domain invariant
 
 **Given** a tenant scope that is already serving one tenant
-**When** anything attempts to change which tenant that scope serves
-**Then** the system refuses, so a single scope can never serve two tenants
+**When** anything attempts to change which tenant that same scope serves
+**Then** the system refuses, so one scope serves one tenant for its whole life. A new child scope
+may serve a different tenant, which is how work for several tenants is carried out; the rule binds
+one scope, not the chain of scopes it sits in
 
 ### AC-09 (US-05) — happy path
 
 **Given** a module author with background work to run for several tenants
-**When** they use the means the skeleton provides to run it per tenant
-**Then** each tenant's work is carried out against that tenant's data, and a failure for one
-tenant does not silently become work against another
+**When** they run it through the skeleton's per-tenant runner, which opens one child scope per
+tenant and processes tenants one at a time
+**Then** each tenant's work is carried out against that tenant's data; a failure before any tenant
+has succeeded stops the run as systemic, a failure after at least one success is recorded and the
+run continues, and the run reports which tenants succeeded and which failed — the same policy the
+migration pass already follows, so there is one failure rule to learn rather than two
 
 ### AC-10 (US-03) — happy path
 
-**Given** two tenants with their own databases, each holding records of the same kind
+**Given** two tenants, each with its own database on a database engine the test starts and throws
+away, holding records of the same kind
 **When** the isolation test asks for one tenant's records
-**Then** the other tenant's records are absent from the answer, and the test fails if they are not
+**Then** the other tenant's records are absent from the answer, and the test fails if they are not.
+A shared or long-lived database does not satisfy this: the point is to exercise the separation
+itself, which only separate databases created for the test can show
 
 ### AC-11 (US-04) — happy path
 
@@ -199,29 +220,34 @@ while the caller's answer still revealed none of it
 ### AC-12 (US-06) — error
 
 **Given** a service serving many tenants over a long period
-**When** tenants are added or disabled
-**Then** the resources the service holds for tenants it is no longer serving are released, so its
-use does not grow without limit
+**When** a tenant is evicted from the cache, either because it has not been used recently and the
+cache is full, or because its entry has expired and the registry no longer lists it as enabled
+**Then** everything the service was holding for that tenant is released — its cache entry, the
+pool of prepared data access for it, and the database connections that pool held — after any work
+already in flight for that tenant has finished, so its use does not grow without limit
 
 ### AC-13 (US-02) — domain invariant
 
 **Given** a registry that already places one tenant at a database
-**When** anything writes a second tenant pointing at that same database
-**Then** the store itself refuses the write, so two tenants can never be made to share one database
-by a mistake in whatever provisions them
+**When** anything writes a second tenant whose stored location resolves to the same server, port
+and database name as an existing tenant's
+**Then** the registry itself refuses the write, whoever is making it, so two tenants can never be
+made to share one database by a mistake in whatever provisions them. This increment adds that
+constraint to the registry even though it does not otherwise write to it, because the constraint
+is what makes every other criterion here meaningful
 
 ## 6. Non-functional requirements
 
 | Aspect | Target | Measurement |
 |---|---|---|
-| Added latency p95 of establishing the tenant | ≤ 5 ms | difference between a tenant-scoped request and the liveness probe, which this spec defines as not tenant-scoped; measured in the load test |
-| Added latency p99 of establishing the tenant | ≤ 20 ms | the same comparison, 99th percentile |
+| Added latency p95 of establishing the tenant | ≤ 5 ms | per-request difference between a tenant-scoped probe that does nothing but establish the tenant and return, and the liveness probe, which establishes none. Both do no data access, so the difference is tenant establishment and nothing else; the 95th percentile is taken over the per-request differences, not as a difference of two percentiles |
+| Added latency p99 of establishing the tenant | ≤ 20 ms | the same two probes and the same per-request difference, 99th percentile |
 | Registry reads per request | ≤ 1, and 0 while the tenant is held in the cache | count of registry queries per request under a repeated-caller load |
-| Registry staleness window | ≤ 60 s between a tenant being disabled and being refused | measured by disabling a tenant and timing until its requests are refused |
-| Database connections held | ≤ 4 per tenant. One connection pool exists per tenant connection string and is shared by all that tenant's module contexts, so this is per tenant, not per context | connection count on the database server during a load test across 20 tenants |
+| Registry staleness window | ≤ 60 s between a tenant being disabled and being refused. The entry expires 60 s after it was written, not 60 s after it was last used — a continuously busy tenant must expire on the same schedule as an idle one, or a disabled tenant with traffic would never be refused | measured by disabling a tenant that is under sustained traffic and timing until its requests are refused |
+| Database connections held | ≤ 4 per tenant, enforced as a hard pool limit, not an expectation. One pool exists per tenant and is shared by all that tenant's module contexts. A context that cannot obtain a connection waits and then fails rather than opening a fifth — this bounds concurrency per tenant on purpose, so the server limit cannot be overrun | connection count on the database server during a load test across 20 tenants, plus a test asserting the configured limit |
 | Tenants held in the cache | ≤ 20 by default, least-recently-used evicted beyond that. The default is chosen so that 20 tenants × 4 connections stays under a 100-connection server | cache size counter, asserted by a convention test |
-| Serving more tenants than the default | documented as requiring either a raised server connection limit or a connection proxy; never silently exceeded | the convention test fails if the configured product exceeds the configured server limit |
-| Retained contexts per tenant per module | ≤ 8 | the configured pool size, asserted by a convention test |
+| Headroom against the server's connection limit | tenants held × connections per tenant ≤ 80% of the server's configured limit — 20 × 4 = 80 against 100. Raising either figure requires raising the server limit or putting a connection proxy in front; the service refuses to start rather than exceed it silently | a startup check comparing the two configured figures against the server's reported limit, and a test asserting the service refuses to start when they exceed it |
+| Retained contexts per tenant per module | ≤ 8. This bounds MEMORY and is unrelated to the connection limit above, which bounds concurrency: eight prepared contexts may exist while at most four of them hold a connection at any moment | the configured pool size, asserted by a convention test |
 | Tenant resolution failures caused by the service itself | 0 across the isolation and load tests | test run output |
 | Isolation test runtime | ≤ 60 s for the two-tenant suite | continuous integration job duration |
 
@@ -231,16 +257,20 @@ by a mistake in whatever provisions them
   to any other customer; tenant identifiers are themselves often customer names.
 - **Personal data touched:** none added by this increment. It carries tenant identifiers and
   connection details; the connection details are credentials and must never be logged or returned.
-- **AuthZ/AuthN impact:** the tenant becomes part of every data access decision. The tenant is read
-  from the caller's signed credential. A deployment may enable taking it from the request instead;
-  that setting lets the caller choose their tenant and must be named and recorded as such. Nothing
-  else in this increment decides what a caller may do once their tenant is known.
+- **AuthZ/AuthN impact:** the tenant becomes part of every data access decision. It is read from
+  the caller's signed credential, which always wins. A deployment may additionally enable a single
+  configured place in the request as a source, used only when the credential names no tenant; that
+  setting lets an otherwise-anonymous caller choose a tenant, and the service warns at startup when
+  it is on. Nothing else in this increment decides what a caller may do once their tenant is known.
 - **Abuse cases:**
-  - *Cross-tenant read by supplying another tenant's identifier*: ignored, because the signed
-    credential wins; where request-supplied identifiers are deliberately enabled, the deployment
-    carries that risk and the service records that it is enabled.
-  - *Enumerating which tenants exist*: refused identically for missing, unknown and disabled, with
-    no measurable timing difference between them.
+  - *Cross-tenant read by supplying another tenant's identifier*: ignored whenever the credential
+    names a tenant, in every deployment. Where accepting a tenant from the request is enabled, it
+    applies only to callers whose credential names none, and the service records a warning at
+    startup that it is enabled.
+  - *Enumerating which tenants exist*: unknown and disabled tenants are refused identically and
+    within one millisecond of each other, so neither the answer nor its timing says which
+    identifiers exist. A request naming no tenant may be refused faster, which tells a caller only
+    that they supplied nothing.
   - *Reusing one unit of work for two tenants*: refused — a scope serves one tenant for its whole
     life.
   - *Exhausting the service by naming many tenants*: tenant entries are bounded and least-recently
@@ -275,9 +305,10 @@ by a mistake in whatever provisions them
   store and blob storage be built when the first module needs one, or earlier? Default now: when
   the first module needs one, which is roadmap step 6. — owner: Eugene Potashkin, due: before
   `sdd:specify` of roadmap step 6
-- [ ] Is a 60-second registry staleness window acceptable for disabling a tenant, or does disabling
-  need to take effect at once? Default now: 60 seconds, as stated in §6 and AC-05. — owner: Eugene
-  Potashkin, due: before `sdd:design`
+- [ ] Is 60 seconds an acceptable delay between disabling a tenant and it stopping being served,
+  or must disabling take effect at once? Default now: 60 seconds, expiring from when the entry was
+  cached. The expiry kind is settled; only the figure is open. — owner: Eugene Potashkin, due:
+  before `sdd:design`
 - [ ] Should a tenant whose database is unreachable fail its own requests only, or be treated as
   disabled until it recovers? Default now: its requests fail and nothing else changes. — owner:
   unassigned, due: before `sdd:design`
