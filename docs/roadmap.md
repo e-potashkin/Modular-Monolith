@@ -23,9 +23,9 @@ dependencies anywhere in the solution.
 |---|---|---|:---:|---|
 | 1 | Bootable skeleton — solution, build configuration, API host, local infrastructure, continuous integration and the architecture-test harness | idea-brief.md §5 Out of scope | M | idea |
 | 2 | Tenant-aware persistence with per-module migrations — tenant registry, per-request connection, `core` schema, module-owned migrations, `migrate` start mode | idea-brief.md §2 Problem | XL | idea |
-| 3 | First example module, write side — aggregate, domain events, repository, validation, own schema, own migrations, endpoints | idea-brief.md §7 Recommendation | L | idea |
+| 3 | Orders module, write side — aggregate, domain events, repository, validation, own schema, own migrations, endpoints | idea-brief.md §7 Recommendation | L | idea |
 | 4 | Asynchronous module boundary — integration events, outbox, broker, idempotent consumer | idea-brief.md §7 Recommendation | L | idea |
-| 5 | Second example module, read side — queries, pagination, caching, a projection fed by the first module | idea-brief.md §7 Recommendation | M | idea |
+| 5 | Inventory module, read side — queries, pagination, caching, a stock projection fed by Orders | idea-brief.md §7 Recommendation | M | idea |
 | 6 | Cross-cutting toolkit — decide the feature set and the fidelity of each | idea-brief.md §5 Out of scope | S | idea |
 | 7 | Cross-cutting toolkit — build it → see [Not yet specified](#not-yet-specified) | idea-brief.md §5 Out of scope | fog | idea |
 | 8 | Module and use-case templates updated to carry per-module migrations | idea-brief.md §5 Out of scope | M | idea |
@@ -51,7 +51,7 @@ rules its own code makes testable.
 
 | # | Question | Type | Owner | Blocks |
 |---|---|:---:|:---:|:---:|
-| D4 | Which two domains do the example modules model? | grilling | human | 3 |
+| D5 | Where is the stock invariant enforced, given that the Inventory projection is eventually consistent and therefore cannot prevent overselling? | grilling | human | 5 |
 
 Resolved during the scaffold stage — kept here as history, not as open work:
 
@@ -63,6 +63,9 @@ Resolved during the scaffold stage — kept here as history, not as open work:
 - **What happens when the migration pass fails partway through?** It stops if the first tenant
   fails and continues if a later one does, exiting non-zero either way
   → [ADR-0006](./adr/0006-migration-failure-policy.md).
+- **Which domains do the example modules model?** Orders (write side) and Inventory (read side),
+  with stock projected from order events. Chosen for familiar vocabulary; the consistency question
+  the pair raises is now open decision D5.
 
 ## Decisions so far
 
@@ -80,11 +83,11 @@ Resolved during the scaffold stage — kept here as history, not as open work:
 ```mermaid
 flowchart LR
   s1["1 · Bootable skeleton"] -->|nothing to host the persistence foundation in| s2["2 · Tenant-aware persistence"]
-  s2 -->|a module's context and migrations need the registration and the pipeline| s3["3 · First module, write side"]
+  s2 -->|a module's context and migrations need the registration and the pipeline| s3["3 · Orders, write side"]
   s3 -->|the outbox needs an aggregate that emits domain events| s4["4 · Module boundary"]
   s3 -->|the recon judges each feature against a real module| s6["6 · Toolkit recon"]
   s3 -->|the template must mirror a real module, migrations included| s8["8 · Templates updated"]
-  s4 -->|the projection consumes the first module's integration events| s5["5 · Second module, read side"]
+  s4 -->|the stock projection consumes Orders' integration events| s5["5 · Inventory, read side"]
   s6 -->|the build cannot start until the feature set is named| s7["7 · Toolkit build"]
 ```
 
@@ -94,9 +97,9 @@ flowchart LR
 |:---:|---|---|---|
 | 1 | 1 | repo root `(new)` | 2 |
 | 2 | 2 | `src/SharedKernel` + `src/Host` `(new)` | 3 |
-| 3 | 3 | `src/Modules/<A>` `(new)` | 4, 6, 8 |
+| 3 | 3 | `src/Modules/Orders` `(new)` | 4, 6, 8 |
 | 4 | 4 ∥ 6 ∥ 8 | 4: `src/SharedKernel` messaging `(new)` · 6: `docs/` `(new)` · 8: templates folder `(new)` (disjoint) | 5, 7 |
-| 5 | 5 | `src/Modules/<B>` `(new)` | — |
+| 5 | 5 | `src/Modules/Inventory` `(new)` | — |
 
 Step 7 holds no wave: it has no size and no shape until step 6 sharpens it.
 
