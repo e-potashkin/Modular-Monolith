@@ -173,7 +173,7 @@
         "solution-filters/"
       ],
       "file": "docs/features/module-generator/tasks/emit-the-per-module-solution-filter.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T11",

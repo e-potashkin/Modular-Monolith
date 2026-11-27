@@ -58,6 +58,7 @@ validate_name() { # exit 2, writes nothing
 
 check_collisions() { # exit 3, writes nothing; each message names exactly one site
   [ ! -e "$MODULES_DIR/$NAME" ] || die 3 "collision: the module folder src/Modules/$NAME already exists. Nothing was written."
+  [ ! -e "$FILTER_DIR/$NAME.slnf" ] || die 3 "collision: the solution filter solution-filters/$NAME.slnf already exists. Nothing was written."
   if [ -f "$SLNX" ] && grep -Eq "<Project[[:space:]]+Path=\"src/Modules/$NAME/" "$SLNX"; then
     die 3 "collision: the solution file already lists projects under src/Modules/$NAME/. Nothing was written."
   fi
@@ -82,6 +83,7 @@ generate() {
 # Wiring, verification and rollback (exit 4). The rollback restores byte-for-byte copies of the two
 # changed files and removes only the ONE recorded module folder; it never deletes by pattern.
 BACKUP_DIR=""; MODULE_DIR=""; FILTER_FILE=""
+FILTER_DIR="$REPO/solution-filters"
 LAYERS=(Domain Application Infrastructure Api Contracts)
 TESTS=(UnitTests IntegrationTests ApiTests)
 
@@ -90,6 +92,7 @@ record() { # before acting: pristine copies of what the wiring will change, and 
   cp -p "$SLNX" "$BACKUP_DIR/ModularMonolith.slnx"
   cp -p "$HOST_CSPROJ" "$BACKUP_DIR/host.csproj"
   MODULE_DIR="$MODULES_DIR/$NAME"
+  FILTER_FILE="$FILTER_DIR/$NAME.slnf"
 }
 
 rollback() { # site-message
@@ -157,9 +160,30 @@ wire_and_verify() {
   verify_host || rollback "the host change did not take (host project has no reference to the module's Api project)."
 }
 
+write_filter() { # the module's 8 projects and every SharedKernel project from the solution; no host (it references every module)
+  local p="ModularMonolith.Modules.$NAME" l t entry list=()
+  for l in "${LAYERS[@]}"; do list+=("src/Modules/$NAME/$p.$l/$p.$l.csproj"); done
+  for t in "${TESTS[@]}"; do list+=("src/Modules/$NAME/tests/$p.$t/$p.$t.csproj"); done
+  while IFS= read -r entry; do list+=("$entry"); done < <(
+    sed -nE 's/.*<Project[[:space:]]+Path="(src\/SharedKernel\/[^"]+)".*/\1/p' "$SLNX")
+  mkdir -p "$FILTER_DIR" || return 1
+  [ "${CREATE_MODULE_FORCE_FAIL:-}" != filter ] || return 1
+  {
+    printf '{\n  "solution": {\n    "path": "../ModularMonolith.slnx",\n    "projects": [\n'
+    local i last=$((${#list[@]} - 1))
+    for i in "${!list[@]}"; do
+      printf '      "%s"' "${list[$i]}"
+      [ "$i" = "$last" ] || printf ','
+      printf '\n'
+    done
+    printf '    ]\n  }\n}\n'
+  } >"$FILTER_FILE"
+}
+
 report() {
   echo "Created:"
   (cd "$REPO" && find "src/Modules/$NAME" -type f | sort | sed 's/^/  /')
+  echo "  solution-filters/$NAME.slnf"
   echo "Changed:"
   echo "  ModularMonolith.slnx"
   echo "  src/Host/ModularMonolith.Host/ModularMonolith.Host.csproj"
@@ -174,7 +198,7 @@ main() {
   record
   generate || rollback "generation failed."
   wire_and_verify
-  # T10: solution filter (record FILTER_FILE before creating it).
+  write_filter || rollback "the solution filter could not be written (solution-filters/$NAME.slnf)."
   rm -rf "$BACKUP_DIR"
   report
 }

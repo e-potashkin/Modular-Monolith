@@ -9,8 +9,8 @@ files_hint: [".template/module/create-module.sh", "solution-filters/"]
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T10 — Emit a solution filter for each generated module
