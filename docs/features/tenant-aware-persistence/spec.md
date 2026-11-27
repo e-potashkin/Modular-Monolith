@@ -153,8 +153,9 @@ so enabling the request as a source can never move an authenticated caller to an
 ### AC-04 (US-02) — authorization
 
 **Given** a deployment that has deliberately enabled accepting the tenant from the request
-**When** a caller whose credential names no tenant supplies one in the single place configuration
-names for it
+**When** a caller whose credential names no tenant supplies one in the single request header whose
+name configuration fixes — a header and nothing else, so the surface is one field rather than a
+family of places
 **Then** the system serves that tenant, and this is the only circumstance in which a tenant
 supplied by the caller is used
 
@@ -200,8 +201,10 @@ one scope, not the chain of scopes it sits in
 ### AC-09 (US-05) — happy path
 
 **Given** a module author with background work to run for several tenants
-**When** they run it through the skeleton's per-tenant runner, which opens one child scope per
-tenant and processes tenants one at a time
+**When** they run it through the skeleton's per-tenant runner — either the entry point that takes
+the tenants they name, or the one that covers every enabled tenant, each named so the call site
+says which it is — and the runner opens one child scope per tenant and processes tenants one at a
+time
 **Then** each tenant's work is carried out against that tenant's data; a failure before any tenant
 has succeeded stops the run as systemic, a failure after at least one success is recorded and the
 run continues, and the run reports which tenants succeeded and which failed — the same policy the
@@ -226,37 +229,44 @@ while the caller's answer still revealed none of it
 ### AC-12 (US-06) — error
 
 **Given** a service serving many tenants over a long period
-**When** the registry stops listing a tenant as enabled, or gives it a different location
-**Then** the connections the service was holding for that tenant are released once work already in
-flight for it has finished, and the database then shows none held for it. Releasing is never
-triggered by a tenant merely being idle or by a count being exceeded: an idle tenant's connections
-are already returned by ordinary idle handling, and releasing underneath work in flight is how a
-service breaks requests it had already accepted
+**When** a tenant's held entry expires and the service re-reads the registry, finding the tenant no
+longer enabled or placed at a different location
+**Then** the connections that copy of the service was holding for that tenant are released once
+work already in flight for it has finished, and that copy then holds none for it. Expiry triggers
+the re-read whether or not anything is asking for that tenant, so a tenant that has gone quiet is
+still noticed; the deadline is therefore the staleness window plus one registry read. Releasing is
+never triggered by a tenant merely being idle or by a count being exceeded: an idle tenant's
+connections are already returned without releasing anything, and releasing underneath work in
+flight is how a service breaks requests it had already accepted. Each copy detects and releases on
+its own schedule, so the criterion is about one copy, not the fleet
 
 ### AC-13 (US-02) — domain invariant
 
 **Given** a registry that already places one tenant at a database
-**When** anything writes a second tenant whose stored location resolves to the same server, port
-and database name as an existing tenant's
+**When** anything writes a second tenant whose stored location, compared as text after lowercasing
+the host and the database name and filling in the default port, equals an existing tenant's
 **Then** the registry itself refuses the write, whoever is making it, so two tenants can never be
-made to share one database by a mistake in whatever provisions them. This increment adds that
-constraint to the registry even though it does not otherwise write to it, because the constraint
-is what makes every other criterion here meaningful
+made to share one database by a mistake in whatever provisions them. The comparison is textual on
+purpose: it can live in the store and therefore hold against every writer, which name resolution
+could not. Its cost is that two different host names for one server still both insert — a limit
+recorded rather than closed. This increment adds that constraint to the registry even though it
+does not otherwise write to it, because the constraint is what makes every other criterion here
+meaningful
 
 ## 6. Non-functional requirements
 
 | Aspect | Target | Measurement |
 |---|---|---|
-| Added latency p95 of establishing the tenant | ≤ 5 ms | per-request difference between a tenant-scoped probe that does nothing but establish the tenant and return, and the liveness probe, which establishes none. Both do no data access, so the difference is tenant establishment and nothing else; the 95th percentile is taken over the per-request differences, not as a difference of two percentiles |
-| Added latency p99 of establishing the tenant | ≤ 20 ms | the same two probes and the same per-request difference, 99th percentile |
+| Added latency p95 of establishing an already-held tenant | ≤ 5 ms | the two probes are called alternately and the i-th pair differenced; the 95th percentile is taken over those per-request differences, not as a difference of two percentiles. The sample is taken with the tenant already held, so this measures establishment and not a registry read |
+| Added latency p99 of establishing an already-held tenant | ≤ 20 ms | the same two probes, the same alternating pairing and the same warm sample, 99th percentile |
+| Added latency p95 of establishing a tenant not currently held | ≤ 50 ms | the same pairing, with each tenant named once so every request is a first one. This figure is mostly the registry read, which the service does not control; it is stated so the cold path is bounded rather than hidden behind the warm one |
 | Registry reads per request | ≤ 1, and 0 while the tenant is held in the cache | count of registry queries per request under a repeated-caller load |
 | Registry staleness window | ≤ 60 s between a tenant being disabled and being refused. The entry expires 60 s after it was written, not 60 s after it was last used — a continuously busy tenant must expire on the same schedule as an idle one, or a disabled tenant with traffic would never be refused | measured by disabling a tenant that is under sustained traffic and timing until its requests are refused |
-| Connections held per tenant, per process | ≤ 4, and the figure is the service's, not the registry's: the service overwrites whatever pool settings a tenant's registered location carries before using it | a test registering a tenant whose location asks for 50 connections, then asserting the database shows at most 4 for it under concurrent load |
+| Connections held per tenant, per process | ≤ 4, and the figure is the service's, not the registry's. Before using a registered location the service overwrites every pooling setting it depends on — maximum size, minimum size, idle lifetime and acquisition timeout — so a location that sets any of them cannot change the service's behaviour. Minimum size is 0 and idle lifetime is under 70 s, which is what makes the idle row hold | a test registering a tenant whose location asks for 50 connections and a non-zero minimum, then asserting the database shows at most 4 for it under load and 0 once idle |
 | Concurrency per tenant, per process | work beyond 4 concurrent database operations for one tenant waits, then fails after 15 s rather than opening a fifth connection | a load test driving 8 concurrent operations for one tenant and observing waiting rather than growth |
-| Connections held for an idle tenant | 0 within 70 s of its last use, without the tenant being evicted or its entry removed | connection count on the database server 70 s after traffic for a tenant stops |
-| Tenants held at once | no ceiling imposed by the service — the number is whatever the registry enables. Exactly 0 is held for any identifier that is not an enabled tenant, however many are named | a test naming 1000 unknown tenants and asserting 0 are retained and 0 connections opened |
-| Headroom against the server's connection limit | peak concurrently active tenants × 4, plus the registry's own connections, multiplied by the number of running copies of the service, plus the migration pass, ≤ 80% of the server's limit | a documented capacity rule plus an alert on the server's own connection count; it is not enforced at startup, because one copy of the service cannot know how many others are running |
-| Scale beyond that headroom | at more than 20 concurrently active tenants per running copy against a 100-connection server, a connection proxy that multiplexes becomes necessary, together with a per-database connection limit set when the tenant is provisioned — the only bound that holds across every running copy. Both are named in the conventions document rather than built here | the conventions document states the figure and both measures; the capacity rule computes it from the configured connections per tenant and the server's limit |
+| Connections held for an idle tenant | 0 within 70 s of its last use. The tenant's held entry and its pool have different lifetimes: the entry expires on its own schedule, while the pool persists until the tenant is disabled or moved. Connections reaching 0 is the pool emptying, not the pool being disposed, so this holds whether or not the entry has expired by then | connection count on the database server 70 s after traffic for a tenant stops, asserted without disabling the tenant |
+| Tenants held at once | no ceiling imposed by the service — the number is whatever the registry enables. Exactly 0 is held for any identifier the registry does not list at all, however many are named. A tenant the registry lists but has disabled may still be held until its entry expires; that is the staleness window, not a breach of this row | a test naming 1000 identifiers absent from the registry and asserting 0 are retained and 0 connections opened |
+| Headroom against the server's connection limit | `((concurrently active tenants per copy × 4) + 2) × number of copies + 4 ≤ 80% of the server's limit`. The 2 is the registry's own connections per copy; the 4 is the migration pass, which runs once and not per copy. The grouping is as written. When the rule cannot be satisfied, a connection proxy that multiplexes becomes necessary, together with a per-database connection limit set when a tenant is provisioned — the only bound that holds across every copy. No worked example is given on purpose: a deployment computes its own threshold, because a quoted figure outlives the arithmetic that produced it | a documented capacity rule plus an alert on the server's own connection count. Not enforced at startup, because one copy cannot know how many others are running; the conventions document states the rule and both escape measures |
 | Isolation test runtime | ≤ 60 s for the two-tenant suite | continuous integration job duration |
 | Tenant resolution failures caused by the service itself | 0 across the isolation and load tests | test run output |
 
@@ -282,8 +292,10 @@ is what makes every other criterion here meaningful
     that they supplied nothing.
   - *Reusing one unit of work for two tenants*: refused — a scope serves one tenant for its whole
     life.
-  - *Exhausting the service by naming many tenants*: tenant entries are bounded and least-recently
-    used entries are evicted, so unknown identifiers cannot grow the service's memory.
+  - *Exhausting the service by naming many tenants*: an identifier that is not an enabled tenant is
+    never retained and never causes a pool to be built, so naming unknown tenants cannot grow the
+    service's memory however many are named. Enabled tenants are not capped — their number is
+    whatever the registry enables — and an idle one costs an empty pool.
   - *Leaking a connection detail through an error or a record*: connection details are treated as
     credentials and never appear in anything a caller receives or an operator reads.
 - **Security review:** Required. This increment creates the tenant isolation boundary, and its
