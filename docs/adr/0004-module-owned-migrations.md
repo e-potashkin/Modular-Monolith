@@ -40,12 +40,35 @@ naming convention that nothing enforces. Database per module was rejected on ari
 with database per tenant it multiplies out to tenants times modules databases to provision,
 migrate, back up and monitor, and it removes any transaction spanning modules.
 
-Two mechanical details follow from the research and are binding:
+Two mechanical details follow:
 
-- Each context gets a **distinct history table name as well as a distinct schema**, because the
-  provider's history-table existence check has been reported to match the table in any schema.
+- Each context's migrations-history table lives **in its own schema**, under EF Core's default
+  name. An earlier draft of this record required a distinct table *name* as well, on the strength
+  of a reported provider issue where the history-table existence check matched the table in any
+  schema. **That was tested and did not reproduce** — see Evidence below — so the extra convention
+  was dropped rather than kept as folklore.
 - A shared entity mapped by more than one context is excluded from all but the owning context's
   migrations using `ExcludeFromMigrations`, which keeps it queryable from both.
+
+## Evidence
+
+A throwaway probe ran two contexts against one PostgreSQL database, on EF Core 11.0.0 and the
+PostgreSQL provider 11.0.0, with schemas `probe_a` and `probe_b`:
+
+| Experiment | History table name | Mode | Result |
+|---|---|---|---|
+| 1 | distinct per schema | sequential | correct — each schema got its own history table and its own migration row |
+| 2 | **same name**, different schemas | sequential | **correct** — no collision; each schema tracked only its own migration |
+| 3 | distinct per schema | **concurrent** | correct, both contexts overlapped fully, no deadlock |
+| 4 | same name, different schemas | **concurrent** | correct, no deadlock |
+
+Experiment 2 is the one that matters: it is the exact case the distinct-name rule was meant to
+guard against, and it behaved correctly. Experiments 3 and 4 ran three times each with identical
+start and end timestamps for both contexts, so they overlapped rather than serialising.
+
+**Limits.** The migrations were trivial, so this says nothing about whether the migration lock
+serialises under long-running work — only that concurrent application does not deadlock or
+corrupt. The skeleton's runner applies contexts sequentially anyway.
 
 ## Consequences
 
@@ -62,8 +85,8 @@ Two mechanical details follow from the research and are binding:
 - Each module ships a design-time context factory — one more file per module.
 
 **Neutral**
-- Whether two contexts' database-wide migration locks serialise or deadlock against one database
-  is undocumented and must be settled by prototype before the runner is built.
+- Concurrent migration of two contexts against one database was measured as safe (see Evidence),
+  though the runner applies them sequentially regardless.
 
 ## Links
 
