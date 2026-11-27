@@ -6,19 +6,6 @@ namespace ModularMonolith.SharedKernel.Infrastructure.Persistence;
 /// </summary>
 public static class Schemas
 {
-    /// <summary>Platform tables: the tenant registry, the outbox, the inbox, scheduled jobs.</summary>
+    /// <summary>Platform tables: the outbox, and later the inbox and scheduled jobs.</summary>
     public const string Core = "core";
-
-    /// <summary>
-    /// The migrations-history table name for a module's schema. Each context gets a distinct
-    /// table NAME as well as a distinct schema, because the provider's existence check has been
-    /// reported to match the table in any schema — see docs/adr/0004-module-owned-migrations.md.
-    /// </summary>
-    /// <param name="schema">The module's schema.</param>
-    /// <returns>The history table name to configure for that module's context.</returns>
-    public static string HistoryTableFor(string schema)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(schema);
-        return $"__migrations_history_{schema}";
-    }
 }

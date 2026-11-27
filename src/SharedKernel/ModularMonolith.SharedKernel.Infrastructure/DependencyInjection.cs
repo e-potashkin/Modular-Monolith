@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ModularMonolith.SharedKernel.Application.Tenancy;
@@ -42,7 +43,7 @@ public static class DependencyInjection
         services.AddDbContext<AdminDbContext>(options =>
             options.UseNpgsql(adminConnection, npgsql =>
                 npgsql.MigrationsHistoryTable(
-                    Schemas.HistoryTableFor(AdminDbContext.Schema),
+                    HistoryRepository.DefaultTableName,
                     AdminDbContext.Schema)));
 
         services.AddScoped<ITenantRegistry, TenantRegistry>();

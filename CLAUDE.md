@@ -22,10 +22,9 @@ tests/ModularMonolith.Host.Tests       the skeleton smoke test
 1. **A module owns its schema.** One PostgreSQL schema per module, plus `core` for platform tables.
 2. **A module owns its migrations.** They live in the module's Infrastructure project, never in a
    central migrations project.
-3. **Each context gets a distinct history table NAME as well as a distinct schema.** Use
-   `Schemas.HistoryTableFor(schema)`. This is not cosmetic: the provider's history-table existence
-   check has been reported to match the table in any schema, which would make one module believe
-   another's migrations were its own.
+3. **Each context's migrations-history table lives in its own schema**, under EF Core's default
+   name. Two contexts in one database track their migrations independently — this was measured,
+   not assumed; see `docs/adr/0004-module-owned-migrations.md`.
 4. **A module never reads another module's tables.** Cross-module data moves through a module
    contract or an integration event.
 5. **No cross-schema foreign keys.** Referential integrity between modules is the application's job.

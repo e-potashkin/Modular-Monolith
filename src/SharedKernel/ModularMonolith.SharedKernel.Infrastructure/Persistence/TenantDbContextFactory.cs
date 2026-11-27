@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace ModularMonolith.SharedKernel.Infrastructure.Persistence;
 
@@ -23,10 +24,10 @@ public sealed class TenantDbContextFactory<TContext>(string schema) : ITenantDbC
     }
 
     /// <summary>
-    /// Points the context at one database and gives it a history table that is distinct in BOTH
-    /// name and schema. The distinct NAME is deliberate: the provider's history-table existence
-    /// check has been reported to match the table in any schema, which would make one module
-    /// believe another module's migrations were its own.
+    /// Points the context at one database and puts its migrations-history table in the owning
+    /// module's schema, under EF Core's default name. Two contexts in one database, each with its
+    /// history table in its own schema, track their migrations independently — verified against
+    /// EF Core 11 and the PostgreSQL provider 11, sequentially and concurrently.
     /// </summary>
     /// <param name="builder">The options builder to configure.</param>
     /// <param name="connectionString">The tenant's connection string.</param>
@@ -36,6 +37,6 @@ public sealed class TenantDbContextFactory<TContext>(string schema) : ITenantDbC
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.UseNpgsql(connectionString, npgsql =>
-            npgsql.MigrationsHistoryTable(Schemas.HistoryTableFor(schema), schema));
+            npgsql.MigrationsHistoryTable(HistoryRepository.DefaultTableName, schema));
     }
 }
