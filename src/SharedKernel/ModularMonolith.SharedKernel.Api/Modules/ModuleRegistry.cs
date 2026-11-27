@@ -35,6 +35,8 @@ public static class ModuleRegistry
             .OrderBy(module => module.Name, StringComparer.Ordinal)
             .ToList();
 
+        services.AddSingleton(new SearchedAssemblies([.. moduleAssemblies.Select(assembly => assembly.GetName().Name ?? assembly.FullName ?? "unknown")]));
+
         var mvc = services.AddControllers();
         foreach (var module in modules)
         {
@@ -45,6 +47,39 @@ public static class ModuleRegistry
 
         return services;
     }
+
+    /// <summary>Tells whether the start arguments ask for the migration pass (<c>migrate</c>, any casing).</summary>
+    /// <param name="args">The command-line arguments of the host.</param>
+    /// <returns><see langword="true"/> when any argument is <c>migrate</c>.</returns>
+    public static bool IsMigrationPass(string[] args)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        return args.Contains("migrate", StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Refuses to serve when no module is registered. A host without a module answers health checks
+    /// and nothing else, which looks healthy while doing no work. See ADR-0005.
+    /// </summary>
+    /// <param name="provider">The built service provider.</param>
+    /// <exception cref="InvalidOperationException">No <see cref="IModule"/> is registered.</exception>
+    public static void EnsureAnyModuleRegistered(IServiceProvider provider)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        if (provider.GetServices<IModule>().Any())
+        {
+            return;
+        }
+
+        var searched = provider.GetService<SearchedAssemblies>()?.Names ?? [];
+        var found = searched.Count == 0 ? "none" : string.Join(", ", searched);
+        throw new InvalidOperationException(
+            "No module found, so the host refuses to serve. Discovery searched the dependency manifest for "
+            + $"project libraries named '*.Modules.*' and found these assemblies: {found}. "
+            + "Add a module project (see the module generator) and reference it from the host.");
+    }
+
+    private sealed record SearchedAssemblies(IReadOnlyList<string> Names);
 
     private static IModule Instantiate(Type moduleType)
     {

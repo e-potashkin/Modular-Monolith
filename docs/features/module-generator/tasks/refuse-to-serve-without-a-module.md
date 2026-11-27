@@ -9,8 +9,8 @@ files_hint: ["src/Host/ModularMonolith.Host/Program.cs", "src/SharedKernel/Modul
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T3 — Refuse to serve traffic without a module, and exempt the migration pass

@@ -5,7 +5,7 @@ namespace ModularMonolith.Host.Tests;
 
 /// <summary>
 /// The skeleton's anchor test. It proves the host composes and serves: the dependency graph
-/// resolves, the module registry runs with no modules, and the pipeline answers. Every later
+/// resolves, the module registry runs with the test's own module, and the pipeline answers. Every later
 /// feature test assumes this passes.
 /// </summary>
 public sealed class SkeletonSmokeTests
@@ -13,7 +13,7 @@ public sealed class SkeletonSmokeTests
     [Test]
     public async Task Host_boots_and_answers_the_liveness_probe()
     {
-        await using var factory = new WebApplicationFactory<Program>();
+        await using var factory = new SmokeTestFactory();
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync(new Uri("/health", UriKind.Relative));
@@ -25,7 +25,7 @@ public sealed class SkeletonSmokeTests
     [Test]
     public async Task Host_composes_its_service_graph()
     {
-        await using var factory = new WebApplicationFactory<Program>();
+        await using var factory = new SmokeTestFactory();
 
         // Resolving the root provider forces every registration to be validated.
         var services = factory.Services;

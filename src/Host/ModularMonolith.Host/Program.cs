@@ -23,7 +23,7 @@ var app = builder.Build();
 // `dotnet run -- migrate` applies every module's migrations to the database and exits.
 // It is a start mode of this host rather than a separate project, so the runner reuses the host's
 // configuration and logging. In Kubernetes it runs as a Job before the rollout.
-if (args.Contains("migrate", StringComparer.OrdinalIgnoreCase))
+if (ModuleRegistry.IsMigrationPass(args))
 {
     var runner = app.Services.GetRequiredService<MigrationRunner>();
     var result = await runner.RunAsync().ConfigureAwait(false);
@@ -46,6 +46,9 @@ if (args.Contains("migrate", StringComparer.OrdinalIgnoreCase))
     Environment.ExitCode = result.IsComplete ? 0 : 1;
     return;
 }
+
+// Serving needs at least one module; the migration pass above is exempt.
+ModuleRegistry.EnsureAnyModuleRegistered(app.Services);
 
 app.UseAuthentication();
 app.UseAuthorization();

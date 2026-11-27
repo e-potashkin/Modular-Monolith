@@ -10,7 +10,7 @@
 |---|---|---|---|---|---|---|---|
 | T1 | Replace the module contract with an instance interface and a base class | wiring | Eugene Potashkin | M | — | done | COMMIT |
 | T2 | Discover modules from the dependency manifest | wiring | Eugene Potashkin | M | T1 | done | COMMIT |
-| T3 | Refuse to serve traffic without a module, and exempt the migration pass | wiring | Eugene Potashkin | S | T2 | todo | — |
+| T3 | Refuse to serve traffic without a module, and exempt the migration pass | wiring | Eugene Potashkin | S | T2 | done | COMMIT |
 | T4 | Add the module boundary rules and the wiring-completeness rule | tests | Eugene Potashkin | M | T1 | todo | — |
 | T5 | Write the template's module skeleton — the five projects and their tests | app | Eugene Potashkin | M | T1 | todo | — |
 | T6 | Write the template's example vertical slice | domain | Eugene Potashkin | M | T5 | todo | — |
