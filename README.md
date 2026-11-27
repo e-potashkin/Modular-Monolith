@@ -1,0 +1,64 @@
+# Modular Monolith
+
+A reusable .NET skeleton for building services as a modular monolith: one deployable
+application, several independent modules, strict boundaries between them.
+
+> **Status:** design stage. The specification is being written; no code yet.
+
+## What this is
+
+A starting point for a new service. It provides the cross-cutting plumbing — persistence,
+messaging, caching, background jobs, auditing, multitenancy, testing — so a new project
+begins with module boundaries already in place instead of adding them later.
+
+## Shape
+
+```
+src/
+  Host/                     the API host; also runs migrations as a start mode
+  SharedKernel/
+    *.Api                   module discovery, controllers, background tasks
+    *.Application           CQRS abstractions, pipeline behaviours, caching, export
+    *.Domain                entities, domain events, abstractions
+    *.Infrastructure        persistence, repositories, messaging, options
+    *.TestUtilities         shared test fixtures and fakes
+  Modules/
+    <Module>/
+      *.Api                 controllers and module registration
+      *.Application         commands, queries, handlers, validators
+      *.Domain              aggregates, value objects, domain events
+      *.Infrastructure      DbContext, migrations, repositories
+      *.Contracts           what other modules may depend on
+      tests/
+tests/
+  ArchitectureTests         the boundary rules, enforced
+```
+
+## Principles
+
+1. A module owns its schema. One PostgreSQL schema per module, plus a `core` schema for
+   platform tables.
+2. A module owns its migrations. They live in the module, not in a central project, and each
+   module keeps its own migrations-history table.
+3. A module never reads another module's tables. Cross-module data moves through a contract
+   or an integration event.
+4. No cross-schema foreign keys. Referential integrity between modules is the application's job.
+5. Architecture tests enforce these rules, so the boundary cannot erode quietly.
+
+## Tenancy
+
+Database per tenant. A tenant registry resolves the connection per request, and the migration
+runner applies every module's migrations to every tenant database, core schema first.
+
+## Stack
+
+.NET 11, PostgreSQL, RabbitMQ, Redis, MongoDB and blob storage, with container-backed
+integration tests.
+
+## Documents
+
+- [docs/idea-brief.md](docs/idea-brief.md) — the problem, the accepted decisions and the open questions.
+
+## Licence
+
+None. All rights reserved.
