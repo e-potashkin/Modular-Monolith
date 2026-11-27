@@ -13,7 +13,7 @@
 | T3 | Refuse to serve traffic without a module, and exempt the migration pass | wiring | Eugene Potashkin | S | T2 | done | COMMIT |
 | T4 | Add the module boundary rules and the wiring-completeness rule | tests | Eugene Potashkin | M | T1 | done | COMMIT |
 | T5 | Write the template's module skeleton — the five projects and their tests | app | Eugene Potashkin | M | T1 | done | COMMIT |
-| T6 | Write the template's example vertical slice | domain | Eugene Potashkin | M | T5 | todo | — |
+| T6 | Write the template's example vertical slice | domain | Eugene Potashkin | M | T5 | done | COMMIT |
 | T7 | Write the template manifest and its symbols | app | Eugene Potashkin | M | T5 | todo | — |
 | T8 | Write the wrapper's validation, collision check and generation | app | Eugene Potashkin | M | T7 | todo | — |
 | T9 | Write the wrapper's wiring, verification and rollback | app | Eugene Potashkin | M | T8 | todo | — |

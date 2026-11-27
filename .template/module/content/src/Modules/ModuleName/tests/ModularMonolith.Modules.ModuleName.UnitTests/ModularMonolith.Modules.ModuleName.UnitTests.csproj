@@ -3,6 +3,9 @@
     <PackageReference Include="TUnit" />
   </ItemGroup>
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\ModularMonolith.Modules.ModuleName.Domain\ModularMonolith.Modules.ModuleName.Domain.csproj" />
     <ProjectReference Include="..\..\ModularMonolith.Modules.ModuleName.Application\ModularMonolith.Modules.ModuleName.Application.csproj" />
   </ItemGroup>

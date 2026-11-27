@@ -1,6 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
+using ModularMonolith.SharedKernel.Application.Persistence;
 using ModularMonolith.SharedKernel.Infrastructure.Migrations;
 using ModularMonolith.SharedKernel.Infrastructure.Persistence;
+
+using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.EntityName;
 
 namespace ModularMonolith.Modules.ModuleName.Infrastructure;
 
@@ -16,6 +19,8 @@ public static class DependencyInjection
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddModuleDataAccess<ModuleNameDbContext>(ModuleNameDbContext.SchemaName);
+        services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<ModuleNameDbContext>());
+        services.AddScoped<IRepository<Aggregate>, EntityNameRepository>();
         services.AddMigrationTarget<ModuleNameDbContext>("ModuleName", migrationOrder);
 
         return services;

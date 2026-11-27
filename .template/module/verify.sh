@@ -86,6 +86,18 @@ for t in "${TESTS[@]}"; do
   dotnet test --project "$t" || fail "dotnet test $(basename "$t")"
 done
 
+step "Check every example source file opens with a sample-to-delete marker"
+# Example files = non-test .cs files of the module that are not skeleton (DI, module class, DbContext, factory, migrations).
+EXAMPLES=()
+while IFS= read -r f; do EXAMPLES+=("$f"); done < <(
+  find "$MODDIR" -name '*.cs' -not -path '*/tests/*' -not -path '*/obj/*' -not -path '*/bin/*' \
+    -not -path '*/Migrations/*' -not -name 'DependencyInjection.cs' -not -name "${MODULE}Module.cs" \
+    -not -name "${MODULE}DbContext.cs" -not -name "${MODULE}DbContextFactory.cs" | sort)
+[ "${#EXAMPLES[@]}" -gt 0 ] || fail "no example source files found: the example slice is missing"
+for f in "${EXAMPLES[@]}"; do
+  head -n 1 "$f" | grep -Eiq '^//.*sample.*delete' || fail "example file lacks a 'sample to delete' first-line marker: ${f#"$W"/}"
+done
+
 step "Check the README states the test-location rule"
 grep -qi 'test' "$MODDIR/README.md" 2>/dev/null || fail "module README.md missing or silent on tests"
 

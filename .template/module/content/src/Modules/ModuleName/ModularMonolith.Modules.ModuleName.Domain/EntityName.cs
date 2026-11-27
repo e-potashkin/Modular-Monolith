@@ -1,0 +1,44 @@
+// SAMPLE: delete this file when you build your own module.
+using ModularMonolith.SharedKernel.Domain.Abstractions;
+
+namespace ModularMonolith.Modules.ModuleName.Domain;
+
+/// <summary>
+/// The example aggregate root. It shows four conventions: an identifier generated in the
+/// application, a string bounded by a stated limit, a timestamp that carries an offset, and a
+/// domain event raised by the aggregate rather than by the handler.
+/// </summary>
+public class EntityName : AggregateRoot
+{
+    /// <summary>The longest reference the module accepts.</summary>
+    public const int ReferenceMaxLength = 64;
+
+    private EntityName(string reference, DateTimeOffset placedOn)
+    {
+        Reference = reference;
+        PlacedOn = placedOn;
+    }
+
+    // Required by EF Core when it materialises a stored row.
+    private EntityName()
+    {
+        Reference = string.Empty;
+    }
+
+    /// <summary>The caller's reference for this item.</summary>
+    public string Reference { get; private set; }
+
+    /// <summary>When the item was placed. The value keeps its offset.</summary>
+    public DateTimeOffset PlacedOn { get; private set; }
+
+    /// <summary>Creates the aggregate and records that it was placed.</summary>
+    /// <param name="reference">The caller's reference.</param>
+    /// <param name="placedOn">When the item was placed.</param>
+    /// <returns>The new aggregate, carrying an <see cref="EntityNamePlaced"/> event.</returns>
+    public static EntityName Place(string reference, DateTimeOffset placedOn)
+    {
+        var aggregate = new EntityName(reference, placedOn);
+        aggregate.Raise(new EntityNamePlaced(aggregate.Id, placedOn));
+        return aggregate;
+    }
+}

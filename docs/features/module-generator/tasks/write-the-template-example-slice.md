@@ -9,8 +9,8 @@ files_hint: [".template/module/content/"]
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T6 — Write the template's example vertical slice
