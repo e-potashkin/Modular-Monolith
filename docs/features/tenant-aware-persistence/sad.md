@@ -458,7 +458,10 @@ is out of scope here and named in §11.
   was written, never extended by use, so a busy tenant expires on the same schedule as an idle one.
 - **Connections.** One pool per tenant, shared by that tenant's modules, built by the service so
   its size is the service's own figure rather than whatever registered the tenant. Released when a
-  tenant is disabled or moved, never on idleness or on a count.
+  tenant is disabled or moved, never on idleness or on a count. The trigger is a held entry
+  expiring and the registry being re-read — which happens whether or not anything is asking for
+  that tenant, so a tenant that has gone quiet is still noticed. Each copy detects on its own
+  schedule.
 - **Observability.** A refusal records the reason and the attempted identifier. Connection pressure
   is observed on the database server rather than inferred from the service, because the service
   only knows its own copy.
@@ -488,18 +491,19 @@ the specification's §6; Q8 sources its §5 AC-02b, which is where the refusal-t
 
 | # | Scenario | Target | How it is verified |
 |---|---|---|---|
-| Q1 | **When** a tenant-scoped probe and the liveness probe are called under load, **then** the per-request difference between them is the cost of establishing the tenant | p95 ≤ 5 ms, p99 ≤ 20 ms | Load test comparing the two probes, taking percentiles over per-request differences |
+| Q1 | **When** a tenant-scoped probe and the liveness probe are called alternately with the tenant already held, **then** the per-request difference between the i-th pair is the cost of establishing a known tenant | p95 ≤ 5 ms, p99 ≤ 20 ms | Load test differencing alternating pairs, warm sample, percentiles taken over the differences |
+| Q1b | **When** each tenant is named once so every request is a first one, **then** the difference includes the registry read | p95 ≤ 50 ms | The same alternating pairing, cold sample. Mostly registry latency, which the service does not control — stated so the cold path is bounded rather than hidden |
 | Q2 | **When** a caller repeats requests for one tenant, **then** the registry is not read again while the tenant is held | ≤ 1 registry read per request, 0 while held | Count of registry queries under a repeated-caller load |
 | Q3 | **When** a tenant under sustained traffic is disabled, **then** it stops being served | ≤ 60 s | Disable a busy tenant, time until refusal |
 | Q4 | **When** a tenant is registered with a location asking for 50 connections, **then** the service still holds no more than its own figure | ≤ 4 per tenant per copy | Register such a tenant, drive concurrent load, read the server's connection count |
 | Q5 | **When** one tenant is driven with 8 concurrent operations, **then** work waits rather than opening more connections | waits, then fails after 15 s | Load test observing waiting rather than growth |
 | Q6 | **When** traffic for a tenant stops, **then** its connections are returned without evicting it | 0 within 70 s | Server connection count 70 s after traffic stops |
-| Q7 | **When** 1000 identifiers that are not enabled tenants are named, **then** nothing is retained for any of them | 0 retained, 0 connections | Test naming 1000 unknown tenants |
+| Q7 | **When** 1000 identifiers the registry does not list at all are named, **then** nothing is retained for any of them | 0 retained, 0 connections | Test naming 1000 identifiers absent from the registry |
 | Q8 | **When** unknown and disabled tenants are each refused 1000 times, **then** their median refusal times are indistinguishable (source: spec §5 AC-02b, not §6) | ≤ 1 ms apart | Timing comparison over both populations |
 | Q9 | **When** the isolation test runs two tenants against databases it creates and discards, **then** neither sees the other's records | test fails if it does | The two-tenant isolation suite, ≤ 60 s |
 | Q10 | **When** the isolation and load tests run, **then** no request is refused for a reason internal to the service | 0 | Test run output |
-| Q11 | **When** capacity is planned, **then** peak concurrently active tenants × 4, plus the registry's own connections, multiplied by the number of running copies of the service, plus the migration pass, stays within the server's limit | ≤ 80% of the server's limit | A documented capacity rule plus an alert on the server's own connection count; not enforced at startup, because one copy cannot know how many others are running |
-| Q12 | **When** that headroom is exceeded, **then** a multiplexing connection proxy and a per-database connection limit become necessary | more than 20 concurrently active tenants per running copy against a 100-connection server | The conventions document states the figure and both measures; the capacity rule computes it from the configured connections per tenant and the server's limit |
+| Q11 | **When** capacity is planned, **then** the rule holds: `((concurrently active tenants per copy × 4) + 2) × copies + 4` | ≤ 80% of the server's limit | A documented capacity rule plus an alert on the server's own connection count; not enforced at startup, because one copy cannot know how many others run |
+| Q12 | **When** that rule cannot be satisfied, **then** a multiplexing connection proxy and a per-database connection limit become necessary | the threshold is computed from the rule and the deployment's own server limit, never quoted as a fixed figure | The conventions document states the rule and both measures |
 
 ## 11. Risks and technical debt
 
