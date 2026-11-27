@@ -1,0 +1,97 @@
+---
+status: living
+updated_at: "2026-11-27"
+---
+
+# Roadmap — Modular-Monolith
+
+> **A decomposition, not a promise.** The overall idea broken into incremental steps: what each
+> step is, where it comes from, how big it is — or that nobody has looked at it yet — and in which
+> order, and parallel lanes, we walk them. **No dates** (except shipped history), **no scores** —
+> order is the prioritization. The *solution* for any step lives in its `docs/features/<slug>/`
+> spec, not here.
+
+## Destination
+
+A new .NET service can be started from this repository with module boundaries, per-module
+migrations, database-per-tenant and the cross-cutting toolkit already working, and no vendor
+dependencies anywhere in the solution.
+
+## Steps
+
+| # | Step | Source | Size | Status |
+|---|---|---|:---:|---|
+| 1 | Bootable skeleton — solution, build configuration, API host, local infrastructure, continuous integration and the architecture-test harness | idea-brief.md §5 Out of scope | M | idea |
+| 2 | Tenant-aware persistence with per-module migrations — tenant registry, per-request connection, `core` schema, module-owned migrations, `migrate` start mode | idea-brief.md §2 Problem | XL | idea |
+| 3 | First example module, write side — aggregate, domain events, repository, validation, own schema, own migrations, endpoints | idea-brief.md §7 Recommendation | L | idea |
+| 4 | Asynchronous module boundary — integration events, outbox, broker, idempotent consumer | idea-brief.md §7 Recommendation | L | idea |
+| 5 | Second example module, read side — queries, pagination, caching, a projection fed by the first module | idea-brief.md §7 Recommendation | M | idea |
+| 6 | Cross-cutting toolkit — decide the feature set and the fidelity of each | idea-brief.md §5 Out of scope | S | idea |
+| 7 | Cross-cutting toolkit — build it → see [Not yet specified](#not-yet-specified) | idea-brief.md §5 Out of scope | fog | idea |
+| 8 | Module and use-case templates updated to carry per-module migrations | idea-brief.md §5 Out of scope | M | idea |
+
+Architecture tests are not a step. The harness ships in step 1, and every later step adds the
+rules its own code makes testable.
+
+## Not yet specified
+
+| Area | What we'd have to learn | Blocks | How it gets sharpened |
+|---|---|:---:|---|
+| Cross-cutting toolkit | Which of audit logging, correlation, telemetry, background jobs, distributed locking, export, the settings store, blob storage and health checks the skeleton ships, and what each should demonstrate in a skeleton that has no product domain. The features can be listed; what any of them should *show* cannot be stated yet. | 7 | Step 6 — a recon pass judging each feature against the first example module |
+
+## Out of scope
+
+- Contracts project and typed REST client example — a cross-service publishing pattern, not a modular-monolith one; dropped by the owner during this pass.
+- Vendor platform integration of any kind — gateway registration, identity messaging, internal service clients, private package feeds.
+- Reproducing any particular authorization library's semantics — the skeleton ships a plain claims-and-policy layer.
+- Any company-identifying information in this repository — names, product names, package prefixes, internal paths, internal table names.
+- Product-domain modules — the example modules exist to demonstrate the pattern, not to be useful.
+
+## Open decisions
+
+| # | Question | Type | Owner | Blocks |
+|---|---|:---:|:---:|:---:|
+| D1 | When the migration run fails partway through tenants × modules, does it stop or continue and report per tenant? | grilling | human | 2 |
+| D2 | Do two contexts' database-wide migration locks serialise or deadlock against one database? | prototype | agent | 2 |
+| D3 | Does a distinct migrations-history table name per module avoid the provider's any-schema existence check? | prototype | agent | 2 |
+| D4 | Which two domains do the example modules model? | grilling | human | 3 |
+
+## Decisions so far
+
+- Cross-cutting capabilities are rebuilt on open source behind stable interfaces → [`docs/idea-brief.md`](./idea-brief.md)
+- Tenancy is database-per-tenant, and hand-rolled rather than taken from a third-party library → [`docs/idea-brief.md`](./idea-brief.md)
+- One schema per module plus a `core` schema; no cross-module table mapping, no cross-schema foreign keys → [`docs/idea-brief.md`](./idea-brief.md)
+- Each module owns its migrations; the runner lives in the API host as a start mode → [`docs/idea-brief.md`](./idea-brief.md)
+- Two example modules with one real boundary between them → [`docs/idea-brief.md`](./idea-brief.md)
+- Target framework `net11.0`, accepted knowing it shares an end-of-support date with the current long-term release → [`docs/idea-brief.md`](./idea-brief.md)
+
+## Dependency graph
+
+```mermaid
+flowchart LR
+  s1["1 · Bootable skeleton"] -->|nothing to host the persistence foundation in| s2["2 · Tenant-aware persistence"]
+  s2 -->|a module's context and migrations need the registration and the pipeline| s3["3 · First module, write side"]
+  s3 -->|the outbox needs an aggregate that emits domain events| s4["4 · Module boundary"]
+  s3 -->|the recon judges each feature against a real module| s6["6 · Toolkit recon"]
+  s3 -->|the template must mirror a real module, migrations included| s8["8 · Templates updated"]
+  s4 -->|the projection consumes the first module's integration events| s5["5 · Second module, read side"]
+  s6 -->|the build cannot start until the feature set is named| s7["7 · Toolkit build"]
+```
+
+## Execution path
+
+| Wave | Steps | Zone per step (why parallel-safe) | Unlocks |
+|:---:|---|---|---|
+| 1 | 1 | repo root `(new)` | 2 |
+| 2 | 2 | `src/SharedKernel` + `src/Host` `(new)` | 3 |
+| 3 | 3 | `src/Modules/<A>` `(new)` | 4, 6, 8 |
+| 4 | 4 ∥ 6 ∥ 8 | 4: `src/SharedKernel` messaging `(new)` · 6: `docs/` `(new)` · 8: templates folder `(new)` (disjoint) | 5, 7 |
+| 5 | 5 | `src/Modules/<B>` `(new)` | — |
+
+Step 7 holds no wave: it has no size and no shape until step 6 sharpens it.
+
+## Shipped
+
+| Step | Shipped | Link |
+|---|---|---|
+| — | — | — |
