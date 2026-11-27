@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+# Verifies T12 (AC-09): the CI workflow carries a generate-and-build job, and the job's body
+# (.template/module/ci-generate-and-build.sh) really does what the job claims.
+#
+# Workflow parsing: python3 has no YAML library on every runner, so the workflow is read with a small
+# indentation-based parser (top-level keys at column 0, job names at 2 spaces). The workflow is simple
+# block YAML; the parser does not handle flow style or anchors, and the checks fail if it cannot find
+# what it needs.
+#
+# What is asserted:
+#   1. ci.yml: a job whose name contains "generate-and-build" exists, the workflow triggers (push to main,
+#      pull_request) are unchanged and the job has no `if:` that narrows them, it checks out the repo
+#      and calls .template/module/ci-generate-and-build.sh, and it starts no database (no `services:`).
+#   2. The script, run against the real repository:
+#      - exits 0, in at most 180 seconds (the budget; the elapsed time is reported);
+#      - leaves the tracked working tree untouched (git status/diff before == after), src/Modules/ still
+#        empty and no solution-filters/ at the repo root;
+#      - generated a module and built it, and ran the suites of that module;
+#      - never called docker (a failing `docker` shim sits first on PATH and records every call).
+#   3. The script, run in a scratch copy whose shared kernel was broken in a way the template depends on
+#      (AggregateRoot.Raise renamed; the template's aggregate calls Raise): exits non-zero and the output
+#      shows a compile error.
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+REPO="$(cd "$HERE/../.." && pwd -P)"
+WORKFLOW="$REPO/.github/workflows/ci.yml"
+JOB_SCRIPT_REL=".template/module/ci-generate-and-build.sh"
+BUDGET=180
+
+fail() { echo "verify-ci-job.sh FAILED: $*" >&2; exit 1; }
+step() { echo "==> $*"; }
+
+command -v python3 >/dev/null || fail "python3 not found"
+command -v dotnet >/dev/null || fail "dotnet not found"
+command -v git >/dev/null || fail "git not found"
+
+SCRATCH="$(cd "$(mktemp -d)" && pwd -P)"
+cleanup() {
+  dotnet new uninstall "$SCRATCH/broken/.template/module" >/dev/null 2>&1 || true
+  rm -rf "$SCRATCH"
+}
+trap cleanup EXIT
+
+step "The workflow declares a generate-and-build job"
+[ -f "$WORKFLOW" ] || fail "$WORKFLOW does not exist"
+python3 -I - "$WORKFLOW" "$JOB_SCRIPT_REL" <<'PY' || fail "ci.yml does not carry a valid generate-and-build job (see above)"
+import re, sys
+path, script = sys.argv[1], sys.argv[2]
+lines = open(path, encoding="utf-8").read().splitlines()
+
+def err(msg):
+    print("  " + msg, file=sys.stderr); sys.exit(1)
+
+def strip(l):  # drop comments and trailing spaces
+    return re.sub(r"\s+#.*$", "", l).rstrip()
+
+# top-level blocks
+top, cur = {}, None
+for l in lines:
+    if not l.strip() or l.lstrip().startswith("#"): continue
+    m = re.match(r"^([A-Za-z_\"'][^:\s]*):(.*)$", l)
+    if m: cur = m.group(1).strip("\"'"); top[cur] = [strip(m.group(2))]
+    elif cur: top[cur].append(strip(l))
+# 'on' may be parsed as key "on" or "true"
+on = top.get("on")
+if on is None: err("no top-level 'on:' block")
+on_text = "\n".join(on)
+if "push" not in on_text or not re.search(r"branches:\s*\[\s*main\s*\]", on_text) or "pull_request" not in on_text:
+    err("the workflow triggers are not 'push to main' + 'pull_request'")
+jobs = top.get("jobs")
+if jobs is None: err("no top-level 'jobs:' block")
+blocks, name = {}, None
+for l in jobs:
+    if not l.strip(): continue
+    m = re.match(r"^  ([A-Za-z0-9_-]+):\s*$", l)
+    if m: name = m.group(1); blocks[name] = []
+    elif name: blocks[name].append(l)
+if "build-and-test" not in blocks: err("the existing build-and-test job is gone")
+cands = [n for n in blocks if "generate-and-build" in n]
+if not cands: err("no job whose name contains 'generate-and-build' (jobs: %s)" % ", ".join(blocks))
+body = "\n".join(blocks[cands[0]])
+if not re.search(r"^    runs-on:\s*\S+", body, re.M): err("job '%s' has no runs-on" % cands[0])
+if re.search(r"^    if:", body, re.M): err("job '%s' has a job-level 'if:' that narrows the shared triggers" % cands[0])
+if re.search(r"^    services:", body, re.M): err("job '%s' declares services:" % cands[0])
+if "actions/checkout" not in body: err("job '%s' does not check out the repository" % cands[0])
+if script not in body: err("job '%s' does not invoke %s" % (cands[0], script))
+t = re.search(r"timeout-minutes:\s*(\d+)", body)
+if t and int(t.group(1)) < 3: err("timeout-minutes is below the three-minute budget")
+print("  ok: job '%s' runs %s on the shared triggers" % (cands[0], script))
+PY
+
+step "The job-body script exists"
+JOB_SCRIPT="$REPO/$JOB_SCRIPT_REL"
+[ -f "$JOB_SCRIPT" ] || fail "$JOB_SCRIPT_REL does not exist"
+[ -x "$JOB_SCRIPT" ] || fail "$JOB_SCRIPT_REL is not executable"
+
+step "Run the job body against the real repository (docker is a failing shim)"
+SHIM="$SCRATCH/shim"; mkdir -p "$SHIM"
+DOCKER_LOG="$SCRATCH/docker-calls.log"; : >"$DOCKER_LOG"
+printf '#!/usr/bin/env bash\necho "docker $*" >>"%s"\nexit 1\n' "$DOCKER_LOG" >"$SHIM/docker"
+chmod +x "$SHIM/docker"
+
+snap() { (cd "$REPO" && { git status --porcelain --ignored; git diff | shasum; git diff --cached | shasum; { ls -A src/Modules 2>/dev/null | grep -v "^\.gitkeep$" || true; }; ls -d solution-filters 2>/dev/null || true; }); }
+BEFORE="$(snap)"
+[ -z "$(ls -A "$REPO/src/Modules" 2>/dev/null | grep -v "^\.gitkeep$" || true)" ] || fail "precondition: src/Modules/ is not empty"
+[ ! -e "$REPO/solution-filters" ] || fail "precondition: solution-filters/ already exists at the repo root"
+
+START=$SECONDS
+set +e; OUT="$(cd "$REPO" && PATH="$SHIM:$PATH" bash "$JOB_SCRIPT" 2>&1)"; CODE=$?; set -e
+ELAPSED=$((SECONDS - START))
+echo "    elapsed: ${ELAPSED}s (budget ${BUDGET}s)"
+[ "$CODE" = 0 ] || fail "the job body exited $CODE on a healthy repository. Output tail: $(printf '%s' "$OUT" | tail -15)"
+[ "$ELAPSED" -le "$BUDGET" ] || fail "the job body took ${ELAPSED}s, over the ${BUDGET}s budget"
+
+AFTER="$(snap)"
+[ "$BEFORE" = "$AFTER" ] || fail "the job body changed the tracked working tree. Diff: $(diff <(printf '%s' "$BEFORE") <(printf '%s' "$AFTER") | head -20)"
+[ -z "$(ls -A "$REPO/src/Modules" 2>/dev/null | grep -v "^\.gitkeep$" || true)" ] || fail "src/Modules/ is no longer empty after the job"
+[ ! -e "$REPO/solution-filters" ] || fail "solution-filters/ appeared at the repo root"
+echo "    ok: the tracked tree is untouched"
+
+[ ! -s "$DOCKER_LOG" ] || fail "the job body called docker: $(cat "$DOCKER_LOG")"
+echo "    ok: docker was never called"
+
+printf '%s' "$OUT" | grep -Eq "ModularMonolith\.Modules\.[A-Za-z0-9]+\.UnitTests" \
+  || fail "the output shows no run of the generated module's UnitTests. Output tail: $(printf '%s' "$OUT" | tail -15)"
+printf '%s' "$OUT" | grep -Eiq "(passed|succeeded)" \
+  || fail "the output reports no passing tests"
+echo "    ok: a module was generated, built, and its no-dependency suites ran"
+
+step "Negative: the job body fails when the shared kernel breaks the template"
+mkdir -p "$SCRATCH/broken"
+rsync -a --exclude bin/ --exclude obj/ --exclude TestResults/ --exclude solution-filters/ "$REPO/" "$SCRATCH/broken/"
+find "$SCRATCH/broken/src/Modules" -mindepth 1 -delete 2>/dev/null || true
+AGG="$(find "$SCRATCH/broken/src/SharedKernel" -name AggregateRoot.cs -print -quit)"
+[ -n "$AGG" ] || fail "test setup: AggregateRoot.cs not found in the scratch copy"
+grep -q 'void Raise(' "$AGG" || fail "test setup: AggregateRoot.Raise not found"
+sed -i.bak 's/void Raise(/void RaiseRenamed(/' "$AGG" && rm -f "$AGG.bak"
+grep -q "aggregate.Raise(" "$REPO/.template/module/content/src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Domain/EntityName.cs" \
+  || fail "test setup: the template no longer calls Raise; pick another shared member"
+
+set +e; NOUT="$(cd "$SCRATCH/broken" && PATH="$SHIM:$PATH" bash "$SCRATCH/broken/$JOB_SCRIPT_REL" 2>&1)"; NCODE=$?; set -e
+[ "$NCODE" != 0 ] || fail "the job body exited 0 although the shared kernel no longer offers what the template calls"
+printf '%s' "$NOUT" | grep -Eq "error CS|Raise" \
+  || fail "the job body failed (exit $NCODE) but not on the template's compile error. Output tail: $(printf '%s' "$NOUT" | tail -15)"
+echo "    ok: exit $NCODE, compile error reported"
+
+echo "verify-ci-job.sh: PASSED (job body ${ELAPSED}s of ${BUDGET}s)"

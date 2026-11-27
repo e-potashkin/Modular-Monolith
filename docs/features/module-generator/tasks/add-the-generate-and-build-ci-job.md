@@ -9,8 +9,8 @@ files_hint: [".github/workflows/ci.yml"]
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T12 — Add the generate-and-build job to continuous integration

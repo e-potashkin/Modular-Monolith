@@ -46,3 +46,19 @@ jobs:
           path: TestResults/
           if-no-files-found: ignore
           retention-days: 7
+
+  # Generates a throwaway module in a scratch copy, builds it and runs its suites. Needs no database.
+  generate-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Generate, build and test a module
+        run: bash .template/module/ci-generate-and-build.sh

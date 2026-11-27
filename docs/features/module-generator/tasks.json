@@ -209,7 +209,7 @@
         ".github/workflows/ci.yml"
       ],
       "file": "docs/features/module-generator/tasks/add-the-generate-and-build-ci-job.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T13",
