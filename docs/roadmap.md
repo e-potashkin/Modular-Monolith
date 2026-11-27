@@ -14,8 +14,9 @@ updated_at: "2026-11-27"
 ## Destination
 
 A new .NET service can be started from this repository with module boundaries, per-module
-migrations, database-per-tenant and the cross-cutting toolkit already working, and no vendor
-dependencies anywhere in the solution.
+migrations and the cross-cutting toolkit already working, and no vendor dependencies anywhere in
+the solution. Tenancy is deliberately absent: a service that needs it brings a package and picks
+its own isolation model — [ADR-0011](./adr/0011-tenancy-is-not-part-of-the-skeleton.md).
 
 ## Steps
 
@@ -59,7 +60,7 @@ rules its own code makes testable.
 
 | Area | What we'd have to learn | Blocks | How it gets sharpened |
 |---|---|:---:|---|
-| Cross-cutting toolkit | Which of audit logging, correlation, telemetry, background jobs, distributed locking, export, the settings store, blob storage and health checks the skeleton ships, and what each should demonstrate in a skeleton that has no product domain. The features can be listed; what any of them should *show* cannot be stated yet. **One item is not optional:** ADR-0003 requires a tenant-scoped key helper for the shared cache, document store and blob storage, because for those three the isolation guarantee rests on every key carrying the tenant. The tenancy spec declares it out of its own scope and defers it here. | 7 | Step 6 — a recon pass judging each feature against the first example module |
+| Cross-cutting toolkit | Which of audit logging, correlation, telemetry, background jobs, distributed locking, export, the settings store, blob storage and health checks the skeleton ships, and what each should demonstrate in a skeleton that has no product domain. The features can be listed; what any of them should *show* cannot be stated yet. The tenant-scoped key helper that ADR-0003 once made mandatory here left with tenancy on 2026-11-27 and belongs to the multi-tenancy package instead. | 7 | Step 6 — a recon pass judging each feature against the first example module |
 
 ## Out of scope
 
@@ -82,9 +83,10 @@ Resolved during the scaffold stage — kept here as history, not as open work:
 - **Does a distinct history table name per module avoid a provider collision?** The collision does
   not reproduce on these versions, so the convention was dropped in favour of EF Core's default
   name scoped to each module's schema → [ADR-0004](./adr/0004-module-owned-migrations.md).
-- **What happens when the migration pass fails partway through?** It stops if the first tenant
+- **What happens when the migration pass fails partway through?** It stops if the first target
   fails and continues if a later one does, exiting non-zero either way
-  → [ADR-0006](./adr/0006-migration-failure-policy.md).
+  → [ADR-0006](./adr/0006-migration-failure-policy.md). Decided when a target meant a tenant
+  database; it now means a module's context, and the policy is unchanged.
 - **Which domains do the example modules model?** Orders (write side) and Inventory (read side),
   with stock projected from order events. Chosen for familiar vocabulary; the consistency question
   the pair raises is now open decision D5.
@@ -92,13 +94,13 @@ Resolved during the scaffold stage — kept here as history, not as open work:
 ## Decisions so far
 
 - Cross-cutting capabilities are rebuilt on open source behind stable interfaces → [`docs/idea-brief.md`](./idea-brief.md)
-- Tenancy is database-per-tenant, and hand-rolled rather than taken from a third-party library → [`docs/idea-brief.md`](./idea-brief.md)
+- Tenancy is not part of the skeleton; the database-per-tenant decision that preceded it was reversed → [`docs/adr/0011-tenancy-is-not-part-of-the-skeleton.md`](./adr/0011-tenancy-is-not-part-of-the-skeleton.md)
 - One schema per module plus a `core` schema; no cross-module table mapping, no cross-schema foreign keys → [`docs/idea-brief.md`](./idea-brief.md)
 - Each module owns its migrations; the runner lives in the API host as a start mode → [`docs/idea-brief.md`](./idea-brief.md)
 - Two example modules with one real boundary between them → [`docs/idea-brief.md`](./idea-brief.md)
 - Target framework `net11.0`, accepted knowing it shares an end-of-support date with the current long-term release → [`docs/idea-brief.md`](./idea-brief.md)
 - Migrations-history tables use EF Core's default name, scoped per module schema → [`docs/adr/0004-module-owned-migrations.md`](./adr/0004-module-owned-migrations.md)
-- The migration pass stops on a first-tenant failure and continues past a later one → [`docs/adr/0006-migration-failure-policy.md`](./adr/0006-migration-failure-policy.md)
+- The migration pass stops if the first target fails and continues past a later one, exiting non-zero either way → [`docs/adr/0006-migration-failure-policy.md`](./adr/0006-migration-failure-policy.md) (the ADR still frames this per tenant; the policy survived the tenancy removal, its framing did not)
 
 ## Dependency graph
 
@@ -132,4 +134,5 @@ Step 7 holds no wave: it has no size and no shape until step 6 sharpens it.
 
 | Step | Shipped | Link |
 |---|---|---|
-| — | — | — |
+| 1 | 2026-11-27 | `4acf68f` scaffold: materialize skeleton |
+| 2 | 2026-11-27 | `db74c53` take tenancy out of the skeleton — the step as it now stands |
