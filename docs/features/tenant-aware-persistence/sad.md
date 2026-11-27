@@ -170,8 +170,10 @@ C4Container
 
 ## 6. Runtime view
 
-The critical flow is a tenant-scoped request. `sequences` adds the rest; this is the one the whole
-increment exists to make correct.
+Flows are ordered to match §4. Participants are the building blocks §5 declares, so a reader can
+follow a step straight to the block that performs it.
+
+### F1 — A tenant-scoped request is served (US-01, US-02)
 
 ```mermaid
 sequenceDiagram
@@ -213,6 +215,212 @@ only as a fallback, so enabling the fallback cannot move an authenticated caller
 lookup happens before routing, so a request that will be refused never reaches a handler and its
 refusal costs the same whatever it asked for. The tenant is set once, and the connection is chosen
 from the scope rather than passed along, so a handler has no way to ask for another tenant's data.
+
+
+### F2 — A request is refused, and what the operator sees (US-02, US-04)
+
+```mermaid
+sequenceDiagram
+    actor Caller
+    participant Edge as Request handling
+    participant Reg as Registry reader
+    participant Admin as Admin database
+
+    Note over Caller,Admin: Precondition - the caller names no tenant, an unknown one, or a disabled one
+
+    Caller->>Edge: Request
+    Edge->>Edge: Read the tenant from the credential, then the configured field
+    alt No tenant was supplied at all
+        Note over Edge: Records internally - no tenant supplied
+    else A tenant was supplied
+        Edge->>Reg: Look up the tenant
+        alt Held and not expired
+            Reg-->>Edge: What is held
+        else Not held or expired
+            Reg->>Admin: Read the registry
+            Reg-->>Edge: The tenant, or nothing
+        end
+        alt Unknown
+            Note over Edge: Records internally - unknown tenant, with the identifier attempted
+        else Not enabled
+            Note over Edge: Records internally - disabled tenant, with the identifier attempted
+        end
+    end
+    Edge-->>Caller: Refused, with nothing that distinguishes the three cases
+
+    Note over Edge,Reg: Unknown and disabled take the same route through the registry, so their refusals cannot be told apart by timing
+    Note over Caller,Edge: No tenant supplied is refused before the registry is consulted and may be faster - that reveals only what the caller already knows
+```
+
+### F3 — Background work runs for every tenant (US-05)
+
+```mermaid
+sequenceDiagram
+    participant Job as Background job
+    participant Runner as Per-tenant runner
+    participant Reg as Registry reader
+    participant Ctx as Tenant context
+    participant Db as Tenant database
+
+    Note over Job,Db: Precondition - the job has no tenant, because it has no request
+
+    Job->>Runner: Run this work for every enabled tenant
+    Runner->>Reg: List the enabled tenants
+    Reg-->>Runner: The enabled tenants, in a fixed order
+
+    loop For each tenant, one at a time
+        Runner->>Ctx: Open a child scope and set this tenant, once
+        Runner->>Db: Carry out the work for this tenant
+        Note over Runner,Db: persists whatever the work writes, in this tenant's database only
+        alt The work fails and no tenant has yet succeeded
+            Runner-->>Job: Stop - treated as systemic, nothing else is attempted
+        else The work fails after at least one success
+            Runner->>Runner: Record the failure against this tenant and continue
+        end
+    end
+
+    Runner-->>Job: Which tenants succeeded and which failed
+
+    Note over Job,Db: If work reaches the data layer without having gone through the runner, no tenant has been established
+
+    alt Work attempted with no tenant established
+        Db-->>Job: Refused, saying no tenant was established
+    end
+
+    Note over Runner,Ctx: A scope serves one tenant for its whole life - the next tenant gets a new child scope, never a reassignment. Nothing chooses a tenant on the work's behalf
+```
+
+### F4 — A tenant is disabled, then released (US-02, US-06)
+
+```mermaid
+sequenceDiagram
+    actor Caller
+    participant Edge as Request handling
+    participant Reg as Registry reader
+    participant Admin as Admin database
+    participant Pool as Connection holder
+
+    Note over Caller,Pool: Precondition - the tenant was enabled and is being served. Whatever provisions tenants has just disabled it in the registry. That write is outside this service, so nothing here is notified
+    Note over Reg,Admin: The service finds out only when its held entry expires
+
+    alt Within the staleness window
+        Caller->>Edge: Request
+        Edge->>Reg: Look up the tenant
+        Reg-->>Edge: Still held, still enabled
+        Edge-->>Caller: Served, because the entry has not expired yet
+    else After the entry expires
+        Caller->>Edge: Request
+        Edge->>Reg: Look up the tenant
+        Reg->>Admin: Read the registry
+        Reg-->>Edge: Not enabled
+        Edge-->>Caller: Refused from now on
+        Reg->>Pool: This tenant is no longer served
+        Pool->>Pool: Wait for work already in flight to finish
+        Pool->>Admin: Release this tenant's connections
+    end
+
+    Note over Pool,Admin: Release is triggered by the registry only - never by the tenant being idle, and never by a count being exceeded
+```
+
+### F5 — Which source names the tenant (US-02, US-04)
+
+```mermaid
+sequenceDiagram
+    actor Caller
+    participant Edge as Request handling
+    participant Cfg as Configuration
+
+    Note over Edge,Cfg: At startup the service reads whether a tenant may be taken from the request. When it may, the service records a warning that callers whose credential names no tenant can choose their own - that warning is the only signal an operator gets that the setting is on
+
+    Caller->>Edge: Request
+    alt The credential names a tenant
+        Edge->>Edge: Use it, and ignore anything the request carries
+    else The credential names none and the request source is enabled
+        Edge->>Cfg: Which field carries the tenant
+        Edge->>Edge: Use the tenant from that single field
+    else The credential names none and the request source is not enabled
+        Edge-->>Caller: Refused
+    end
+
+    Note over Caller,Edge: Enabling the request source can never move an authenticated caller, because a credential that names a tenant always wins
+```
+
+### F6 — The isolation test demonstrates separation (US-03)
+
+```mermaid
+sequenceDiagram
+    participant Test as Isolation test
+    participant Engine as Database engine
+    participant Svc as Service
+    participant DbA as Tenant A database
+    participant DbB as Tenant B database
+
+    Note over Test,DbB: Precondition - nothing exists. The test creates everything it needs and discards it
+
+    Test->>Engine: Start an engine for this test only
+    Test->>DbA: Create and migrate tenant A
+    Test->>DbB: Create and migrate tenant B
+    Test->>Svc: Register both tenants
+
+    Test->>Svc: Acting as tenant A, store a record
+    Note over Svc,DbA: persists the record in tenant A's database only
+
+    Test->>Svc: Acting as tenant B, list records of that kind
+    Svc->>DbB: Read
+    Svc-->>Test: Tenant B's records
+
+    alt Tenant A's record is absent
+        Test->>Test: Pass
+    else Tenant A's record is present
+        Test->>Test: Fail - isolation is broken
+    end
+
+    Test->>Engine: Discard everything
+
+    Note over Test,Engine: A shared or long-lived database would not show this - only separate databases created for the test exercise the separation itself
+```
+
+
+### Coverage
+
+**Use-case pass — every §4 user story is realized by at least one flow.**
+
+| User story | Flows |
+|---|---|
+| US-01 Query without tenancy code | F1 |
+| US-02 Serve a caller from their own tenant | F1, F2, F4, F5 |
+| US-03 See isolation demonstrated | F6 |
+| US-04 Diagnose a refused request | F2, F5 |
+| US-05 Run background work for a chosen tenant | F3 |
+| US-06 Serve many tenants without degrading | F4 |
+
+**Acceptance-criterion pass — every §5 criterion is shown by a flow, a branch, or an explicit
+non-runtime exclusion.**
+
+| AC | Shown by |
+|---|---|
+| AC-01 happy path | F1, main path |
+| AC-02 refused identically | F2, the three branches converging on one answer |
+| AC-02b refusal timing | F2, the two closing notes |
+| AC-03 credential wins | F5, first branch |
+| AC-04 request source as fallback | F5, second branch |
+| AC-04b startup warning | F5, opening note |
+| AC-05 disabled tenant unreachable | F4, the after-expiry branch |
+| AC-06 module query without tenancy code | F1, the module's data access step |
+| AC-07 work with no tenant refuses | F3, the no-tenant-established branch |
+| AC-08 a scope serves one tenant | F3, the closing note and the per-tenant child scope |
+| AC-09 per-tenant background work | F3, the loop and its failure branches |
+| AC-10 isolation demonstrated | F6, the pass and fail branches |
+| AC-11 operator sees the reason | F2, the three internal record notes |
+| AC-12 resources released | F4, the release steps |
+| AC-13 two tenants cannot share a database | **Non-runtime.** Enforced by a constraint in the registry itself, not by anything this service executes at runtime. Its verification is a test against the store, named in §10 |
+
+**Flagged for `design` / `data-model`.** Every participant drawn is a building block §5 declares;
+what the service records for an operator is shown as a note rather than as a participant, because
+it is output rather than a component. The persist notes in F3 and F6 are the only writes drawn, and
+both are module data inside a tenant database, so this section gives `data-model` no new entity to
+index — the one thing it does give is that every read and write is reached through a connection
+chosen per tenant, which is a connection-level concern rather than a schema one.
 
 ## 7. Deployment view
 
