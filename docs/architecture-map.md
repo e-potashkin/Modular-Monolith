@@ -2,7 +2,7 @@
 status: current
 mode: greenfield-bootstrap
 updated_at: "2026-11-27"
-reflects_commit: "06be942"
+reflects_commit: "a8f4c65"
 language: ".NET 11 / C#"
 build_cmd: "dotnet build ModularMonolith.slnx"
 test_cmd: "dotnet test --solution ModularMonolith.slnx"
