@@ -26,6 +26,10 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
             entity.ToTable("tenants");
             entity.HasKey(tenant => tenant.Id);
             entity.HasIndex(tenant => tenant.IsEnabled);
+
+            // Two tenants pointing at one database would silently share data, which is the single
+            // failure this whole isolation model exists to prevent. The database refuses it.
+            entity.HasIndex(tenant => tenant.ConnectionString).IsUnique();
         });
 
         base.OnModelCreating(modelBuilder);

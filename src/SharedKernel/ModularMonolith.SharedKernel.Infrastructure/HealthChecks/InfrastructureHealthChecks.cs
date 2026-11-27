@@ -35,6 +35,14 @@ public static class InfrastructureHealthChecks
             builder.AddNpgSql(postgres, name: "postgres", tags: tags);
         }
 
+        // The admin database holds the tenant registry, so without it NO tenant can be resolved and
+        // every request fails. It is checked separately because it may be a different server from
+        // the tenant databases, in which case the check above would not notice it was down.
+        if (configuration.GetConnectionString(DependencyInjection.AdminConnectionName) is { Length: > 0 } admin)
+        {
+            builder.AddNpgSql(admin, name: "admin", tags: tags);
+        }
+
         if (configuration.GetConnectionString("RabbitMq") is { Length: > 0 } rabbit)
         {
             builder.AddRabbitMQ(

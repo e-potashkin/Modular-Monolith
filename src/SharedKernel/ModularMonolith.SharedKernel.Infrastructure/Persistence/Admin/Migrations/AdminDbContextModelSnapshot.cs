@@ -15,7 +15,7 @@ partial class AdminDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261127120516_InitialAdmin";
+    public override string LastMigrationId => "20261127124450_AddTenantConnectionStringUniqueIndex";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -47,6 +47,9 @@ partial class AdminDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(256)");
 
                 b.HasKey("Id");
+
+                b.HasIndex("ConnectionString")
+                    .IsUnique();
 
                 b.HasIndex("IsEnabled");
 
