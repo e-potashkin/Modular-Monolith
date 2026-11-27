@@ -100,7 +100,7 @@ Resolved during the scaffold stage — kept here as history, not as open work:
 - Two example modules with one real boundary between them → [`docs/idea-brief.md`](./idea-brief.md)
 - Target framework `net11.0`, accepted knowing it shares an end-of-support date with the current long-term release → [`docs/idea-brief.md`](./idea-brief.md)
 - Migrations-history tables use EF Core's default name, scoped per module schema → [`docs/adr/0004-module-owned-migrations.md`](./adr/0004-module-owned-migrations.md)
-- The migration pass stops if the first target fails and continues past a later one, exiting non-zero either way → [`docs/adr/0006-migration-failure-policy.md`](./adr/0006-migration-failure-policy.md) (the ADR still frames this per tenant; the policy survived the tenancy removal, its framing did not)
+- The migration pass stops if the first target fails and continues past a later one, exiting non-zero either way → [`docs/adr/0006-migration-failure-policy.md`](./adr/0006-migration-failure-policy.md)
 
 ## Dependency graph
 
