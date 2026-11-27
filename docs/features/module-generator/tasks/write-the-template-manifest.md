@@ -9,8 +9,8 @@ files_hint: [".template/module/.template.config/template.json"]
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T7 — Write the template manifest and its symbols

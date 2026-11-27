@@ -118,7 +118,7 @@
         ".template/module/.template.config/template.json"
       ],
       "file": "docs/features/module-generator/tasks/write-the-template-manifest.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T8",

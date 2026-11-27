@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Verifies the template manifest by instantiating the template with the real `dotnet new` engine.
+# Installs .template/module, generates into a scratch directory, asserts, then uninstalls.
+#
+# Asserts: entity derived from the name (Orders -> Order); --entity override (Inventory/Item);
+# no post action ran (no solution touched, nothing outside the output written);
+# the template's own files are absent from the output; no literal token survives.
+set -euo pipefail
+
+SHORTNAME="mm-module"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+REPO="$(cd "$HERE/../.." && pwd -P)"
+
+fail() { echo "verify-template-engine.sh FAILED: $*" >&2; exit 1; }
+step() { echo "==> $*"; }
+
+INSTALLED=0
+SCRATCH="$(cd "$(mktemp -d)" && pwd -P)"  # physical path: /var vs /private/var on macOS
+cleanup() {
+  if [ "$INSTALLED" = 1 ]; then dotnet new uninstall "$HERE" >/dev/null 2>&1 || true; fi
+  rm -rf "$SCRATCH"
+}
+trap cleanup EXIT
+
+command -v dotnet >/dev/null || fail "dotnet not found"
+
+step "Install the template from $HERE"
+dotnet new uninstall "$HERE" >/dev/null 2>&1 || true
+dotnet new install "$HERE" >"$SCRATCH/install.log" 2>&1 \
+  || { cat "$SCRATCH/install.log" >&2; fail "dotnet new install failed (is $HERE/.template.config/template.json present and valid?)"; }
+INSTALLED=1
+[ -f "$HERE/.template.config/template.json" ] || { cat "$SCRATCH/install.log" >&2; fail "no template manifest: $HERE/.template.config/template.json does not exist, so the install registered nothing"; }
+dotnet new list "$SHORTNAME" 2>/dev/null | grep -q "$SHORTNAME" || fail "template short name '$SHORTNAME' is not registered after install"
+
+# A solution file the add-to-solution post action would pick up, plus a sentinel to detect writes.
+WORK="$SCRATCH/work"
+mkdir -p "$WORK"
+cp "$REPO/ModularMonolith.slnx" "$WORK/Sentinel.slnx"
+printf 'untouched\n' >"$WORK/sentinel.txt"
+snapshot() { (cd "$WORK" && find . -path ./out1 -prune -o -path ./out2 -prune -o -type f -print0 | sort -z | xargs -0 shasum); }
+BEFORE_WORK="$(snapshot)"
+BEFORE_REPO="$(git -C "$REPO" status --porcelain)"
+
+generate() { # name outdir [extra args...]
+  local name="$1" out="$2"; shift 2
+  (cd "$WORK" && dotnet new "$SHORTNAME" --name "$name" -o "$out" "$@") >"$SCRATCH/gen-$name.log" 2>&1 \
+    || { cat "$SCRATCH/gen-$name.log" >&2; fail "dotnet new $SHORTNAME --name $name failed"; }
+}
+
+assert_clean_output() { # outdir
+  local out="$1"
+  step "Assert no token survives, no template-own files in $(basename "$out")"
+  if grep -rIl -e ModuleName -e EntityName "$out" >/dev/null 2>&1; then
+    fail "literal token in contents: $(grep -rIl -e ModuleName -e EntityName "$out" | head -3 | tr '\n' ' ')"
+  fi
+  local hit
+  hit="$(find "$out" \( -name '*ModuleName*' -o -name '*EntityName*' \) -print | head -3)"
+  [ -z "$hit" ] || fail "literal token in a path: $hit"
+  hit="$(find "$out" \( -name .template.config -o -name 'verify*.sh' \) -print | head -3)"
+  [ -z "$hit" ] || fail "template's own file in the output: $hit"
+  [ -d "$out/src/Modules" ] || fail "output has no src/Modules"
+  local top; top="$(ls -A "$out" | tr '\n' ' ')"
+  [ "$top" = "src " ] || fail "output top level should be only 'src', got: $top"
+  hit="$(find "$out" -name '*.sln' -o -name '*.slnx' | head -1)"
+  [ -z "$hit" ] || fail "a solution file appeared in the output: $hit"
+}
+
+step "Generate WITHOUT --entity: Orders"
+generate Orders "$WORK/out1"
+D1="$WORK/out1/src/Modules/Orders/ModularMonolith.Modules.Orders.Domain"
+[ -f "$D1/Order.cs" ]        || fail "expected derived entity file $D1/Order.cs"
+[ -f "$D1/OrderPlaced.cs" ]  || fail "expected derived event file $D1/OrderPlaced.cs"
+[ ! -e "$D1/Orders.cs" ]     || fail "entity was not derived: found Orders.cs"
+grep -Eq 'class Order\b' "$D1/Order.cs" || fail "Order.cs does not declare class Order"
+[ -d "$WORK/out1/src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Orders" ] \
+  || fail "expected the plural entity folder Orders in the Application project"
+grep -rq 'OrdersController\|class OrdersController' "$WORK/out1/src/Modules/Orders/ModularMonolith.Modules.Orders.Api" 2>/dev/null \
+  || grep -rq 'class Orders' "$WORK/out1/src/Modules/Orders/ModularMonolith.Modules.Orders.Api" \
+  || fail "module-named controller/type not generated from the Name symbol"
+assert_clean_output "$WORK/out1"
+
+step "Generate WITH --entity: Inventory / Item"
+generate Inventory "$WORK/out2" --entity Item
+D2="$WORK/out2/src/Modules/Inventory/ModularMonolith.Modules.Inventory.Domain"
+[ -f "$D2/Item.cs" ]        || fail "expected overridden entity file $D2/Item.cs"
+[ -f "$D2/ItemPlaced.cs" ]  || fail "expected overridden event file $D2/ItemPlaced.cs"
+[ ! -e "$D2/Inventor.cs" ]  || fail "override ignored: derived Inventor.cs exists"
+grep -Eq 'class Item\b' "$D2/Item.cs" || fail "Item.cs does not declare class Item"
+if grep -rIq 'Inventor\b' "$WORK/out2"; then fail "derived name 'Inventor' leaked into the output"; fi
+assert_clean_output "$WORK/out2"
+
+step "Assert no post action ran"
+AFTER_WORK="$(snapshot)"
+[ "$BEFORE_WORK" = "$AFTER_WORK" ] || fail "files next to the output changed (a solution or other file was touched)"
+grep -q 'Orders\|Inventory' "$WORK/Sentinel.slnx" && fail "generated projects were added to a solution"
+AFTER_REPO="$(git -C "$REPO" status --porcelain)"
+[ "$BEFORE_REPO" = "$AFTER_REPO" ] || fail "the repository working tree changed during generation"
+
+echo "verify-template-engine.sh PASSED"

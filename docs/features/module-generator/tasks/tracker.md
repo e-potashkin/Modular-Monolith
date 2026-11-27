@@ -14,7 +14,7 @@
 | T4 | Add the module boundary rules and the wiring-completeness rule | tests | Eugene Potashkin | M | T1 | done | COMMIT |
 | T5 | Write the template's module skeleton — the five projects and their tests | app | Eugene Potashkin | M | T1 | done | COMMIT |
 | T6 | Write the template's example vertical slice | domain | Eugene Potashkin | M | T5 | done | COMMIT |
-| T7 | Write the template manifest and its symbols | app | Eugene Potashkin | M | T5 | todo | — |
+| T7 | Write the template manifest and its symbols | app | Eugene Potashkin | M | T5 | done | COMMIT |
 | T8 | Write the wrapper's validation, collision check and generation | app | Eugene Potashkin | M | T7 | todo | — |
 | T9 | Write the wrapper's wiring, verification and rollback | app | Eugene Potashkin | M | T8 | todo | — |
 | T10 | Emit a solution filter for each generated module | app | Eugene Potashkin | S | T9 | todo | — |
