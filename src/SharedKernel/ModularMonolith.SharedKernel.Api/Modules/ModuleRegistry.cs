@@ -5,8 +5,10 @@ using Microsoft.Extensions.DependencyInjection;
 namespace ModularMonolith.SharedKernel.Api.Modules;
 
 /// <summary>
-/// Discovers the modules present in the given assemblies and wires them into the host. Discovery
-/// is explicit: the host passes the assemblies, so nothing registers itself by accident.
+/// Wires the modules found in the given assemblies into the host. The host builds that list by
+/// discovery: it reads its dependency manifest for project libraries named <c>*.Modules.*</c>. A
+/// module is therefore found only when the host declares a dependency on it, so nothing registers
+/// itself by accident and no list of modules is edited by hand.
 /// </summary>
 public static class ModuleRegistry
 {

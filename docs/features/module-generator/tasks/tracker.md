@@ -20,7 +20,7 @@
 | T10 | Emit a solution filter for each generated module | app | Eugene Potashkin | S | T9 | done | COMMIT |
 | T11 | Produce the generated module's initial migration | migration | Eugene Potashkin | S | T6 | done | COMMIT |
 | T12 | Add the generate-and-build job to continuous integration | tests | Eugene Potashkin | M | T10, T11 | todo | — |
-| T13 | Correct the documents this change invalidates | docs | Eugene Potashkin | S | T3 | todo | — |
+| T13 | Correct the documents this change invalidates | docs | Eugene Potashkin | S | T3 | done | COMMIT |
 | T14 | Produce the Orders module with the generator | wiring | Eugene Potashkin | M | T4, T12, T13 | todo | — |
 
 **Total:** 14 tasks, ~13 person-days.

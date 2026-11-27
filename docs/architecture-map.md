@@ -80,7 +80,7 @@ Target layout. Nothing below exists yet; the scaffold stage creates it.
 No source exists yet, so these name the file that will carry each convention rather than citing a
 line. The scaffold stage materializes them; from then on they are citable.
 
-- **Module wiring / registration:** each module exposes one `Add<Module>Module(...)` extension; the host calls one per module — `src/Modules/<M>/…Api/<M>Module.cs`
+- **Module wiring / registration:** each module is a type implementing the instance `IModule`, normally deriving from `ModuleBase` and marked `[Module]`; the host discovers modules from its dependency manifest (project libraries named `*.Modules.*`), so declaring the dependency is the only edit and there is no per-module call — `src/SharedKernel/…Api/Modules/`, `src/Modules/<M>/…Api/<M>Module.cs`. Note: `reflects_commit` predates this contract; regenerating the map is `survey`'s job
 - **Error handling:** handlers return `ErrorOr<T>`; no exceptions for expected failures. One base controller maps error type to status code, puts `code` in the `ProblemDetails` extensions, copies error metadata through, and folds validation errors into `ValidationProblemDetails` — `src/SharedKernel/…Api/Controllers/ApiController.cs`
 - **IDs:** GUID version 7, generated in the application with `Guid.CreateVersion7()`, never database-generated — `src/SharedKernel/…Domain/Abstractions/`
 - **Persistence / DB access:** one `DbContext` per module, registered scoped and **never pooled**, because a recycled context can carry state from one unit of work into the next. Repository plus unit of work over the context — `src/Modules/<M>/…Infrastructure/Persistence/`

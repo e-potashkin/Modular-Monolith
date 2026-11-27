@@ -43,8 +43,9 @@ the template encodes paths: a module keeps its tests inside its own
 folder, so a module is one directory that can be read or deleted whole, while the host's and the
 shared kernel's tests stay in the repository's shared test folder. That split is written down
 rather than left implied. Each generated module also brings a solution filter holding that
-module, the shared kernel, the host and the module's own tests, so a developer can open one
-module rather than every module. The host project keeps its name.
+module, the shared code it depends on and the module's own tests, so a developer can open one
+module rather than every module. The filter excludes the host: the host references every module,
+so including it would build them all and defeat the filter. The host project keeps its name.
 
 Traceability. An earlier generator from an unrelated codebase was read for its shape only — the
 layer layout, the idea of optional layers, and the convention-based discovery that removes the
@@ -270,8 +271,9 @@ applied first
 
 **Given** a generated module
 **When** the module author opens the module on its own rather than the whole solution
-**Then** they get that module, the shared code it depends on, the host and the module's own tests,
-and no other module — so they can build it, run its tests and start the service from it
+**Then** they get that module, the shared code it depends on and the module's own tests, and no
+other module — so they can build it and run its tests. The host is excluded on purpose: it
+references every module, so including it would transitively build them all and defeat the filter
 
 ### AC-15 (US-02) — happy path, one rule for where tests live
 

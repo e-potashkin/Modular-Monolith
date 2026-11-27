@@ -55,15 +55,26 @@ either.
   own isolation model; the skeleton does not choose one for it. The full implementation lives on
   the branch `feature/tenant-aware-persistence` as the reference a package is built from. Why:
   `docs/adr/0011-tenancy-is-not-part-of-the-skeleton.md`.
-- **No authentication or authorization either**, and for the same reason: a scheme and a policy are
-  decisions of the service. The host leaves the pipeline position where a deployment adds its own.
+- **No authentication scheme or authorization policy is chosen here**, and for the same reason: a
+  scheme and a policy are decisions of the service. The host leaves the pipeline position where a
+  deployment adds its own. The shared `ApiController` carries `[Authorize]`, so every module
+  endpoint requires an authenticated caller; a module opts out of nothing.
 - **Migrations must be backward compatible.** The migration pass stops if the FIRST target fails
   and continues past a later failure, exiting non-zero either way. So between a failure and its fix
   the database can be part-migrated, with one application version serving it. Expand first,
   contract in a later release: add a column, backfill, switch the reads, and only then drop the old
   one. See `docs/adr/0006-migration-failure-policy.md`.
-- **Modules.** Each exposes a type implementing `IModule` with `Name`, `PresentationAssembly` and
-  `Register`. The host passes module assemblies explicitly; nothing self-registers.
+- **Modules.** A module is a type implementing the instance interface `IModule`
+  (`SharedKernel.Api/Modules/`). It normally derives from `ModuleBase`, which supplies the defaults,
+  and carries the `[Module]` attribute that names it. The schema is derived as the name lower-cased.
+  The migration order is the shared default, `ModuleBase.DefaultMigrationOrder`. The host discovers
+  modules from its dependency manifest, over project libraries named `*.Modules.*`. To add a module,
+  the host declares a dependency on it and nothing else is edited; a module the host does not
+  reference is never found. A host that discovers no module refuses to serve. The migration pass
+  (`-- migrate`) is exempt and still runs.
+- **Test location.** A module keeps its tests inside its own folder, `src/Modules/<Module>/tests/`.
+  The host's tests, the shared kernel's tests and the architecture tests stay in the repository's
+  shared `tests/` folder.
 - **Tests.** TUnit with `TUnit.Assertions` (`await Assert.That(x).IsEqualTo(y)`). Integration
   tests use Testcontainers; Respawn resets state between them.
 
@@ -76,6 +87,18 @@ dotnet test --solution ModularMonolith.slnx                   # Microsoft.Testin
 dotnet format ModularMonolith.slnx --verify-no-changes        # what CI checks
 dotnet run --project src/Host/ModularMonolith.Host -- migrate # every module, in order
 ```
+
+Generating a module (writes the module, its tests, its solution-filter file and its entries in the
+solution and the host; exits 2 on a bad name, 3 on a name that collides):
+
+```bash
+.template/module/create-module.sh <Name> [--entity <EntityName>]
+```
+
+The scripts beside it check the generator itself. Each builds in a scratch copy of the repository and
+never writes the tracked tree: `verify.sh` (generate, build, test), `verify-template-engine.sh`,
+`verify-wrapper.sh`, `verify-wrapper-rollback.sh`, `verify-migration.sh` and
+`verify-solution-filter.sh`.
 
 Adding a migration to a module:
 

@@ -494,7 +494,7 @@ ADR files live under `docs/features/module-generator/adr/NNNN-<title>.md`.
 | Vertical slice | The example reaching every layer of a generated module: an entity, a command and its handler, a stored row, one endpoint |
 | Wiring | The two changes a new module needs outside its own folder: the solution listing, and the host's dependency on it |
 | Boundary suite | The repository-wide tests that scan every module present and assert the rules |
-| Solution filter | A saved subset of the solution holding one module, the shared kernel, the host and that module's tests |
+| Solution filter | A saved subset of the solution holding one module, the shared code it depends on and that module's tests, and no other module. The host is excluded because it references every module |
 | Reserved name | A module name the generator refuses because the platform already uses it |
 | Drift | The generator still runs, but produces a module that no longer matches the skeleton |
 | Dependency manifest | The file the build emits listing what the host was built against; the source discovery reads |

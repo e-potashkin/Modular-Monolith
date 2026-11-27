@@ -228,7 +228,7 @@
         "src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/"
       ],
       "file": "docs/features/module-generator/tasks/correct-the-documents-the-change-invalidates.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T14",
