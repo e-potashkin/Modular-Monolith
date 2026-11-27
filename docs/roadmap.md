@@ -28,7 +28,7 @@ exercised by something that would fail if it broke).
 |---|---|---|:---:|---|
 | 1 | Bootable skeleton — solution, build configuration, API host, local infrastructure, continuous integration and the architecture-test harness | idea-brief.md §5 Out of scope | M | built |
 | 2 | Per-module persistence — one `DbContext` per module against one database, `core` schema, module-owned migrations with each history table in its own schema, `migrate` start mode and its failure policy | idea-brief.md §2 Problem | M | built, not proven — no module uses it yet |
-| 3 | Module generator — one command creates a wired, building, migrating module, and produces the Orders module itself → [`docs/features/module-generator/`](./features/module-generator/) | idea-brief.md §5 Out of scope | M | spec'd |
+| 3 | Module generator — one command creates a wired, building, migrating module, and produces the Orders module itself → [`docs/features/module-generator/`](./features/module-generator/) | idea-brief.md §5 Out of scope | M | building |
 | 4 | Orders module, write side — aggregate, domain events, repository, validation, own schema, own migrations, endpoints | idea-brief.md §7 Recommendation | L | idea |
 | 5 | Asynchronous module boundary — integration events, outbox, broker, idempotent consumer | idea-brief.md §7 Recommendation | L | idea |
 | 6 | Cross-cutting toolkit — decide the feature set and the fidelity of each | idea-brief.md §5 Out of scope | S | idea |
