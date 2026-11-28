@@ -142,11 +142,12 @@ script, and it shells out only to tools all three platforms carry, plus the .NET
 verification scripts beside it need a POSIX environment — they use `rsync`, `python3` and `chmod`
 semantics Git Bash does not reproduce — so run those under Linux, macOS or WSL.
 
-The scripts in `.template/module/verify/` check the generator itself: `verify.sh` (generate, build,
-test), `verify-template-engine.sh`, `verify-wrapper.sh`, `verify-wrapper-rollback.sh`,
-`verify-migration.sh`, `verify-solution-filter.sh`, `verify-ci-job.sh`, `verify-parity.sh` (the
-Orders module is still the generator's output) and `verify-change-classifier.sh` (the automated
-build skips a job only when the change provably cannot reach it). Each builds in a scratch
+The scripts in `.template/module/verify/` check the generator itself: `verify-template-engine.sh`
+(instantiate the template with the real `dotnet new`), `verify-wrapper.sh` (name rules and
+collisions), `verify-wrapper-rollback.sh` (wiring and the rollback seams), `verify-migration.sh`,
+`verify-solution-filter.sh`, `verify-ci-job.sh`, `verify-parity.sh` (the Orders module is still the
+generator's output) and `verify-change-classifier.sh` (the automated build skips a job only when
+the change provably cannot reach it). Each builds in a scratch
 copy of the repository and never writes the tracked tree.
 
 ```bash

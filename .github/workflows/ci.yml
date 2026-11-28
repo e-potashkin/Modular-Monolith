@@ -139,7 +139,6 @@ jobs:
       fail-fast: false
       matrix:
         script:
-          - verify.sh
           - verify-template-engine.sh
           - verify-wrapper.sh
           - verify-wrapper-rollback.sh

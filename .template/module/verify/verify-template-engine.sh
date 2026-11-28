@@ -92,6 +92,29 @@ grep -Eq 'class Item\b' "$D2/Item.cs" || fail "Item.cs does not declare class It
 if grep -rIq 'Inventor\b' "$WORK/out2"; then fail "derived name 'Inventor' leaked into the output"; fi
 assert_clean_output "$WORK/out2"
 
+# These two came from verify.sh, which generated with its own sed substitution rather than the
+# template engine — so it checked a reimplementation while three other paths exercised the real
+# generator. The assertions were worth keeping; the parallel generation path was not.
+step "Every example source file opens with a sample-to-delete marker"
+# Example files: the module's non-test .cs files that are not skeleton — not the DI, the module
+# class, the context or its factory, and not a migration.
+MODDIR="$WORK/out1/src/Modules/Orders"
+EXAMPLES=()
+while IFS= read -r f; do EXAMPLES+=("$f"); done < <(
+  find "$MODDIR" -name '*.cs' -not -path '*/tests/*' -not -path '*/obj/*' -not -path '*/bin/*' \
+    -not -path '*/Migrations/*' -not -name 'DependencyInjection.cs' -not -name 'OrdersModule.cs' \
+    -not -name 'OrdersDbContext.cs' -not -name 'OrdersDbContextFactory.cs' | sort)
+[ "${#EXAMPLES[@]}" -gt 0 ] || fail "no example source files found: the example slice is missing"
+for f in "${EXAMPLES[@]}"; do
+  head -n 1 "$f" | grep -Eiq '^//.*sample.*delete' \
+    || fail "example file lacks a 'sample to delete' first-line marker: ${f#"$WORK/out1"/}"
+done
+echo "    ok: ${#EXAMPLES[@]} example files, each marked as a sample to delete"
+
+step "The module README states the test-location rule (AC-15)"
+grep -qi 'test' "$MODDIR/README.md" 2>/dev/null || fail "module README.md missing or silent on tests"
+echo "    ok: the generated README states where a module's tests live"
+
 step "Assert no post action ran"
 AFTER_WORK="$(snapshot)"
 [ "$BEFORE_WORK" = "$AFTER_WORK" ] || fail "files next to the output changed (a solution or other file was touched)"

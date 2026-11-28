@@ -130,7 +130,7 @@ if "create-module.sh" not in cross_body:
     err("the generator-cross-os job does not run the generator")
 if not re.search(r"shell:\s*bash", cross_body):
     err("the generator-cross-os job does not pin shell: bash, which is Git Bash on the Windows runner")
-for required in ("verify.sh", "verify-wrapper.sh", "verify-wrapper-rollback.sh",
+for required in ("verify-wrapper.sh", "verify-wrapper-rollback.sh",
                  "verify-solution-filter.sh", "verify-template-engine.sh",
                  "verify-ci-job.sh", "verify-change-classifier.sh"):
     if not re.search(r"^\s*-\s*%s\s*$" % re.escape(required), gen_body, re.M):
