@@ -49,17 +49,8 @@ step "Restore the scratch copy (the host references the generated module)"
 (cd "$W" && dotnet restore "$HOST/ModularMonolith.Host.csproj" >"$SCRATCH/restore.log" 2>&1) \
   || { tail -30 "$SCRATCH/restore.log" >&2; fail "dotnet restore of the host failed"; }
 
-step "Run the documented 'dotnet ef migrations add' command"
+step "The generator created the module's initial migration"
 (cd "$W" && dotnet tool restore >/dev/null) || fail "dotnet tool restore failed"
-set +e
-(cd "$W" && dotnet ef migrations add InitialCreate \
-  --project "$INFRA/ModularMonolith.Modules.$MODULE.Infrastructure.csproj" \
-  --startup-project "$HOST/ModularMonolith.Host.csproj" \
-  --context "${MODULE}DbContext" \
-  --output-dir Persistence/Migrations >"$SCRATCH/ef.log" 2>&1)
-EF=$?
-set -e
-[ "$EF" = 0 ] || { tail -30 "$SCRATCH/ef.log" >&2; fail "dotnet ef migrations add exited $EF"; }
 
 MIG_DIR="$W/$INFRA/Persistence/Migrations"
 MIG="$(find "$MIG_DIR" -name '*_InitialCreate.cs' ! -name '*.Designer.cs' -print -quit 2>/dev/null || true)"

@@ -9,8 +9,8 @@ files_hint: [".template/module/create-module.sh", ".template/module/verify-wrapp
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 source: "review-2026-11-28 findings G6, G9"
 ---
 

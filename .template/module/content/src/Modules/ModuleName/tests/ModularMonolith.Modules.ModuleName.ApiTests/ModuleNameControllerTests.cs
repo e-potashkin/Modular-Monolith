@@ -29,7 +29,7 @@ public sealed class ModuleNameControllerTests
         // [Authorize] has nothing to challenge with, so the request raises rather than answering.
         await using var host = await ModuleNameApiHost.StartAsync(withAuthenticationScheme: false);
 
-        var response = await host.Client.PostAsJsonAsync("api/v1/orders", Valid);
+        var response = await host.Client.PostAsJsonAsync("api/v1/modulename", Valid);
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Created);
     }
@@ -39,7 +39,7 @@ public sealed class ModuleNameControllerTests
     {
         await using var host = await ModuleNameApiHost.StartAsync(withAuthenticationScheme: true);
 
-        var response = await host.Client.PostAsJsonAsync("api/v1/orders", Valid);
+        var response = await host.Client.PostAsJsonAsync("api/v1/modulename", Valid);
         var body = await response.Content.ReadFromJsonAsync<PlaceEntityNameResponse>();
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Created);
@@ -53,7 +53,7 @@ public sealed class ModuleNameControllerTests
         await using var host = await ModuleNameApiHost.StartAsync(withAuthenticationScheme: true);
 
         var response = await host.Client.PostAsJsonAsync(
-            "api/v1/orders",
+            "api/v1/modulename",
             new PlaceEntityNameRequest(string.Empty, DateTimeOffset.UtcNow));
         var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
 

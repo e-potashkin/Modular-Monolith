@@ -43,7 +43,10 @@ cp "$HERE/create-module.sh" "$BASE/.template/module/create-module.sh"
 
 fresh() { rm -rf "$W"; cp -R "$BASE" "$W"; }
 snapshot() { (cd "$W" && { find . -type d | sort; find . -type f -print0 | sort -z | xargs -0 shasum; }); }
-filelist() { (cd "$W" && find . -type f | sed 's|^\./||' | sort); }
+# Source files only. Generating a module creates its initial migration, which builds the host, so
+# bin and obj appear; they are build output, not files the generator handed the author, and the
+# success report does not list them.
+filelist() { (cd "$W" && find . -type f -not -path '*/bin/*' -not -path '*/obj/*' | sed 's|^\./||' | sort); }
 
 OUT=""; CODE=0
 run() { # args...  -> sets OUT and CODE, never aborts; honours env assignments made by the caller
@@ -113,7 +116,7 @@ expect_rollback() { # seam_value changed_site_regex
   [ "$CODE" = 4 ] || fail "seam=$seam: expected exit 4, got $CODE. Output: $OUT"
   contains "$site_rx" || fail "seam=$seam: the output does not name the change that did not take (/$site_rx/). Output: $OUT"
   contains 'restored' || fail "seam=$seam: the output does not state the checkout was restored. Output: $OUT"
-  contains 'created (and wired|and wired in)|success(fully)?[[:space:]]+(created|wired)' \
+  contains '^(Created|Changed|Next step):' \
     && fail "seam=$seam: the output resembles success. Output: $OUT"
   after="$(snapshot)"
   [ ! -e "$W/src/Modules/Orders" ] || fail "seam=$seam: the module folder was not removed"
@@ -128,5 +131,9 @@ step "Exit 4: a solution change that does not take is rolled back"
 expect_rollback solution 'solution|slnx'
 step "Exit 4: a host change that does not take is rolled back, undoing the solution change that did take"
 expect_rollback host 'host'
+step "Exit 4: a solution filter that cannot be written is rolled back, leaving no empty directory"
+expect_rollback filter 'filter|slnf'
+step "Exit 4: an initial migration that cannot be created is rolled back"
+expect_rollback migration 'migration'
 
 echo "verify-wrapper-rollback.sh PASSED"

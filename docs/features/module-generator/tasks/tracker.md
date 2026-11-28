@@ -30,10 +30,10 @@
 | R6 | Settle what the sample's domain event does | domain | Eugene Potashkin | S | — | done | COMMIT |
 | R7 | Make the module-isolation rule read project references, not compiled ones | tests | Eugene Potashkin | S | — | done | COMMIT |
 | R8 | Test the feature gate, the logging behaviour and the flag source | tests | Eugene Potashkin | S | — | done | COMMIT |
-| R9 | Harden the generator: name check, collisions, interrupt, reserved names, exit codes | app | Eugene Potashkin | M | — | todo | — |
+| R9 | Harden the generator: name check, collisions, interrupt, reserved names, exit codes | app | Eugene Potashkin | M | — | done | COMMIT |
 | R10 | Make blank-modules.sh refuse the tracked tree | app | Eugene Potashkin | S | — | todo | — |
-| R11 | Emit the module's initial migration as part of generation | migration | Eugene Potashkin | M | R9 | todo | — |
-| R12 | Close the rollback seams: the untested filter path and the assertion that cannot fail | tests | Eugene Potashkin | S | R9 | todo | — |
+| R11 | Emit the module's initial migration as part of generation | migration | Eugene Potashkin | M | R9 | done | COMMIT |
+| R12 | Close the rollback seams: the untested filter path and the assertion that cannot fail | tests | Eugene Potashkin | S | R9 | done | COMMIT |
 | R13 | Exercise AC-13's multi-module premise against a database | tests | Eugene Potashkin | S | R11 | todo | — |
 | R14 | Make the automated build run the verification scripts and build the host | tests | Eugene Potashkin | M | R9, R10, R11, R12, R13 | todo | — |
 | R15 | Restore the repository's own style rules and narrow the test suppression list | app | Eugene Potashkin | S | — | todo | — |

@@ -3,12 +3,17 @@
 # then builds it and runs its own tests. The tracked working tree is never written to.
 #
 # Usage: verify.sh [ModuleName=Sample] [EntityName=<ModuleName without trailing s>]
-# Tokens substituted in file contents AND file/folder names:
+# Tokens substituted in file contents AND file/folder names, mirroring the template's symbols:
 #   ModuleName -> $1      EntityName -> $2
+#   modulename -> $1 lower-cased (the module's schema)
+#   EntityTableName -> $2 lower-cased and pluralised (the entity's table)
 set -euo pipefail
 
 MODULE="${1:-Sample}"
 ENTITY="${2:-${MODULE%s}}"
+MODULE_SCHEMA="$(printf '%s' "$MODULE" | tr '[:upper:]' '[:lower:]')"
+ENTITY_TABLE="$(printf '%s' "$ENTITY" | tr '[:upper:]' '[:lower:]')"
+case "$ENTITY_TABLE" in *s) ;; *) ENTITY_TABLE="${ENTITY_TABLE}s" ;; esac
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
 CONTENT="$HERE/content"
@@ -40,7 +45,11 @@ cp -R "$CONTENT" "$GEN"
 # contents (EntityName first is irrelevant: tokens do not overlap)
 while IFS= read -r -d '' f; do
   if grep -Iq . "$f"; then
-    sed -i.bak -e "s/ModuleName/$MODULE/g" -e "s/EntityName/$ENTITY/g" "$f" && rm -f "$f.bak"
+    sed -i.bak \
+      -e "s/EntityTableName/$ENTITY_TABLE/g" \
+      -e "s/ModuleName/$MODULE/g" \
+      -e "s/EntityName/$ENTITY/g" \
+      -e "s/modulename/$MODULE_SCHEMA/g" "$f" && rm -f "$f.bak"
   fi
 done < <(find "$GEN" -type f -print0)
 # names, deepest first so parents are renamed after their children
@@ -80,6 +89,21 @@ dotnet add "$HOST" reference \
 
 step "Build the scratch solution"
 dotnet build "$SLN" || fail "dotnet build"
+
+step "Create the module's initial migration"
+# This script generates from the template content directly, so the wrapper's own migration step
+# never ran. The module's integration tests apply its migrations to a container, so without one
+# they would meet an empty schema.
+INFRA="$MODDIR/ModularMonolith.Modules.$MODULE.Infrastructure"
+(cd "$W" && dotnet tool restore >/dev/null) || fail "dotnet tool restore"
+(cd "$W" && dotnet ef migrations add InitialCreate \
+  --project "$INFRA/ModularMonolith.Modules.$MODULE.Infrastructure.csproj" \
+  --startup-project "$HOST" \
+  --context "${MODULE}DbContext" \
+  --output-dir Persistence/Migrations >"$SCRATCH/ef.log" 2>&1) \
+  || { tail -25 "$SCRATCH/ef.log" >&2; fail "dotnet ef migrations add"; }
+[ -n "$(find "$INFRA/Persistence/Migrations" -name '*_InitialCreate.cs' ! -name '*.Designer.cs' -print -quit 2>/dev/null)" ] \
+  || fail "no InitialCreate migration was produced"
 
 step "Test the generated module's own test projects"
 for t in "${TESTS[@]}"; do

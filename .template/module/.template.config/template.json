@@ -61,12 +61,22 @@
       "valueSource": "EntityName",
       "valueTransform": "pluralTableName",
       "replaces": "EntityTableName"
+    },
+    "ModuleSchemaName": {
+      "type": "derived",
+      "datatype": "text",
+      "valueSource": "name",
+      "valueTransform": "lowerCase",
+      "replaces": "modulename"
     }
   },
   "forms": {
     "pluralTableName": {
       "identifier": "chain",
-      "steps": [ "lowerCase", "appendS" ]
+      "steps": [
+        "lowerCase",
+        "appendS"
+      ]
     },
     "appendS": {
       "identifier": "replace",

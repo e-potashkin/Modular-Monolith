@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # create-module.sh <Name> [--entity <EntityName>]
 #
-# Exit codes: 0 created, 2 the name broke a rule, 3 the name collided with an existing module.
+# Exit codes: 0 created, 2 the name broke a rule, 3 the name collided with an existing module,
+# 4 something failed and the checkout was restored, 5 something failed and the rollback could not
+# finish, so the checkout needs restoring by hand.
 # Exits 2 and 3 happen before anything is written. See docs/features/module-generator/contracts/cli.md.
 set -euo pipefail
 
@@ -37,14 +39,22 @@ parse_args() {
 
 validate_name() { # exit 2, writes nothing
   [ -n "$NAME" ] || die 2 "the name is empty. Usage: create-module.sh <Name> [--entity <EntityName>]"
-  if ! printf '%s' "$NAME" | grep -Eq '^[A-Z][a-z0-9]*([A-Z][a-z0-9]*)*$'; then
+  # Matched in the shell, against the whole string. `grep` matches line by line, so a name
+  # carrying a newline passed, and each later pattern built from it then matched two alternatives.
+  if ! [[ "$NAME" =~ ^[A-Z][a-z0-9]*([A-Z][a-z0-9]*)*$ ]]; then
     die 2 "'$NAME' is not a capitalised name: use one capitalised word, optionally followed by further capitalised words and digits (for example Orders or OrderItems)."
   fi
   local reserved r lname; lname="$(lower "$NAME")"
-  reserved="$(sed -nE 's/.*const string [A-Za-z]+ = "([^"]+)".*/\1/p' "$SCHEMAS_CS" 2>/dev/null || true)"
-  for r in $reserved; do
+  # Fail closed. If this file moves, an empty list would accept every reserved name in silence,
+  # and a generator that drops a rule without saying so is worse than one that stops.
+  [ -n "$SCHEMAS_CS" ] && [ -f "$SCHEMAS_CS" ] \
+    || die 2 "cannot read the platform's reserved schema names: no Schemas.cs under src/SharedKernel."
+  reserved="$(sed -nE 's/.*const string [A-Za-z]+ = "([^"]+)".*/\1/p' "$SCHEMAS_CS")"
+  [ -n "$reserved" ] || die 2 "cannot read the platform's reserved schema names: $SCHEMAS_CS declares none."
+  while IFS= read -r r; do
+    [ -n "$r" ] || continue
     [ "$(lower "$r")" = "$lname" ] && die 2 "'$NAME' is a reserved name: the platform uses '$r' for its own schema."
-  done
+  done <<<"$reserved"
   if [ -d "$MODULES_DIR" ]; then
     local d base
     for d in "$MODULES_DIR"/*/; do
@@ -54,6 +64,28 @@ validate_name() { # exit 2, writes nothing
         die 2 "'$NAME' differs only in capitalisation (case) from the existing module '$base'; both would use the schema '$lname'."
       fi
     done
+  fi
+  # A module can be present in the solution or the host with its folder already gone — the
+  # half-deleted state this generator exists to prevent. The schema is the name lower-cased, so a
+  # name differing only in capitalisation collides there as well.
+  local other
+  if [ -f "$SLNX" ]; then
+    other="$(sed -nE 's/.*<Project[[:space:]]+Path="src\/Modules\/([^\/"]+)\/.*/\1/p' "$SLNX" | sort -u || true)"
+    while IFS= read -r d; do
+      [ -n "$d" ] || continue
+      if [ "$d" != "$NAME" ] && [ "$(lower "$d")" = "$lname" ]; then
+        die 2 "'$NAME' differs only in capitalisation (case) from '$d', which the solution still lists; both would use the schema '$lname'."
+      fi
+    done <<<"$other"
+  fi
+  if [ -f "$HOST_CSPROJ" ]; then
+    other="$(grep -E '<ProjectReference' "$HOST_CSPROJ" | sed -nE 's/.*Modules[\\/]([^\\/]+)[\\/].*/\1/p' | sort -u || true)"
+    while IFS= read -r d; do
+      [ -n "$d" ] || continue
+      if [ "$d" != "$NAME" ] && [ "$(lower "$d")" = "$lname" ]; then
+        die 2 "'$NAME' differs only in capitalisation (case) from '$d', which the host still references; both would use the schema '$lname'."
+      fi
+    done <<<"$other"
   fi
 }
 
@@ -86,7 +118,7 @@ generate() {
 
 # Wiring, verification and rollback (exit 4). The rollback restores byte-for-byte copies of the two
 # changed files and removes only the ONE recorded module folder; it never deletes by pattern.
-BACKUP_DIR=""; MODULE_DIR=""; FILTER_FILE=""; SHARED_DIR=""
+BACKUP_DIR=""; MODULE_DIR=""; FILTER_FILE=""; SHARED_DIR=""; FILTER_DIR_EXISTED=""; MIGRATION_DIR=""
 FILTER_DIR="$REPO/solution-filters"
 LAYERS=(Domain Application Infrastructure Api Contracts)
 TESTS=(UnitTests IntegrationTests ApiTests)
@@ -95,6 +127,7 @@ record() { # before acting: pristine copies of what the wiring will change, and 
   BACKUP_DIR="$(mktemp -d)"
   cp -p "$SLNX" "$BACKUP_DIR/ModularMonolith.slnx"
   cp -p "$HOST_CSPROJ" "$BACKUP_DIR/host.csproj"
+  [ -d "$FILTER_DIR" ] && FILTER_DIR_EXISTED=yes || FILTER_DIR_EXISTED=no
   MODULE_DIR="$MODULES_DIR/$NAME"
   FILTER_FILE="$FILTER_DIR/$NAME.slnf"
   SHARED_DIR="$SHARED_CONTRACTS_DIR/$NAME"
@@ -109,6 +142,9 @@ rollback() { # site-message
     [ ! -e "$MODULE_DIR" ] || failed+=("src/Modules/$NAME")
   fi
   [ -z "$FILTER_FILE" ] || rm -f "$FILTER_FILE" || failed+=("$FILTER_FILE")
+  # write_filter creates the directory before it can fail, so a checkout that had none keeps an
+  # empty one unless the rollback removes it too. "As it was" includes that.
+  [ "$FILTER_DIR_EXISTED" != no ] || rmdir "$FILTER_DIR" 2>/dev/null || true
   if [ -n "$SHARED_DIR" ]; then
     rm -rf "$SHARED_DIR" || true
     [ ! -e "$SHARED_DIR" ] || failed+=("shared/ModularMonolith.Contracts/$NAME")
@@ -116,7 +152,9 @@ rollback() { # site-message
   if [ ${#failed[@]} -gt 0 ]; then
     echo "create-module: $1" >&2
     echo "create-module: the rollback could not undo: ${failed[*]}. Restore them by hand (git checkout)." >&2
-    exit 4
+    # Not 4: a caller reading only the exit code must be able to tell a restored checkout from one
+    # that still needs a hand.
+    exit 5
   fi
   rm -rf "$BACKUP_DIR"
   echo "create-module: $1 Every change was undone and the checkout is restored." >&2
@@ -176,6 +214,37 @@ wire_and_verify() {
   verify_host || rollback "the host change did not take (host project has no reference to the module's Api project)."
 }
 
+create_migration() {
+  # A module with no migration never gets its schema or its table from the migration pass, so
+  # AC-02 — "its migrations have been applied" — cannot hold until someone runs this by hand. The
+  # generator runs it, and the files land inside the module folder, which the rollback removes.
+  # Test seam: CREATE_MODULE_FORCE_FAIL=migration skips the real command and fails.
+  [ "${CREATE_MODULE_FORCE_FAIL:-}" != migration ] || return 1
+
+  local infra="$MODULE_DIR/ModularMonolith.Modules.$NAME.Infrastructure"
+  local log; log="$(mktemp)"
+
+  # The EF tools build the startup project, which now references the new module, so its package
+  # assets must exist first. On failure the tool's own output is shown: it carries the compile
+  # error, and a bare "it did not work" leaves the author with nowhere to look.
+  if ! (cd "$REPO" && dotnet restore "$HOST_CSPROJ" >"$log" 2>&1) \
+    || ! (cd "$REPO" && dotnet tool restore >>"$log" 2>&1) \
+    || ! (cd "$REPO" && dotnet build "$HOST_CSPROJ" --no-restore >>"$log" 2>&1) \
+    || ! (cd "$REPO" && dotnet ef migrations add InitialCreate \
+      --project "$infra/ModularMonolith.Modules.$NAME.Infrastructure.csproj" \
+      --startup-project "$HOST_CSPROJ" \
+      --context "${NAME}DbContext" \
+      --output-dir Persistence/Migrations >>"$log" 2>&1); then
+    cat "$log" >&2
+    rm -f "$log"
+    return 1
+  fi
+  rm -f "$log"
+
+  MIGRATION_DIR="$infra/Persistence/Migrations"
+  [ -n "$(find "$MIGRATION_DIR" -name '*_InitialCreate.cs' ! -name '*.Designer.cs' -print -quit 2>/dev/null)" ] || return 1
+}
+
 write_filter() { # the module's 8 projects and every SharedKernel project from the solution; no host (it references every module)
   local p="ModularMonolith.Modules.$NAME" l t entry list=()
   for l in "${LAYERS[@]}"; do list+=("src/Modules/$NAME/$p.$l/$p.$l.csproj"); done
@@ -199,19 +268,17 @@ write_filter() { # the module's 8 projects and every SharedKernel project from t
 
 report() {
   echo "Created:"
-  (cd "$REPO" && find "src/Modules/$NAME" -type f | sort | sed 's/^/  /')
-  (cd "$REPO" && find "shared/ModularMonolith.Contracts/$NAME" -type f | sort | sed 's/^/  /')
+  # Source files only. Creating the module's migration builds the host, so bin and obj exist by
+  # now; they are build output, not files the author was handed.
+  # Guarded: the run has succeeded by now, and a listing that fails must not turn it into a failure.
+  (cd "$REPO" && find "src/Modules/$NAME" -type f -not -path '*/bin/*' -not -path '*/obj/*' 2>/dev/null | sort | sed 's/^/  /') || true
+  (cd "$REPO" && find "shared/ModularMonolith.Contracts/$NAME" -type f -not -path '*/bin/*' -not -path '*/obj/*' 2>/dev/null | sort | sed 's/^/  /') || true
   echo "  solution-filters/$NAME.slnf"
   echo "Changed:"
   echo "  ModularMonolith.slnx"
   echo "  src/Host/ModularMonolith.Host/ModularMonolith.Host.csproj"
-  echo "Next step: create the module's initial migration (run from the repository root; restore first, because the EF tools need the new projects' assets):"
-  echo "  dotnet restore ModularMonolith.slnx"
-  echo "  dotnet ef migrations add InitialCreate \\"
-  echo "    --project src/Modules/$NAME/ModularMonolith.Modules.$NAME.Infrastructure \\"
-  echo "    --startup-project src/Host/ModularMonolith.Host \\"
-  echo "    --context ${NAME}DbContext \\"
-  echo "    --output-dir Persistence/Migrations"
+  echo "Next step: apply the migrations:"
+  echo "  dotnet run --project src/Host/ModularMonolith.Host -- migrate"
   echo "Elapsed: $((SECONDS - START))s"
 }
 
@@ -221,9 +288,14 @@ main() {
   validate_name
   check_collisions
   record
+  # From here the checkout is being changed. An interrupt, or any unguarded failure, rolls back the
+  # way a failed step does — otherwise Ctrl-C during the slowest part leaves a half-made module.
+  trap 'rollback "the run was interrupted or a step failed unexpectedly."' INT TERM ERR
   generate || rollback "generation failed."
   wire_and_verify
   write_filter || rollback "the solution filter could not be written (solution-filters/$NAME.slnf)."
+  create_migration || rollback "the module's initial migration could not be created (dotnet ef migrations add)."
+  trap - INT TERM ERR
   rm -rf "$BACKUP_DIR"
   report
 }

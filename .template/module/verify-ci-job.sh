@@ -131,7 +131,9 @@ echo "    ok: a module was generated, built, and its no-dependency suites ran"
 
 step "Negative: the job body fails when the shared kernel breaks the template"
 mkdir -p "$SCRATCH/broken"
-rsync -a --exclude bin/ --exclude obj/ --exclude TestResults/ --exclude solution-filters/ "$REPO/" "$SCRATCH/broken/"
+# No .git, the way the real job body copies: blank-modules.sh refuses anything that looks like a
+# checkout, and a scratch copy has no use for the history either.
+rsync -a --exclude .git/ --exclude bin/ --exclude obj/ --exclude TestResults/ --exclude solution-filters/ "$REPO/" "$SCRATCH/broken/"
 bash "$SCRATCH/broken/.template/module/blank-modules.sh" "$SCRATCH/broken"
 AGG="$(find "$SCRATCH/broken/src/SharedKernel" -name AggregateRoot.cs -print -quit)"
 [ -n "$AGG" ] || fail "test setup: AggregateRoot.cs not found in the scratch copy"

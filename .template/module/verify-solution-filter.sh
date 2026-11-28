@@ -115,6 +115,10 @@ printf '%s' "$OUT" | grep -Fq -- "solution-filters/Orders.slnf" || fail "the out
 echo "    ok: listed in the output"
 
 step "Success: dotnet build and dotnet test work on the filter"
+# Start from no build output. Generating a module creates its initial migration, and the EF tools
+# build the startup project — the host, which references every module — so both modules have been
+# built by now. The assertion below is about what the FILTER build pulls in, so clear the slate.
+find "$W/src/Modules" \( -name bin -o -name obj \) -type d -prune -exec rm -rf {} + 2>/dev/null || true
 (cd "$W" && dotnet build solution-filters/Orders.slnf --nologo -v q >"$SCRATCH/build.log" 2>&1) \
   || { tail -30 "$SCRATCH/build.log" >&2; fail "dotnet build solution-filters/Orders.slnf failed"; }
 [ ! -d "$W/src/Modules/Billing/ModularMonolith.Modules.Billing.Domain/bin" ] || fail "the filter build also built Billing"

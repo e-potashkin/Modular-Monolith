@@ -20,22 +20,31 @@ src/Modules/ModuleName/
 
 Each test project in `tests/` runs on its own: `dotnet test --project <path to the test project>`.
 
-## Your next step: create the initial migration
+## Migrations
 
-The generator does not create a migration. A module with no migration is valid, and you create the first one yourself.
-Run these commands from the repository root. The restore comes first, because the EF tools need the new projects' package assets:
+The generator created this module's `InitialCreate` migration, under
+`ModularMonolith.Modules.ModuleName.Infrastructure/Persistence/Migrations`. It creates the table for
+the example entity in the module's own schema, and the module's migration-history table lives in
+that same schema.
+
+Apply it, and every other module's, with:
 
 ```bash
-dotnet restore ModularMonolith.slnx
-dotnet ef migrations add InitialCreate \
+dotnet run --project src/Host/ModularMonolith.Host -- migrate
+```
+
+Add a later migration yourself:
+
+```bash
+dotnet ef migrations add <Name> \
   --project src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Infrastructure \
   --startup-project src/Host/ModularMonolith.Host \
   --context ModuleNameDbContext \
   --output-dir Persistence/Migrations
 ```
 
-The migration creates the table for the example entity in the module's own schema.
-Apply it with `dotnet run --project src/Host/ModularMonolith.Host -- migrate`.
+Migrations must be backward compatible: expand first, contract in a later release. See
+`docs/adr/0006-migration-failure-policy.md`.
 
 ## The sample's domain event
 

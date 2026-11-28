@@ -21,7 +21,7 @@ public sealed class ModuleNameModuleTests
     {
         var module = new ModuleNameModule();
 
-        await Assert.That(module.Schema).IsEqualTo("orders");
+        await Assert.That(module.Schema).IsEqualTo("modulename");
         await Assert.That(module.Schema).IsEqualTo(ModuleNameDbContext.SchemaName);
     }
 

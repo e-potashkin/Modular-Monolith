@@ -9,14 +9,15 @@ W="${1:?usage: blank-modules.sh <repository copy>}"
 [ -f "$W/ModularMonolith.slnx" ] || { echo "blank-modules: $W is not a repository copy" >&2; exit 1; }
 
 # The checks above are satisfied by the tracked tree itself, and what follows deletes every module,
-# every solution filter and every module's wire contracts. Refuse the repository this script lives
-# in, and refuse any directory that contains it: a copy is somewhere else by definition.
-SELF_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
+# every solution filter and every module's wire contracts. A scratch copy never carries .git — every
+# caller copies the repository without it — while a real checkout or worktree always does. Refuse
+# anything that looks like a real checkout, whichever copy of this script is running.
 TARGET="$(cd "$W" && pwd -P)"
-if [ "$TARGET" = "$SELF_REPO" ] || case "$SELF_REPO/" in "$TARGET"/*) true ;; *) false ;; esac; then
-  echo "blank-modules: refusing to blank '$TARGET': it is, or contains, this script's own repository ($SELF_REPO). Pass a scratch copy." >&2
+if [ -e "$TARGET/.git" ]; then
+  echo "blank-modules: refusing to blank '$TARGET': it is a git checkout, not a scratch copy. Copy the repository without .git first." >&2
   exit 1
 fi
+
 rm -rf "$W/src/Modules" "$W/solution-filters"
 mkdir -p "$W/src/Modules"
 # Each module also owns a folder of wire contracts in the shared package project.
