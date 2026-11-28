@@ -46,6 +46,17 @@ dotnet ef migrations add <Name> \
 Migrations must be backward compatible: expand first, contract in a later release. See
 `docs/adr/0006-migration-failure-policy.md`.
 
+## The sample is not idempotent
+
+Two identical requests create two rows. The example's reference reads like a natural business key
+but carries no unique index, and nothing checks before inserting — the sample stays at its smallest
+so it shows the layers rather than every rule.
+
+A real command an external caller can retry must not copy that: give it a natural unique business
+key or check before executing, add the unique index in a migration, and test it by running the
+command twice and asserting one row. See `.claude/rules/system-design.md` and
+`.claude/rules/testing.md`.
+
 ## The sample's domain event
 
 The example aggregate raises a domain event when it is placed. Nothing dispatches it yet: the

@@ -8,8 +8,8 @@ acs: ["AC-04"]
 files_hint: ["tests/ModularMonolith.ArchitectureTests/ModuleReferenceReadingTests.cs", ".template/module/create-module.sh", ".template/module/.template.config/template.json", "src/Modules/Orders/"]
 owner: "Eugene Potashkin"
 estimate: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 source: "review-2026-11-29 findings N12, N20, N23, N24"
 ---
 

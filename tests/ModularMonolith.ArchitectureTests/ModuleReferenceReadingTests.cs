@@ -8,6 +8,27 @@ namespace ModularMonolith.ArchitectureTests;
 /// </summary>
 public sealed class ModuleReferenceReadingTests
 {
+    private readonly List<string> _directories = [];
+
+    /// <summary>Removes the directories the fixtures created, so a run leaves nothing behind.</summary>
+    [After(Test)]
+    public void CleanUp()
+    {
+        foreach (var directory in _directories)
+        {
+            try
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+            catch (IOException)
+            {
+                // A leftover temporary directory is not worth failing a passing test over.
+            }
+        }
+
+        _directories.Clear();
+    }
+
     [Test]
     public async Task A_declared_but_unused_reference_to_another_modules_internals_is_read()
     {
@@ -56,14 +77,6 @@ public sealed class ModuleReferenceReadingTests
         await Assert.That(dependencies).IsEmpty();
     }
 
-    private static string NewModulesDirectory()
-    {
-        var path = Path.Combine(Path.GetTempPath(), "module-boundary-" + Guid.CreateVersion7().ToString("N"));
-        Directory.CreateDirectory(path);
-
-        return path;
-    }
-
     private static void WriteProject(string modulesDirectory, string module, string project, params string[] references)
     {
         var directory = Path.Combine(modulesDirectory, module, project);
@@ -79,4 +92,13 @@ public sealed class ModuleReferenceReadingTests
            </ItemGroup>
          </Project>
          """;
+
+    private string NewModulesDirectory()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "module-boundary-" + Guid.CreateVersion7().ToString("N"));
+        Directory.CreateDirectory(path);
+        _directories.Add(path);
+
+        return path;
+    }
 }

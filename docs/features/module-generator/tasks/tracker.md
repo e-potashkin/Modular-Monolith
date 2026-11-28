@@ -62,7 +62,7 @@ it clears when every R row reaches `done` and the changed surface is re-reviewed
 | F5 | Make the rollback trap honest, and the seam exercise a real failure | app | Eugene Potashkin | M | — | done | COMMIT |
 | F6 | Make the database suite robust | tests | Eugene Potashkin | M | — | done | COMMIT |
 | F7 | Correct the smaller C# defects | app | Eugene Potashkin | S | — | done | COMMIT |
-| F8 | Tidy the remainder and say the sample is not idempotent | app | Eugene Potashkin | S | — | todo | — |
+| F8 | Tidy the remainder and say the sample is not idempotent | app | Eugene Potashkin | S | — | done | COMMIT |
 
 The rows F1–F8 carry 23 of the 24 findings of
 [review-2026-11-29.md](../_review/review-2026-11-29.md); N2 was resolved by withdrawing

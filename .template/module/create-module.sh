@@ -279,8 +279,8 @@ create_migration() {
   rm -f "$log"
   MIGRATION_SECONDS=$((SECONDS - started))
 
-  MIGRATION_DIR="$infra/Persistence/Migrations"
-  [ -n "$(find "$MIGRATION_DIR" -name '*_InitialCreate.cs' ! -name '*.Designer.cs' -print -quit 2>/dev/null)" ] || return 1
+  # The migration lands inside the module folder, which the rollback removes wholesale.
+  [ -n "$(find "$infra/Persistence/Migrations" -name '*_InitialCreate.cs' ! -name '*.Designer.cs' -print -quit 2>/dev/null)" ] || return 1
 }
 
 write_filter() { # the module's 8 projects and every SharedKernel project from the solution; no host (it references every module)

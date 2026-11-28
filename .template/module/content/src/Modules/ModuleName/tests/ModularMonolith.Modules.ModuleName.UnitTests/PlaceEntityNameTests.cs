@@ -15,11 +15,11 @@ public sealed class PlaceEntityNameTests
     private static readonly DateTimeOffset PlacedOn = new(2026, 11, 27, 10, 15, 0, TimeSpan.Zero);
 
     [Test]
-    public async Task Valid_command_returns_the_new_identifier_and_stores_a_v7_aggregate()
+    public async Task Valid_command_returns_the_new_identifier_and_stores_a_v7_aggregate(CancellationToken cancellationToken)
     {
         var (sender, repository, unitOfWork) = Build();
 
-        ErrorOr<Guid> result = await sender.Send(new PlaceEntityNameCommand("REF-000123", PlacedOn));
+        ErrorOr<Guid> result = await sender.Send(new PlaceEntityNameCommand("REF-000123", PlacedOn), cancellationToken);
 
         await Assert.That(result.IsError).IsFalse();
         var stored = repository.Added.Single();
@@ -43,11 +43,11 @@ public sealed class PlaceEntityNameTests
     [Test]
     [Arguments("")]
     [Arguments("   ")]
-    public async Task Blank_reference_returns_a_validation_error_instead_of_throwing(string reference)
+    public async Task Blank_reference_returns_a_validation_error_instead_of_throwing(string reference, CancellationToken cancellationToken)
     {
         var (sender, repository, unitOfWork) = Build();
 
-        ErrorOr<Guid> result = await sender.Send(new PlaceEntityNameCommand(reference, PlacedOn));
+        ErrorOr<Guid> result = await sender.Send(new PlaceEntityNameCommand(reference, PlacedOn), cancellationToken);
 
         await Assert.That(result.IsError).IsTrue();
         await Assert.That(result.FirstError.Type).IsEqualTo(ErrorType.Validation);
@@ -56,11 +56,11 @@ public sealed class PlaceEntityNameTests
     }
 
     [Test]
-    public async Task Over_long_reference_returns_a_validation_error_instead_of_throwing()
+    public async Task Over_long_reference_returns_a_validation_error_instead_of_throwing(CancellationToken cancellationToken)
     {
         var (sender, _, _) = Build();
 
-        ErrorOr<Guid> result = await sender.Send(new PlaceEntityNameCommand(new string('x', 65), PlacedOn));
+        ErrorOr<Guid> result = await sender.Send(new PlaceEntityNameCommand(new string('x', 65), PlacedOn), cancellationToken);
 
         await Assert.That(result.IsError).IsTrue();
         await Assert.That(result.FirstError.Type).IsEqualTo(ErrorType.Validation);

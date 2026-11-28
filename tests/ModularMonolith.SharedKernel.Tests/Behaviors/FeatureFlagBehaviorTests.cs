@@ -3,7 +3,6 @@ using MediatR;
 using ModularMonolith.SharedKernel.Application.Behaviors;
 using ModularMonolith.SharedKernel.Application.Configuration;
 using ModularMonolith.SharedKernel.Application.Messaging;
-using ModularMonolith.SharedKernel.Tests.Behaviors;
 using NSubstitute;
 
 namespace ModularMonolith.SharedKernel.Tests.Behaviors;

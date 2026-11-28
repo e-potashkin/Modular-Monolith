@@ -23,10 +23,7 @@
         {
           "exclude": [
             ".template.config/**",
-            "**/verify.sh",
-            "**/verify-template-engine.sh",
-            "README.md",
-            "template/README.md"
+            "README.md"
           ]
         }
       ]
