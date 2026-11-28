@@ -71,7 +71,7 @@
     },
     {
       "id": "T5",
-      "title": "Write the template's module skeleton — the five projects and their tests",
+      "title": "Write the template's module skeleton \u2014 the five projects and their tests",
       "layer": "app",
       "deps": [
         "T1"
@@ -251,6 +251,351 @@
       ],
       "file": "docs/features/module-generator/tasks/produce-the-orders-module-with-the-generator.md",
       "status": "done"
+    },
+    {
+      "id": "R1",
+      "title": "Stop the module re-registering the mediator and the validators",
+      "layer": "wiring",
+      "deps": [],
+      "acs": [],
+      "dod": "A host-level test resolves exactly one `IValidator<PlaceOrderCommand>`, and a request with one validation failure reports it once",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/DependencyInjection.cs",
+        ".template/module/content/src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Application/DependencyInjection.cs",
+        "tests/ModularMonolith.Host.Tests/"
+      ],
+      "file": "docs/features/module-generator/tasks/stop-the-module-re-registering-shared-services.md",
+      "status": "todo",
+      "source": "review-2026-11-28 findings C1"
+    },
+    {
+      "id": "R2",
+      "title": "Refuse a duplicate module name or schema, and name the assembly on a load failure",
+      "layer": "wiring",
+      "deps": [],
+      "acs": [],
+      "dod": "A fixture with two modules sharing a name fails with both type names in the message; a load failure names the assembly",
+      "files_hint": [
+        "src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/ModuleRegistry.cs",
+        "tests/ModularMonolith.SharedKernel.Tests/Modules/ModuleRegistryTests.cs"
+      ],
+      "file": "docs/features/module-generator/tasks/refuse-a-duplicate-module-name-or-schema.md",
+      "status": "todo",
+      "source": "review-2026-11-28 findings C2, C7"
+    },
+    {
+      "id": "R3",
+      "title": "Call the generated module's example operation in a generated test",
+      "layer": "tests",
+      "deps": [
+        "R1"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-12"
+      ],
+      "dod": "A test posts to the example route and asserts the response, with no scheme and with one; removing `[AllowAnonymous]` makes the first test fail",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests/",
+        ".template/module/content/src/Modules/ModuleName/tests/ModularMonolith.Modules.ModuleName.ApiTests/"
+      ],
+      "file": "docs/features/module-generator/tasks/call-the-example-endpoint-in-a-generated-test.md",
+      "status": "todo",
+      "source": "review-2026-11-28 findings S1"
+    },
+    {
+      "id": "R4",
+      "title": "Make the generated integration tests touch a real database",
+      "layer": "tests",
+      "deps": [
+        "R3"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-04"
+      ],
+      "dod": "A generated integration test writes a row through the handler and re-reads it from the module schema against a container; the suite is NON-red when no Docker daemon answers",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/",
+        ".template/module/content/src/Modules/ModuleName/tests/ModularMonolith.Modules.ModuleName.IntegrationTests/",
+        "Directory.Packages.props"
+      ],
+      "file": "docs/features/module-generator/tasks/make-the-generated-integration-tests-touch-a-database.md",
+      "status": "todo",
+      "source": "review-2026-11-28 findings C3"
+    },
+    {
+      "id": "R5",
+      "title": "Replace the two tautological tests in the generated module",
+      "layer": "tests",
+      "deps": [
+        "R3"
+      ],
+      "acs": [],
+      "dod": "Neither test passes against an implementation that does the wrong thing",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests/",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests/",
+        ".template/module/content/src/Modules/ModuleName/tests/"
+      ],
+      "file": "docs/features/module-generator/tasks/replace-the-tautological-generated-tests.md",
+      "status": "todo",
+      "source": "review-2026-11-28 findings C10"
+    },
+    {
+      "id": "R6",
+      "title": "Settle what the sample's domain event does",
+      "layer": "domain",
+      "deps": [],
+      "acs": [
+        "AC-04"
+      ],
+      "dod": "The sample either dispatches and clears its events, or says in the code and the README that dispatch is not built yet; the rules file agrees",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Order.cs",
+        "src/Modules/Orders/README.md",
+        ".claude/rules/system-design.md",
+        ".template/module/content/"
+      ],
+      "file": "docs/features/module-generator/tasks/settle-the-sample-domain-event.md",
+      "status": "todo",
+      "source": "review-2026-11-28 findings C5"
+    },
+    {
+      "id": "R7",
+      "title": "Make the module-isolation rule read project references, not compiled ones",
+      "layer": "tests",
+      "deps": [],
+      "acs": [
+        "AC-03"
+      ],
+      "dod": "A module project with an unused forbidden project reference fails the rule",
+      "files_hint": [
+        "tests/ModularMonolith.ArchitectureTests/ModuleBoundaryTests.cs",
+        "tests/ModularMonolith.ArchitectureTests/ModuleBoundaryRules.cs"
+      ],
+      "file": "docs/features/module-generator/tasks/read-project-references-in-the-isolation-rule.md",
+      "status": "todo",
+      "source": "review-2026-11-28 findings C4"
+    },
+    {
+      "id": "R8",
+      "title": "Test the feature gate, the logging behaviour and the flag source",
+      "layer": "tests",
+      "deps": [],
+      "acs": [],
+      "dod": "Four tests, each failing against an implementation that breaks the guarantee it covers",
+      "files_hint": [
+        "tests/ModularMonolith.SharedKernel.Tests/"
+      ],
+      "file": "docs/features/module-generator/tasks/test-the-new-shared-kernel-behaviours.md",
+      "status": "todo",
+      "source": "review-2026-11-28 findings C6"
+    },
+    {
+      "id": "R9",
+      "title": "Harden the generator: name check, collisions, interrupt, reserved names, exit codes",
+      "layer": "app",
+      "deps": [],
+      "acs": [
+        "AC-05",
+        "AC-07",
+        "AC-08"
+      ],
+      "dod": "`verify-wrapper.sh` covers a newline-bearing name, a case-only collision in the solution and in the host, and a missing reserved-name source; an interrupted run leaves the tree as it was",
+      "files_hint": [
+        ".template/module/create-module.sh",
+        ".template/module/verify-wrapper.sh",
+        "docs/features/module-generator/contracts/cli.md"
+      ],
+      "file": "docs/features/module-generator/tasks/harden-the-generators-own-safety.md",
+      "status": "todo",
+      "source": "review-2026-11-28 findings G2, G3, G4, G7, G13"
+    },
+    {
+      "id": "R10",
+      "title": "Make blank-modules.sh refuse the tracked tree",
+      "layer": "app",
+      "deps": [],
+      "acs": [],
+      "dod": "Running it against the repository root exits non-zero and deletes nothing",
+      "files_hint": [
+        ".template/module/blank-modules.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/stop-blank-modules-touching-the-tracked-tree.md",
+      "status": "todo",
+      "source": "review-2026-11-28 findings G8"
+    },
+    {
+      "id": "R11",
+      "title": "Emit the module's initial migration as part of generation",
+      "layer": "migration",
+      "deps": [
+        "R9"
+      ],
+      "acs": [
+        "AC-02"
+      ],
+      "dod": "A freshly generated module migrates with no further command; `verify-migration.sh` adds no migration of its own",
+      "files_hint": [
+        ".template/module/create-module.sh",
+        ".template/module/verify-migration.sh",
+        ".template/module/content/src/Modules/ModuleName/README.md"
+      ],
+      "file": "docs/features/module-generator/tasks/emit-the-initial-migration-in-the-generator.md",
+      "status": "todo",
+      "source": "review-2026-11-28 findings S2"
+    },
+    {
+      "id": "R12",
+      "title": "Close the rollback seams: the untested filter path and the assertion that cannot fail",
+      "layer": "tests",
+      "deps": [
+        "R9"
+      ],
+      "acs": [
+        "AC-07"
+      ],
+      "dod": "The filter seam is exercised, the tree is byte-identical after it, and the success assertion fails when handed a real success report",
+      "files_hint": [
+        ".template/module/create-module.sh",
+        ".template/module/verify-wrapper-rollback.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/close-the-rollback-seams.md",
+      "status": "todo",
+      "source": "review-2026-11-28 findings G6, G9"
+    },
+    {
+      "id": "R13",
+      "title": "Exercise AC-13's multi-module premise against a database",
+      "layer": "tests",
+      "deps": [
+        "R11"
+      ],
+      "acs": [
+        "AC-13"
+      ],
+      "dod": "The script proves per-schema history and core-first ordering with two modules present",
+      "files_hint": [
+        ".template/module/verify-migration.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/prove-the-multi-module-migration-premise.md",
+      "status": "todo",
+      "source": "review-2026-11-28 findings S8"
+    },
+    {
+      "id": "R14",
+      "title": "Make the automated build run the verification scripts and build the host",
+      "layer": "tests",
+      "deps": [
+        "R9",
+        "R10",
+        "R11",
+        "R12",
+        "R13"
+      ],
+      "acs": [
+        "AC-09"
+      ],
+      "dod": "Every verification script runs in the automated build; the job fails when the host cannot compile with the generated module, when discovery misses it, or when its formatting differs",
+      "files_hint": [
+        ".github/workflows/ci.yml",
+        ".template/module/ci-generate-and-build.sh",
+        ".template/module/verify-ci-job.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/make-the-automated-build-exercise-the-guarantees.md",
+      "status": "todo",
+      "source": "review-2026-11-28 findings G1, G5, G10"
+    },
+    {
+      "id": "R15",
+      "title": "Restore the repository's own style rules and narrow the test suppression list",
+      "layer": "app",
+      "deps": [],
+      "acs": [],
+      "dod": "File-scoped namespaces are enforced again, the suppression list matches its stated reason, and `dotnet format --verify-no-changes` is clean",
+      "files_hint": [
+        ".editorconfig",
+        "Directory.Build.props",
+        ".claude/rules/testing.md"
+      ],
+      "file": "docs/features/module-generator/tasks/restore-the-repositorys-style-rules.md",
+      "status": "todo",
+      "source": "review-2026-11-28 findings C8, C9"
+    },
+    {
+      "id": "R16",
+      "title": "Correct the image build inputs",
+      "layer": "app",
+      "deps": [],
+      "acs": [],
+      "dod": "The container build sees the same severities as the automated build, and no module test project enters the context",
+      "files_hint": [
+        "Dockerfile",
+        ".dockerignore"
+      ],
+      "file": "docs/features/module-generator/tasks/correct-the-image-build-inputs.md",
+      "status": "todo",
+      "source": "review-2026-11-28 findings G11, G12"
+    },
+    {
+      "id": "R17",
+      "title": "Correct the five documents that still describe a replaced contract",
+      "layer": "docs",
+      "deps": [
+        "R6",
+        "R7",
+        "R11"
+      ],
+      "acs": [
+        "AC-12",
+        "AC-16"
+      ],
+      "dod": "No document describes the replaced AC-12 contract, and the architecture map matches the code it describes",
+      "files_hint": [
+        "docs/features/module-generator/sad.md",
+        "docs/features/module-generator/spec.md",
+        "docs/architecture-map.md"
+      ],
+      "file": "docs/features/module-generator/tasks/correct-the-documents-that-describe-a-replaced-contract.md",
+      "status": "todo",
+      "source": "review-2026-11-28 findings S3, S4, S5, S6, S7"
+    },
+    {
+      "id": "R18",
+      "title": "Reprove that the Orders module is still generator output",
+      "layer": "wiring",
+      "deps": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7",
+        "R8",
+        "R9",
+        "R10",
+        "R11",
+        "R12",
+        "R13",
+        "R14",
+        "R15",
+        "R16",
+        "R17"
+      ],
+      "acs": [
+        "AC-17"
+      ],
+      "dod": "The token-substituted template is byte-identical to the Orders module outside the migrations folder, and the full gate is clean",
+      "files_hint": [
+        "src/Modules/Orders/",
+        ".template/module/content/",
+        "shared/ModularMonolith.Contracts/"
+      ],
+      "file": "docs/features/module-generator/tasks/reprove-that-orders-is-generator-output.md",
+      "status": "todo",
+      "source": "review-2026-11-28 findings AC-17 regression guard"
     }
   ]
 }

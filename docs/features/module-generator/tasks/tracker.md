@@ -22,5 +22,31 @@
 | T12 | Add the generate-and-build job to continuous integration | tests | Eugene Potashkin | M | T10, T11 | done | COMMIT |
 | T13 | Correct the documents this change invalidates | docs | Eugene Potashkin | S | T3 | done | COMMIT |
 | T14 | Produce the Orders module with the generator | wiring | Eugene Potashkin | M | T4, T12, T13 | done | COMMIT |
+| R1 | Stop the module re-registering the mediator and the validators | wiring | Eugene Potashkin | S | — | todo | — |
+| R2 | Refuse a duplicate module name or schema, and name the assembly on a load failure | wiring | Eugene Potashkin | S | — | todo | — |
+| R3 | Call the generated module's example operation in a generated test | tests | Eugene Potashkin | M | R1 | todo | — |
+| R4 | Make the generated integration tests touch a real database | tests | Eugene Potashkin | M | R3 | todo | — |
+| R5 | Replace the two tautological tests in the generated module | tests | Eugene Potashkin | S | R3 | todo | — |
+| R6 | Settle what the sample's domain event does | domain | Eugene Potashkin | S | — | todo | — |
+| R7 | Make the module-isolation rule read project references, not compiled ones | tests | Eugene Potashkin | S | — | todo | — |
+| R8 | Test the feature gate, the logging behaviour and the flag source | tests | Eugene Potashkin | S | — | todo | — |
+| R9 | Harden the generator: name check, collisions, interrupt, reserved names, exit codes | app | Eugene Potashkin | M | — | todo | — |
+| R10 | Make blank-modules.sh refuse the tracked tree | app | Eugene Potashkin | S | — | todo | — |
+| R11 | Emit the module's initial migration as part of generation | migration | Eugene Potashkin | M | R9 | todo | — |
+| R12 | Close the rollback seams: the untested filter path and the assertion that cannot fail | tests | Eugene Potashkin | S | R9 | todo | — |
+| R13 | Exercise AC-13's multi-module premise against a database | tests | Eugene Potashkin | S | R11 | todo | — |
+| R14 | Make the automated build run the verification scripts and build the host | tests | Eugene Potashkin | M | R9, R10, R11, R12, R13 | todo | — |
+| R15 | Restore the repository's own style rules and narrow the test suppression list | app | Eugene Potashkin | S | — | todo | — |
+| R16 | Correct the image build inputs | app | Eugene Potashkin | S | — | todo | — |
+| R17 | Correct the five documents that still describe a replaced contract | docs | Eugene Potashkin | S | R6, R7, R11 | todo | — |
+| R18 | Reprove that the Orders module is still generator output | wiring | Eugene Potashkin | S | R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R13, R14, R15, R16, R17 | todo | — |
 
 **Total:** 14 tasks, ~13 person-days.
+
+## Review follow-up — 2026-11-28
+
+The rows R1–R18 above carry the 30 fix-now findings of
+[review-2026-11-28.md](../_review/review-2026-11-28.md). The gate verdict was CHANGES REQUESTED;
+it clears when every R row reaches `done` and the changed surface is re-reviewed.
+
+**Original total:** 14 tasks, ~13 person-days.
