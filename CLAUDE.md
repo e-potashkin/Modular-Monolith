@@ -57,6 +57,12 @@ EF Core 11 and the PostgreSQL provider, as ADR-0004 records; it has no standing 
 
 ## Conventions
 
+Detailed, path-scoped rules live in [`.claude/rules/`](.claude/rules/): `csharp.md`, `dotnet.md`,
+`system-design.md`, `database.md`, `testing.md`, `performance.md`, `security.md`. This file stays
+the short rule set; those carry the reasoning. Where the two disagree, this file wins and the rule
+file is the thing to correct.
+
+
 - **Errors.** Handlers return `ErrorOr<T>`; no exceptions for expected failures. `ApiController`
   maps error type to status code, puts `code` in the `ProblemDetails` extensions and folds
   validation failures into `ValidationProblemDetails`. Do not map status codes in a module.

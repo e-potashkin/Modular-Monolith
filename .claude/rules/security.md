@@ -1,0 +1,30 @@
+# Security
+
+## What this skeleton does and does not decide
+
+The skeleton ships **no authentication scheme and no authorization policy**, deliberately: those are decisions of the service built from it, and the host leaves the pipeline position where a deployment adds its own.
+
+What it *does* decide is the default posture. The shared `ApiController` carries `[Authorize]`, so every endpoint built on it requires an authenticated caller and a generated module opts out of nothing. Adding `[AllowAnonymous]`, or a controller on bare `ControllerBase`, is a deliberate decision that needs a human behind it — not something to add to make a test pass.
+
+A deployment that supplies no authentication scheme gets a service whose endpoints cannot be satisfied. That is the safe direction to fail.
+
+## Sensitive data hygiene
+
+**Never:**
+- Log personal data or anything business-sensitive. Log identifiers and counts, and let the database hold the values.
+- Put a user identifier or a request payload in a telemetry span attribute or a metric dimension — personal data and high cardinality at once. Correlate through the trace id.
+- Put an identifier or a token in a **query string**. It ends up in proxy logs, browser history and URL attributes. Use a header or the body.
+- Return more data than the use case needs. A DTO is minimal by design, not a filtered view of a full entity.
+- Write personal data into an exception message. It propagates to logs and into `ProblemDetails`.
+
+## Input and injection
+
+- Raw SQL is always parameterised. Never interpolate user input into SQL — including an `ORDER BY` or a column name, which must come from a whitelist.
+- Validate an upload's content type and size on the server. Never trust the client's filename; sanitise it before it reaches a storage path.
+- FluentValidation guards shape. It is not an authorization check: a valid request is not the same as an allowed one.
+
+## Secrets
+
+- No secrets in code, in committed `appsettings*.json`, in `CLAUDE.md`, in these rules files, or in test fixtures. Use user secrets locally and the environment or a vault in deployment.
+- The connection strings in `docker-compose.yml` are for local throwaway containers. Never copy a real environment's credentials into the repository.
+- This repository also carries no employer, vendor, product or internal-path names, in code, comments, commits or documents. Check before committing.

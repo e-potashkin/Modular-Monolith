@@ -1,0 +1,59 @@
+---
+paths:
+  - "**/*.cs"
+---
+
+# C# conventions
+
+## Guardrails
+
+**Never:**
+- Register the mediator in a module. It is registered once at host level, with its pipeline behaviours.
+- Write a validator for a query. Validators are for commands.
+- Reference another module's `Domain`, `Application`, `Infrastructure` or `Api`. Only its `Contracts`.
+- Re-register shared infrastructure in a module — persistence, caching, messaging, the mediator.
+- Map a status code inside a module. `ApiController` turns an `Error` into a response in one place.
+- Throw for an expected failure. Handlers return `ErrorOr<T>`.
+- Use a database-generated identifier. IDs are GUID version 7 from `Guid.CreateVersion7()`, assigned in the application.
+- Put a ticket number in a code comment. A comment describes behaviour; history belongs in the commit.
+- Add `[AllowAnonymous]`, or a controller on bare `ControllerBase`, without a deliberate decision — see `security.md`.
+
+**Always:**
+- Return `ErrorOr<T>` from a handler.
+- Use a record with positional syntax for a command, a query or a DTO, and `<param>` XML docs on its parameters.
+- Omit `()` on a parameterless record: `public sealed record GetPingQuery : IQuery<Pong>;`
+- Use named arguments when constructing a DTO with more than one parameter of the same type.
+- Include a `CancellationToken` in every async method and pass it on.
+- Keep the build clean: `TreatWarningsAsErrors` is on, so every warning is an error.
+
+## Code style
+
+- **StyleCop** is enforced at build time through `StyleCop.ruleset` at the repository root; `.editorconfig` drives the IDE. Severities live in the ruleset — change them there, not with a scattered `#pragma`.
+- A scoped suppression needs a comment saying why. There are three in the shared kernel for `SA1649`, where a file deliberately groups a few small related contracts.
+- Nullable reference types are on.
+- NuGet versions are centrally managed in `Directory.Packages.props`; a `PackageReference` carries no `Version`.
+- File naming: `*Command.cs`, `*Query.cs`, `*Request.cs`, `*Response.cs`, one public type per file.
+- Wire DTOs live in `Requests/` and `Responses/` folders under `shared/ModularMonolith.Contracts/<Module>/`.
+- Namespaces follow the project name and folder path. No manual `RootNamespace`.
+- `dotnet format --verify-no-changes` is what CI checks. Run it before you push.
+
+## Key types
+
+| Type | Base | Purpose |
+|---|---|---|
+| Command | `ICommand` / `ICommand<T>` | Write operations; validator where the shape needs one |
+| Query | `IQuery<T>` | Read operations; never a validator |
+| Handler | `ICommandHandler<…>` / `IQueryHandler<…>` | Returns `ErrorOr<T>` |
+| Controller | `ApiController` | Carries `[Authorize]`; maps no status code itself |
+| Entity | `Entity` / `AggregateRoot` | GUID v7 identity, private setters, domain events |
+| Module | `ModuleBase` + `[Module("Name")]` | Declares only what differs from the default |
+
+## Module shape
+
+A module is one folder with five projects and its own `tests/` folder. `ModuleBase` supplies the name, the schema (the name lower-cased), the presentation assembly and the migration order, so a module declares only its registrations. The host discovers it from the dependency manifest; nothing is added to a hand-maintained list.
+
+Generate one rather than copying by hand:
+
+```bash
+.template/module/create-module.sh <Name> [--entity <EntityName>]
+```
