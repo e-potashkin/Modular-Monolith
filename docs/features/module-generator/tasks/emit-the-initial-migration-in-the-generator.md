@@ -5,7 +5,7 @@ layer: "migration"
 deps: ["R9"]
 blocks: ["R13", "R14", "R17", "R18"]
 acs: ["AC-02"]
-files_hint: [".template/module/create-module.sh", ".template/module/verify-migration.sh", ".template/module/content/src/Modules/ModuleName/README.md"]
+files_hint: [".template/module/create-module.sh", ".template/module/verify/verify-migration.sh", ".template/module/content/src/Modules/ModuleName/README.md"]
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "S"

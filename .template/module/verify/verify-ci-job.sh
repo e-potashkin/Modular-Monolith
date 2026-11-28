@@ -23,7 +23,8 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-REPO="$(cd "$HERE/../.." && pwd -P)"
+TEMPLATE="$(cd "$HERE/.." && pwd -P)"
+REPO="$(cd "$HERE/../../.." && pwd -P)"
 WORKFLOW="$REPO/.github/workflows/ci.yml"
 JOB_SCRIPT_REL=".template/module/ci-generate-and-build.sh"
 BUDGET=180

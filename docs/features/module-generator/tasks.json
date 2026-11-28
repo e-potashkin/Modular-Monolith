@@ -405,7 +405,7 @@
       "dod": "`verify-wrapper.sh` covers a newline-bearing name, a case-only collision in the solution and in the host, and a missing reserved-name source; an interrupted run leaves the tree as it was",
       "files_hint": [
         ".template/module/create-module.sh",
-        ".template/module/verify-wrapper.sh",
+        ".template/module/verify/verify-wrapper.sh",
         "docs/features/module-generator/contracts/cli.md"
       ],
       "file": "docs/features/module-generator/tasks/harden-the-generators-own-safety.md",
@@ -439,7 +439,7 @@
       "dod": "A freshly generated module migrates with no further command; `verify-migration.sh` adds no migration of its own",
       "files_hint": [
         ".template/module/create-module.sh",
-        ".template/module/verify-migration.sh",
+        ".template/module/verify/verify-migration.sh",
         ".template/module/content/src/Modules/ModuleName/README.md"
       ],
       "file": "docs/features/module-generator/tasks/emit-the-initial-migration-in-the-generator.md",
@@ -459,7 +459,7 @@
       "dod": "The filter seam is exercised, the tree is byte-identical after it, and the success assertion fails when handed a real success report",
       "files_hint": [
         ".template/module/create-module.sh",
-        ".template/module/verify-wrapper-rollback.sh"
+        ".template/module/verify/verify-wrapper-rollback.sh"
       ],
       "file": "docs/features/module-generator/tasks/close-the-rollback-seams.md",
       "status": "done",
@@ -477,7 +477,7 @@
       ],
       "dod": "The script proves per-schema history and core-first ordering with two modules present",
       "files_hint": [
-        ".template/module/verify-migration.sh"
+        ".template/module/verify/verify-migration.sh"
       ],
       "file": "docs/features/module-generator/tasks/prove-the-multi-module-migration-premise.md",
       "status": "todo",
@@ -501,7 +501,7 @@
       "files_hint": [
         ".github/workflows/ci.yml",
         ".template/module/ci-generate-and-build.sh",
-        ".template/module/verify-ci-job.sh"
+        ".template/module/verify/verify-ci-job.sh"
       ],
       "file": "docs/features/module-generator/tasks/make-the-automated-build-exercise-the-guarantees.md",
       "status": "todo",

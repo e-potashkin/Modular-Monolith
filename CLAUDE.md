@@ -17,7 +17,8 @@ shared/ModularMonolith.Contracts       the public wire contract, one folder per 
                                        the only packable project
 tests/ModularMonolith.ArchitectureTests  the boundary rules, enforced
 tests/ModularMonolith.Host.Tests       the skeleton smoke test
-.template/module/                      the generator: template, wrapper, verify scripts
+.template/module/                      the generator: template, wrapper, CI job body
+.template/module/verify/               the scripts that check the generator
 solution-filters/<Module>.slnf         one per module, written by the generator
 Dockerfile, docker-compose*.yml        the image, and two compose projects
 ```
@@ -136,10 +137,14 @@ solution and the host; exits 2 on a bad name, 3 on a name that collides):
 .template/module/create-module.sh <Name> [--entity <EntityName>]
 ```
 
-The scripts beside it check the generator itself. Each builds in a scratch copy of the repository and
-never writes the tracked tree: `verify.sh` (generate, build, test), `verify-template-engine.sh`,
-`verify-wrapper.sh`, `verify-wrapper-rollback.sh`, `verify-migration.sh` and
-`verify-solution-filter.sh`.
+The scripts in `.template/module/verify/` check the generator itself: `verify.sh` (generate, build,
+test), `verify-template-engine.sh`, `verify-wrapper.sh`, `verify-wrapper-rollback.sh`,
+`verify-migration.sh`, `verify-solution-filter.sh` and `verify-ci-job.sh`. Each builds in a scratch
+copy of the repository and never writes the tracked tree.
+
+```bash
+for s in .template/module/verify/verify*.sh; do bash "$s" || echo "FAILED: $s"; done
+```
 
 Adding a migration to a module:
 

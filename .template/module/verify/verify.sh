@@ -15,8 +15,9 @@ MODULE_SCHEMA="$(printf '%s' "$MODULE" | tr '[:upper:]' '[:lower:]')"
 ENTITY_TABLE="$(printf '%s' "$ENTITY" | tr '[:upper:]' '[:lower:]')"
 case "$ENTITY_TABLE" in *s) ;; *) ENTITY_TABLE="${ENTITY_TABLE}s" ;; esac
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO="$(cd "$HERE/../.." && pwd)"
-CONTENT="$HERE/content"
+TEMPLATE="$(cd "$HERE/.." && pwd -P)"
+REPO="$(cd "$HERE/../../.." && pwd)"
+CONTENT="$TEMPLATE/content"
 
 fail() { echo "verify.sh FAILED: $*" >&2; exit 1; }
 step() { echo "==> $*"; }
@@ -37,7 +38,7 @@ for item in src/SharedKernel src/Host tests Directory.Build.props Directory.Pack
   cp -R "$REPO/$item" "$W/$item"
 done
 find "$W" \( -name bin -o -name obj -o -name TestResults \) -type d -prune -exec rm -rf {} + 2>/dev/null || true
-bash "$HERE/blank-modules.sh" "$W"  # the tracked tree has a real module now; start the scratch copy without one
+bash "$TEMPLATE/blank-modules.sh" "$W"  # the tracked tree has a real module now; start the scratch copy without one
 
 step "Copy template content and substitute ModuleName=$MODULE EntityName=$ENTITY"
 GEN="$SCRATCH/gen"

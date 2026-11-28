@@ -53,10 +53,10 @@ Each has a test that fails against a deliberately broken fixture, so the rule is
 
 ## The generator's own tests
 
-The module generator is covered by scripts under `.template/module/`, not by the test suite — they generate into a scratch copy and never write to the tracked tree. Run them after changing the template, the wrapper or anything in the shared kernel the template depends on:
+The module generator is covered by scripts under `.template/module/verify/`, not by the test suite — they generate into a scratch copy and never write to the tracked tree. Run them after changing the template, the wrapper or anything in the shared kernel the template depends on:
 
 ```bash
-for s in verify verify-template-engine verify-wrapper verify-wrapper-rollback verify-solution-filter verify-migration verify-ci-job; do bash .template/module/$s.sh || echo "FAILED: $s"; done
+for s in .template/module/verify/verify*.sh; do bash "$s" || echo "FAILED: $s"; done
 ```
 
 `verify-migration.sh` needs Docker. The CI job regenerates a throwaway module on every change, so a shared-kernel change that breaks the template fails the build that caused it.

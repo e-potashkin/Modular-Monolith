@@ -6,7 +6,8 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-REPO="$(cd "$HERE/../.." && pwd -P)"
+TEMPLATE="$(cd "$HERE/.." && pwd -P)"
+REPO="$(cd "$HERE/../../.." && pwd -P)"
 
 fail() { echo "verify-migration.sh FAILED: $*" >&2; exit 1; }
 step() { echo "==> $*"; }
@@ -38,8 +39,8 @@ for item in src/SharedKernel src/Host tests .template Directory.Build.props Dire
   cp -R "$REPO/$item" "$W/$item"
 done
 find "$W" \( -name bin -o -name obj -o -name TestResults \) -type d -prune -exec rm -rf {} + 2>/dev/null || true
-bash "$HERE/blank-modules.sh" "$W"  # the tracked tree has a real module now; start without one
-cp "$HERE/create-module.sh" "$W/.template/module/create-module.sh"
+bash "$TEMPLATE/blank-modules.sh" "$W"  # the tracked tree has a real module now; start without one
+cp "$TEMPLATE/create-module.sh" "$W/.template/module/create-module.sh"
 
 step "Generate $MODULE (entity $ENTITY) with the wrapper"
 (cd "$W" && bash .template/module/create-module.sh "$MODULE" --entity "$ENTITY" >"$SCRATCH/gen.log" 2>&1) \

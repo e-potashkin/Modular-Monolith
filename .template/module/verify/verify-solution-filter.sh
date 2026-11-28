@@ -14,7 +14,8 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-REPO="$(cd "$HERE/../.." && pwd -P)"
+TEMPLATE="$(cd "$HERE/.." && pwd -P)"
+REPO="$(cd "$HERE/../../.." && pwd -P)"
 
 fail() { echo "verify-solution-filter.sh FAILED: $*" >&2; exit 1; }
 step() { echo "==> $*"; }
@@ -27,7 +28,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-[ -f "$HERE/create-module.sh" ] || fail "$HERE/create-module.sh does not exist"
+[ -f "$TEMPLATE/create-module.sh" ] || fail "$TEMPLATE/create-module.sh does not exist"
 command -v dotnet >/dev/null || fail "dotnet not found"
 command -v python3 >/dev/null || fail "python3 not found"
 
@@ -41,9 +42,9 @@ for item in src/SharedKernel src/Host tests .template Directory.Build.props Dire
   cp -R "$REPO/$item" "$BASE/$item"
 done
 find "$BASE" \( -name bin -o -name obj -o -name TestResults \) -type d -prune -exec rm -rf {} + 2>/dev/null || true
-bash "$HERE/blank-modules.sh" "$BASE"  # the tracked tree has a real module now; start without one
+bash "$TEMPLATE/blank-modules.sh" "$BASE"  # the tracked tree has a real module now; start without one
 mkdir -p "$BASE/solution-filters"
-cp "$HERE/create-module.sh" "$BASE/.template/module/create-module.sh"
+cp "$TEMPLATE/create-module.sh" "$BASE/.template/module/create-module.sh"
 DECOY_BODY='{"solution":{"path":"../ModularMonolith.slnx","projects":["src/Host/ModularMonolith.Host/ModularMonolith.Host.csproj"]}}'
 printf '%s\n' "$DECOY_BODY" >"$BASE/solution-filters/Something.slnf"
 

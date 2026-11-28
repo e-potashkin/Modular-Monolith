@@ -5,7 +5,7 @@ layer: "tests"
 deps: ["R9"]
 blocks: ["R14", "R18"]
 acs: ["AC-07"]
-files_hint: [".template/module/create-module.sh", ".template/module/verify-wrapper-rollback.sh"]
+files_hint: [".template/module/create-module.sh", ".template/module/verify/verify-wrapper-rollback.sh"]
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "S"

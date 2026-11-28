@@ -5,7 +5,7 @@ layer: "tests"
 deps: ["R9", "R10", "R11", "R12", "R13"]
 blocks: ["R18"]
 acs: ["AC-09"]
-files_hint: [".github/workflows/ci.yml", ".template/module/ci-generate-and-build.sh", ".template/module/verify-ci-job.sh"]
+files_hint: [".github/workflows/ci.yml", ".template/module/ci-generate-and-build.sh", ".template/module/verify/verify-ci-job.sh"]
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "S"

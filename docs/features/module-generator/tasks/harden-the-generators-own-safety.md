@@ -5,7 +5,7 @@ layer: "app"
 deps: []
 blocks: ["R11", "R12", "R14", "R18"]
 acs: ["AC-05", "AC-07", "AC-08"]
-files_hint: [".template/module/create-module.sh", ".template/module/verify-wrapper.sh", "docs/features/module-generator/contracts/cli.md"]
+files_hint: [".template/module/create-module.sh", ".template/module/verify/verify-wrapper.sh", "docs/features/module-generator/contracts/cli.md"]
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "S"

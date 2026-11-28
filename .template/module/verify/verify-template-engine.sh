@@ -9,7 +9,8 @@ set -euo pipefail
 
 SHORTNAME="mm-module"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-REPO="$(cd "$HERE/../.." && pwd -P)"
+TEMPLATE="$(cd "$HERE/.." && pwd -P)"
+REPO="$(cd "$HERE/../../.." && pwd -P)"
 
 fail() { echo "verify-template-engine.sh FAILED: $*" >&2; exit 1; }
 step() { echo "==> $*"; }
@@ -17,19 +18,19 @@ step() { echo "==> $*"; }
 INSTALLED=0
 SCRATCH="$(cd "$(mktemp -d)" && pwd -P)"  # physical path: /var vs /private/var on macOS
 cleanup() {
-  if [ "$INSTALLED" = 1 ]; then dotnet new uninstall "$HERE" >/dev/null 2>&1 || true; fi
+  if [ "$INSTALLED" = 1 ]; then dotnet new uninstall "$TEMPLATE" >/dev/null 2>&1 || true; fi
   rm -rf "$SCRATCH"
 }
 trap cleanup EXIT
 
 command -v dotnet >/dev/null || fail "dotnet not found"
 
-step "Install the template from $HERE"
-dotnet new uninstall "$HERE" >/dev/null 2>&1 || true
-dotnet new install "$HERE" >"$SCRATCH/install.log" 2>&1 \
-  || { cat "$SCRATCH/install.log" >&2; fail "dotnet new install failed (is $HERE/.template.config/template.json present and valid?)"; }
+step "Install the template from $TEMPLATE"
+dotnet new uninstall "$TEMPLATE" >/dev/null 2>&1 || true
+dotnet new install "$TEMPLATE" >"$SCRATCH/install.log" 2>&1 \
+  || { cat "$SCRATCH/install.log" >&2; fail "dotnet new install failed (is $TEMPLATE/.template.config/template.json present and valid?)"; }
 INSTALLED=1
-[ -f "$HERE/.template.config/template.json" ] || { cat "$SCRATCH/install.log" >&2; fail "no template manifest: $HERE/.template.config/template.json does not exist, so the install registered nothing"; }
+[ -f "$TEMPLATE/.template.config/template.json" ] || { cat "$SCRATCH/install.log" >&2; fail "no template manifest: $TEMPLATE/.template.config/template.json does not exist, so the install registered nothing"; }
 dotnet new list "$SHORTNAME" 2>/dev/null | grep -q "$SHORTNAME" || fail "template short name '$SHORTNAME' is not registered after install"
 
 # A solution file the add-to-solution post action would pick up, plus a sentinel to detect writes.

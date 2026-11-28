@@ -5,7 +5,7 @@ layer: "tests"
 deps: ["R11"]
 blocks: ["R14", "R18"]
 acs: ["AC-13"]
-files_hint: [".template/module/verify-migration.sh"]
+files_hint: [".template/module/verify/verify-migration.sh"]
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "S"
