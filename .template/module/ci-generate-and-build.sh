@@ -31,12 +31,12 @@ bash "$COPY/.template/module/create-module.sh" "$NAME"
 
 P="ModularMonolith.Modules.$NAME"
 echo "==> Build the generated module through its own solution filter"
-dotnet build "$COPY/solution-filters/$NAME.slnf" --configuration Release
+(cd "$COPY" && dotnet build "solution-filters/$NAME.slnf" --configuration Release)
 
 # The filter excludes the host by design (AC-14), so the filter build cannot show that the host
 # still compiles with the new module. Build the whole solution for that.
 echo "==> Build the whole solution, host included"
-dotnet build "$COPY/ModularMonolith.slnx" --configuration Release
+(cd "$COPY" && dotnet build ModularMonolith.slnx --configuration Release)
 
 # Discovery reads the host's dependency manifest for project libraries named *.Modules.* (ADR-0002).
 # If the module is not listed there, the host will not find it however well it compiles.
@@ -49,11 +49,15 @@ for layer in Domain Application Infrastructure Api Contracts; do
 done
 
 echo "==> Check the generated module's formatting"
-dotnet format "$COPY/solution-filters/$NAME.slnf" --verify-no-changes --no-restore
+(cd "$COPY" && dotnet format "solution-filters/$NAME.slnf" --verify-no-changes --no-restore)
 
 # IntegrationTests are left out on purpose: they apply the module's migrations to a container.
+#
+# Run from inside the copy. `dotnet test` writes TestResults/ relative to the working directory,
+# not to the project, so running it from the real checkout drops a directory there — which this
+# script promises never to do, and which verify-ci-job.sh catches.
 for suite in UnitTests ApiTests; do
   echo "==> Test $P.$suite"
-  dotnet test --project "$COPY/src/Modules/$NAME/tests/$P.$suite/$P.$suite.csproj" --configuration Release --no-build
+  (cd "$COPY" && dotnet test --project "src/Modules/$NAME/tests/$P.$suite/$P.$suite.csproj" --configuration Release --no-build)
 done
 echo "generate-and-build: OK"
