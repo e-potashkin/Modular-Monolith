@@ -1,0 +1,464 @@
+---
+status: Draft
+owner: "Eugene Potashkin"
+reviewers: ["Tech Lead"]
+updated_at: "2026-11-28"
+feature_size: "L"
+---
+
+# Spec — orders-write-side
+
+> **Glossary:** [CONTEXT](./CONTEXT.md)
+> **Reference module / docs / channels used:** `AGENTS.md`, `.claude/rules/system-design.md`,
+> `.claude/rules/security.md`, `docs/idea-brief.md` (§2 Problem, §5 Out of scope, §7
+> Recommendation), `docs/roadmap.md` (step 4, and its edges to steps 5, 6 and 8),
+> `docs/architecture-map.md`, `docs/features/module-generator/spec.md`, and the generated sample
+> slice under `src/Modules/Orders/`.
+
+## 1. Context
+
+The Orders module exists and teaches almost nothing. The module generator produced it in step 3,
+and what it produced is a deliberate sample: one aggregate holding a reference string and a
+timestamp, one command, one validator, one endpoint, every file headed
+`// SAMPLE: delete this file`. The sample is honest about its own gaps — its own comment states
+that two identical requests create two rows and points at the rule it breaks. It was built to
+prove the generator wires a module correctly, not to show a module author how to model one. A
+module author reading `src/Modules/Orders/` today sees the shape of the layers and no answer to
+the questions they actually have: where a business rule lives, what an aggregate owns, what a
+retried request does, how an authorization decision is reached.
+
+The roadmap has carried this work as step 4 since the decomposition pass, and two later steps are
+blocked behind it. Step 5 builds the asynchronous module boundary and needs an aggregate that
+emits domain events to hang an outbox off. Step 6 judges each cross-cutting capability against a
+real module and cannot start while the only module is a sample. The sample is also the module the
+generator is verified against, so every day it stays is a day the generator's parity check is
+measured against code nobody would copy.
+
+**The committed approach.** Replace the sample with one order aggregate that models enough domain
+to answer those questions and no more: an order belonging to a customer, owning a read-only
+collection of order lines, built through a factory, moving through a three-state lifecycle whose
+every move is a named method that raises a domain event and is gated by a guard predicate on the
+aggregate itself. Placing an order is retry-safe through a natural business key — the pair of
+customer and caller reference is unique, and a repeat carrying the same contents yields the same
+order and reports success, so a calling service that timed out and retried is not punished for
+it. A repeat carrying *different* contents under a reference already used is refused rather than
+swallowed, because the alternative is a reused reference silently destroying orders. Every
+endpoint inherits the skeleton's closed-by-default posture with no opt-out anywhere, and
+ownership is a guard predicate the handlers ask rather than a policy the skeleton chooses; a
+caller who does not own an order is told the order was not found, identically everywhere, so no
+answer reveals which identifiers name real orders. One query ships with the write side — fetch
+one order by its identifier — because a write side nobody can read back cannot be demonstrated
+end to end, and listing, filtering and paging stay with step 8 where they are the point rather
+than a convenience. Alongside the module, the shared kernel gains the piece its own rules
+describe and it has never had: a dispatcher that hands raised domain events to their handlers
+after the unit of work commits.
+
+Traceability. The direction comes from `docs/idea-brief.md` §7, where the owner accepted two
+example modules with one real boundary between them, and from the roadmap's resolved question on
+which domains they model. The constraints are the repository's own: errors are returned, never
+thrown (`AGENTS.md`); business-rule knowledge lives on the aggregate as a guard predicate and a
+rule spanning two aggregates is a domain event (`.claude/rules/system-design.md`); a command an
+external caller can retry must carry a natural unique business key; and the closed-by-default
+authorization posture with no scheme chosen is stated in `.claude/rules/security.md` and already
+proven by a test in the sample's own suite. The brief's §5 constraint that a module owns its
+schema and its migrations is preserved unchanged.
+
+Decision override: the in-module domain-event dispatcher is built here rather than in step 5 —
+rationale: step 5 owns everything crossing a module boundary, and its first act is to translate a
+domain event into an integration event, which presumes a dispatcher that does not exist. Building
+the synchronous half here leaves step 5 with one job instead of two. The Orders module
+deliberately consumes none of its own events: the dispatcher is proven by the shared kernel's own
+tests, so the example module does not grow a handler whose only purpose is to be an example. The
+cost is accepted knowingly — a capability no module exercises is a capability whose first real
+use finds its gaps — and it is recorded as a risk rather than hidden. This widens the step's blast
+radius from one module folder to the shared kernel, so step 4 is no longer parallel-safe with
+anything else touching shared code; `design` records the dispatcher as an architecture decision
+and the roadmap's execution path is corrected in the same change.
+
+## 2. Goals
+
+- A module author reading the Orders module finds a worked answer to every convention
+  `AGENTS.md` states in prose — where a rule lives, what an aggregate owns, what a retried
+  request does, how an authorization decision is reached — and can copy it without copying a
+  known-wrong pattern.
+- A calling service can place, confirm, cancel and read back an order through the service, with a
+  retried placement yielding one order rather than two.
+- The shared kernel dispatches the domain events its abstractions have always declared, so step 5
+  inherits a translation point instead of building one.
+- No file under `src/` or `shared/` is still marked `// SAMPLE: delete this file`. The marker
+  stays where it belongs — in `.template/module/content/`, because the generator's job is to emit
+  a sample a module author then deletes.
+
+## 3. Non-goals
+
+- **Publishing anything across a module boundary.** The broker, the outbox dispatcher and the
+  idempotent consumer are roadmap step 5; this feature stops at the aggregate raising its events
+  and the shared kernel dispatching them in process. One deliberate exception, named rather than
+  smuggled: because a handler can fail after the commit, an order records whether its follow-up
+  work finished (AC-13b). That marker is the seed of what step 5 grows into an outbox. It is
+  accepted here because the alternative is teaching a silently lost side effect, and step 5 is
+  expected to replace it rather than build beside it.
+- **Listing, filtering, paging or caching orders.** Those are what step 8 exists to demonstrate,
+  and duplicating them here would shrink that step below the size its roadmap row claims.
+- **Choosing an authentication scheme or an authorization policy.** The skeleton declines both by
+  design; this feature reads a caller identity that a deployment's own scheme supplies and
+  decides ownership from the order's own data.
+- **Modelling a customer or a product.** Both are identifiers from a context this repository does
+  not contain. Resolving either would mean reading another module's tables, which rule 4 forbids,
+  and inventing modules for them would double the example's size for no new lesson.
+- **Pricing, payment, fulfilment or stock.** An order carries lines and a lifecycle because those
+  demonstrate an aggregate boundary and a state rule. Everything else a real order system holds
+  is domain nobody reading this skeleton wants to inherit.
+
+## 4. User stories
+
+### US-01: Place an order
+
+**As a** calling service
+**I want** to place an order for a customer with the lines it should contain
+**So that** the order is recorded and I receive the identifier I can act on afterwards
+
+### US-02: Retry a placement without creating a second order
+
+**As a** calling service
+**I want** a repeat of a placement I already sent to yield the same order and report success
+**So that** a timeout on my side costs me a duplicate order rather than nothing
+
+### US-03: Move an order through its lifecycle
+
+**As a** calling service
+**I want** to confirm or cancel an order I placed, and to be refused when the order's own state
+forbids it
+**So that** the order's state is decided by the order's rules rather than by my own bookkeeping
+
+### US-04: Read an order back
+
+**As a** calling service
+**I want** to fetch one order by its identifier and see its lines and current state
+**So that** I can confirm what was recorded without reading another module's data
+
+### US-05: Learn the conventions from a worked module
+
+**As a** module author
+**I want** the Orders module to answer, in code, the questions `AGENTS.md` answers in prose
+**So that** I copy a pattern the repository's own rules endorse instead of the sample's
+known-wrong one
+
+### US-06: Dispatch domain events after the commit
+
+**As a** skeleton maintainer
+**I want** the shared kernel to hand raised domain events to their handlers once the unit of work
+has committed
+**So that** the abstractions the shared kernel already declares stop being decoration, and step 5
+inherits a translation point rather than building one
+
+### US-07: Apply the module's schema before traffic
+
+**As an** operator
+**I want** the Orders module's own migrations to travel with the module and run in the migration
+pass
+**So that** deploying the service needs no knowledge of which modules exist
+
+## 5. Acceptance criteria
+
+### AC-01 (US-01) — happy path
+
+**Given** an authenticated calling service whose caller identity names a customer
+**When** it places an order carrying at least one order line and a caller reference it has not
+used before
+**Then** the system records the order as placed against the customer the caller's identity names,
+with its lines and the moment the system placed it, and returns the order's identifier to the
+calling service
+
+The customer is taken from the caller's identity and is never read from the request. A calling
+service can therefore only ever place an order for itself, so the ownership rule holds on the one
+path that creates data — by construction, not by a check a second handler could omit. It also
+means a calling service cannot use the caller reference to discover which references another
+customer has already used.
+
+The moment is the system's own, never a moment the calling service supplied. A caller-supplied
+clock would decide the order of recorded events, which is not the caller's to decide.
+
+### AC-02 (US-01) — error, invalid input
+
+**Given** an authenticated calling service
+**When** it places an order whose caller reference is blank or longer than the stated limit, or
+whose order lines include a quantity that is not a positive whole number
+**Then** the system blocks the placement, records no order, and tells the calling service which
+field is wrong and what the field must be
+
+### AC-03 (US-01) — domain invariant, an order needs at least one line
+
+**Given** an authenticated calling service
+**When** it places an order carrying no order lines
+**Then** the system blocks the placement, records no order, and tells the calling service that an
+order needs at least one order line
+
+### AC-04 (US-02) — happy path, a retried placement is retry-safe
+
+**Given** a calling service that already placed an order for a customer with a given caller
+reference
+**When** it places an order again for that same customer with that same caller reference, and the
+order it sends holds the same lines and quantities as the one already recorded
+**Then** the system records no second order, reports success, and returns the identifier of the
+order it recorded the first time — unless the first attempt left follow-up work unfinished, in
+which case AC-13b applies instead
+
+Two orders hold the same lines when they name the same products in the same quantities. The
+sequence the lines arrive in does not matter.
+
+A retry is invisible to the calling service in every case but one: when the first attempt stored
+the order and then failed partway through its follow-up work. AC-13b carves that exception, and
+it is the only one.
+
+### AC-04c (US-02) — error, a reference reused for a different order
+
+**Given** a calling service that already placed an order for a customer with a given caller
+reference
+**When** it places an order for that same customer with that same caller reference but different
+lines or quantities
+**Then** the system records no second order, refuses the placement, and tells the calling service
+that this reference already names a different order for this customer
+
+### AC-04b (US-02) — concurrent retries still yield one order
+
+**Given** a calling service whose first attempt has not yet completed
+**When** a second attempt for the same customer and caller reference arrives at the same time
+**Then** exactly one order exists for that pair afterwards, and both attempts report success and
+return the same identifier
+
+### AC-05 (US-03) — happy path, confirming an order
+
+**Given** an authenticated calling service whose caller identity names the customer a placed
+order belongs to
+**When** it confirms that order
+**Then** the system records the order as confirmed and confirms the change to the calling service
+
+### AC-06 (US-03) — domain invariant, the lifecycle has no way back
+
+**Given** an order that is already confirmed, and an authenticated calling service that owns it
+**When** the calling service attempts to cancel the order
+**Then** the system blocks the change, leaves the order confirmed, and tells the calling service
+that a confirmed order can no longer be cancelled
+
+### AC-06b (US-03) — domain invariant, two transitions racing on one order
+
+**Given** a placed order, and two authenticated calling services that both own it
+**When** one confirms it and the other cancels it at the same time
+**Then** exactly one of the two takes effect, the other is told the order changed underneath it
+and must be read again, and the order ends in one of the two states rather than in both
+
+A guard predicate the handler asks is only a rule while nothing changes the order between the
+asking and the storing. This criterion is what makes the guard true under load rather than only
+in a single-threaded test.
+
+### AC-07 (US-03) — authorization, acting on another customer's order
+
+**Given** an authenticated calling service whose caller identity names a customer other than the
+one an order belongs to
+**When** it attempts to confirm or cancel that order
+**Then** the system makes no change and answers exactly as it would for an identifier that names
+no order at all — that the order was not found
+
+The system tells a non-owner the order was not found rather than that they may not touch it.
+This is deliberate, and it is deliberate on every path. Were the two answers different, the
+difference alone would tell a caller which identifiers name real orders, and order identifiers
+carry the moment they were created, so one known identifier would narrow the search for others.
+The cost is accepted: a legitimate caller whose identity is misconfigured is told the same thing
+as a caller who guessed wrong.
+
+### AC-08 (US-04) — happy path, reading an order back
+
+**Given** an authenticated calling service whose caller identity names the customer an order
+belongs to
+**When** it fetches that order by its identifier
+**Then** the system returns the order's lines, its caller reference and its current lifecycle
+state, and changes nothing
+
+### AC-09 (US-04) — authorization, reading another customer's order
+
+**Given** an authenticated calling service whose caller identity names a customer other than the
+one an order belongs to
+**When** it fetches that order by its identifier
+**Then** the system answers that the order was not found — the same answer, word for word, that
+an identifier naming no order receives
+
+### AC-10 (US-01) — authorization, no usable caller identity
+
+**Given** a calling service that is authenticated but whose identity carries no customer, or
+carries one the system cannot read
+**When** it attempts any order action
+**Then** the system refuses the action and records no change, rather than falling back to a
+default or empty customer
+
+A fallback here would be worse than a refusal. Every caller lacking a readable identity would
+share one customer, so their caller references would collide, and the retry-safe path would hand
+one caller another caller's order while reporting success.
+
+### AC-11 (US-01) — cross-context, identifiers this module does not own
+
+**Given** an authenticated calling service placing an order whose order lines name products this
+service does not contain, for a customer this service does not contain either
+**When** the order is placed
+**Then** the system records the order against those identifiers without resolving either of them,
+and without reading any other module's data
+
+Both identifiers come from contexts this repository does not hold. The product identifiers are
+supplied by the calling service and are never checked against anything; the customer comes from
+the caller's identity and is likewise never resolved. The system cannot tell a real product from
+an invented one, and does not try: checking would mean reading another module's tables, which
+rule 4 forbids. A wrong identifier surfaces in whatever context owns it.
+
+### AC-12 (US-05) — the module teaches the convention rather than breaking it
+
+**Given** a module author reading the Orders module after this feature ships
+**When** they look for how a business rule is reached, what the order owns, and what a retried
+placement does
+**Then** they find each one worked through in the module's own code, and no file in the module —
+nor in the module's folder of the shared wire contract — still carries the marker that says it is
+a sample to be deleted
+
+The marker remains in the generator's own template content, which is where it belongs: the
+generator exists to emit a sample that a module author deletes.
+
+### AC-13 (US-06) — domain events reach their handlers after the commit
+
+**Given** a handler registered for a domain event an aggregate raises
+**When** a unit of work that raised that event commits successfully
+**Then** the shared kernel hands the event to that handler, and a unit of work that did not
+commit hands it to nobody
+
+### AC-13b (US-02) — a handler that fails after the commit is not silently lost
+
+**Given** a calling service placing an order, where the order is stored successfully and a
+handler for one of its domain events then fails
+**When** the calling service is answered, and later retries the same placement
+**Then** the first answer reports failure, the retry does not simply report success, and the work
+the failed handler owed is attempted again
+
+Reporting failure for a request that stored an order is deliberate, and the spec says so plainly:
+a failure here does not mean nothing was recorded. The alternative — reporting success and
+returning the stored order — would lose the handler's work permanently while the order looked
+healthy in every query. Knowing that an order's follow-up work is unfinished means the order
+carries that fact. That is a small piece of the shape step 5 builds in full, taken deliberately
+and named here rather than discovered there.
+
+### AC-14 (US-07) — the module's schema travels with the module
+
+**Given** an operator running the service's migration pass against a database the Orders module
+has never been applied to
+**When** the pass runs
+**Then** the Orders module's own tables are created in the module's own schema, the platform's
+tables are migrated before the module's, and the pass reports what it applied
+
+## 6. Non-functional requirements
+
+This service has no production traffic to measure, so every target below names a measurement that
+runs in this repository. Two of them exist today — the migration verification script and the
+per-module build job. The rest must be **built as part of this feature**: there is no latency
+measurement, no round-trip counter and no throughput smoke test in the repository at present, and
+the only smoke test that exists boots the host. A target whose measurement is never built is
+decoration, so building each one is part of the work, not a later improvement.
+
+| Aspect | Target | Measurement |
+|---|---|---|
+| Latency p95, placing an order | ≤ 200 ms | the module's integration suite, against a container-backed database on the automated build's hardware |
+| Latency p95, fetching one order | ≤ 100 ms | the same suite, same hardware |
+| Database round trips per order command | ≤ 2 | a test that counts the commands a single order action issues; it fails on a third |
+| Throughput | ≥ 50 requests per second per instance for placing an order | a smoke test in the automated build |
+| Retry safety under concurrency | exactly one order per customer and caller reference, however many attempts arrive at once | a test issuing concurrent identical placements and counting the stored rows |
+| Lifecycle safety under concurrency | of two transitions racing on one order, exactly 1 takes effect | a test confirming and cancelling one order at the same time and asserting the loser is refused |
+| Availability | 0 new external dependencies | the readiness probe in the shared kernel: the count of dependencies it probes is unchanged by this feature. No availability percentage is set here — the skeleton serves no traffic, so one would be a number with nothing behind it |
+| Migration reversibility | 0 failures over 1 apply-and-revert cycle against a real server | `.template/module/verify/verify-migration.sh`, which already runs over every module present (exists today) |
+| Module test suite duration | ≤ 3 minutes for the Orders module's own tests | the automated build's per-module job |
+
+## 6.1 Security / privacy
+
+- **Data classification:** internal. An order holds identifiers, quantities, a caller-supplied
+  reference and timestamps; none of it is confidential or regulated, and none of it describes a
+  person.
+- **Personal data touched:** none. The customer is an opaque identifier the calling service
+  supplies. No name, address, contact detail or payment detail is stored, and no field is added
+  that could hold one.
+- **AuthZ/AuthN impact:** every Orders capability requires an authenticated caller — the module
+  adds no opt-out anywhere, so it inherits the skeleton's closed default. Placing an order needs
+  no ownership check because it cannot violate ownership: the customer is taken from the caller's
+  identity and never read from the request. Confirming, cancelling and reading do check
+  ownership: the order's customer must match the customer the caller identity names. The check is a guard predicate on the order itself, so the rule cannot
+  be reached around by adding a second handler. The skeleton still chooses no authentication
+  scheme and no authorization policy. The ownership rule must be evidenced with **two distinct
+  callers**: a test fixture that can authenticate only one caller proves that ownership allows
+  and never that it denies, which would leave the rule free to be deleted without a test going
+  red. The stand-in schemes in the repository today authenticate one fixed caller, so they do not
+  yet meet this — see §8.
+- **Abuse cases:**
+  - **Acting on another customer's order:** refused, and nothing about the order is returned. The
+    refusal is deliberately indistinguishable, for a read, from an order that does not exist, so
+    a caller cannot use refusals to learn which identifiers are real.
+  - **Probing for orders by identifier:** order identifiers are time-ordered version 7 values
+    generated in the application. They are not enumerable — the random part is wide — but they do
+    reveal roughly when an order was created to anyone who holds one. That is accepted; no secret
+    depends on an identifier.
+  - **Oversized or malformed caller reference:** the reference is bounded in length and rejected
+    when blank, and it is never used to build a query, a path or a storage key by concatenation.
+  - **Placing orders in bulk to exhaust storage:** nothing here bounds how fast an authenticated
+    caller may place orders. Accepted, for the same reason the skeleton chooses no authentication
+    scheme: a rate limit is a deployment's decision about its own callers, and a limit chosen
+    here would be a number with no traffic behind it. A deployment adds its own.
+  - **Reusing one caller reference to destroy orders:** a caller that derives its reference from
+    something not unique would, under a rule that always reports success, lose every order after
+    the first and be told each one succeeded. The spec refuses a reused reference carrying
+    different contents, so the mistake surfaces at the first collision instead of weeks later.
+  - **Forged cross-context identifiers:** a caller may place an order naming a customer or a
+    product that does not exist. The module stores both unresolved by design, so the mismatch
+    surfaces in whatever context owns them, not here. This is the documented cost of rule 4.
+- **Security review:** Required. The feature introduces an authorization boundary the skeleton did
+  not have — ownership — and persists new data behind it.
+
+## 7. Metrics / KPIs
+
+This is a skeleton with no users and no traffic, so every measure below counts something in the
+repository rather than something a person did. A usage metric here would be invented.
+
+- **Files carrying the sample marker** — baseline: 18 files under `src/` and `shared/` are headed
+  `// SAMPLE: delete this file`. Target: 0 when this feature merges. This is the blunt measure of
+  whether the sample was replaced or merely added to.
+- **Conventions with a worked instance in the Orders module** — baseline: 0 of the six this
+  feature is answerable for — a guard predicate reached by a handler, an aggregate owning a child
+  collection, a retry-safe command, an ownership decision, a transition safe under concurrency,
+  and a domain event that reaches a handler. Target: 6 of 6 when this feature merges. The sample
+  demonstrates none of them, and says so in its own comments.
+- **Roadmap steps unblocked** — baseline: 0. Target: 2 when this feature merges — step 5, which
+  needs an aggregate that emits domain events, and step 6, which needs a real module to judge the
+  cross-cutting capabilities against.
+- **Acceptance criteria covered by a test that fails when the rule is removed** — baseline: not
+  applicable, the criteria do not exist yet. Target: every criterion in §5, verified by deleting
+  the rule and watching a test go red, before the feature is called done. A criterion whose test
+  stays green without its rule is not covered.
+- **Orders module test suite duration** — baseline: the sample's suite, measured on the automated
+  build the day this feature starts. Target: no more than 3 minutes once the write side replaces
+  it, so the example does not become the reason engineers stop running tests locally — a risk the
+  idea brief already recorded.
+
+## 8. Open questions
+
+- [ ] The dispatch point is decided — handlers run after the unit of work commits, as AC-13 states
+  and `.claude/rules/system-design.md` already describes. What is open is whether step 5's outbox
+  can live with it: an outbox row is normally written inside the same transaction as the change
+  it describes, and a handler running after the commit writes it in a second one. If step 5 needs
+  atomicity, it reverses the dispatch point this feature teaches. Default now: leave the dispatch
+  point as decided and let step 5 carry the conflict. — owner: Tech Lead, due: before `sdd:design`
+- [ ] What must a domain event carry, given that no module consumes one yet? Step 8's stock
+  projection needs the order's lines; the sample's event carries only an identifier and a
+  timestamp. Once an event crosses a module boundary its shape is a contract to version, so
+  guessing small is expensive. Default now: carry the order's lines and quantities. — owner: Tech
+  Lead, due: before `sdd:design`
+- [ ] `.template/module/verify/verify-parity.sh` asserts that the Orders module is still the
+  generator's output, by diffing the template against the tracked module. This feature makes that
+  false by design. Default now: retarget the check at the throwaway module the automated build
+  already generates on every run, and say in `AGENTS.md` that Orders is no longer the parity
+  target. — owner: Eugene Potashkin, due: before `sdd:tasks`
+- [ ] The stand-in authentication schemes in the repository authenticate one fixed caller, so no
+  test can arrange a second caller and the ownership criteria cannot be evidenced. Default now:
+  extend them to authenticate a caller the test names, keeping them in the test projects so the
+  skeleton still ships no scheme. — owner: Tech Lead, due: before `sdd:plan-tests`
