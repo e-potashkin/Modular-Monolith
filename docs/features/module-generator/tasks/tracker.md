@@ -68,3 +68,18 @@ The rows F1–F8 carry 23 of the 24 findings of
 [review-2026-11-29.md](../_review/review-2026-11-29.md); N2 was resolved by withdrawing
 `contracts/openapi.yaml`. The gate clears when every F row reaches `done` and the changed surface
 is reviewed again.
+
+## Third-review follow-up — 2026-11-30
+
+| # | Task | Layer | Owner | Estimate | Blocked by | Status | Step |
+|---|---|---|---|---|---|---|---|
+| G1 | Compose the end-to-end test the way the host composes | tests | Eugene Potashkin | S | — | todo | — |
+| G2 | Correct the rollback of the host's build output | app | Eugene Potashkin | S | — | todo | — |
+| G3 | Close the remaining Docker hole and correct the elapsed figure | tests | Eugene Potashkin | S | — | todo | — |
+| G4 | Assert the three paths nothing proves | tests | Eugene Potashkin | M | G2 | todo | — |
+| G5 | Correct the documents and bound the job again | docs | Eugene Potashkin | S | G3 | todo | — |
+
+The rows G1–G5 carry the 13 findings of
+[review-2026-11-30.md](../_review/review-2026-11-30.md). Three of them are defects in the F-task
+fixes, so this round reviews the fixes rather than the findings.
+

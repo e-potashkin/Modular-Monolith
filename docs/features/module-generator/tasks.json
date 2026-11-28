@@ -743,6 +743,100 @@
       "file": "docs/features/module-generator/tasks/tidy-the-remainder.md",
       "status": "done",
       "source": "review-2026-11-29 findings N12, N20, N23, N24"
+    },
+    {
+      "id": "G1",
+      "title": "Compose the end-to-end test the way the host composes",
+      "layer": "tests",
+      "deps": [],
+      "acs": [
+        "AC-02",
+        "AC-11"
+      ],
+      "dod": "Deleting mvc.AddApplicationPart fails a test",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/",
+        ".template/module/content/"
+      ],
+      "file": "docs/features/module-generator/tasks/compose-the-end-to-end-test-through-addmodules.md",
+      "status": "todo",
+      "source": "review-2026-11-30 findings T2, S5"
+    },
+    {
+      "id": "G2",
+      "title": "Correct the rollback of the host's build output",
+      "layer": "app",
+      "deps": [],
+      "acs": [
+        "AC-07"
+      ],
+      "dod": "A failed removal reports exit 5; no stale manifest names the rolled-back module",
+      "files_hint": [
+        ".template/module/create-module.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/correct-the-rollback-of-host-build-output.md",
+      "status": "todo",
+      "source": "review-2026-11-30 findings S1, S3"
+    },
+    {
+      "id": "G3",
+      "title": "Close the remaining Docker hole and correct the elapsed figure",
+      "layer": "tests",
+      "deps": [],
+      "acs": [
+        "AC-08"
+      ],
+      "dod": "A container that starts but never becomes ready fails rather than skipping; the elapsed figure excludes only package restore",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/OrdersDatabase.cs",
+        ".template/module/create-module.sh",
+        "docs/features/module-generator/contracts/cli.md"
+      ],
+      "file": "docs/features/module-generator/tasks/close-the-docker-hole-and-the-elapsed-scoping.md",
+      "status": "todo",
+      "source": "review-2026-11-30 findings S4, S8"
+    },
+    {
+      "id": "G4",
+      "title": "Assert the three paths nothing proves",
+      "layer": "tests",
+      "deps": [
+        "G2"
+      ],
+      "acs": [
+        "AC-07",
+        "AC-10"
+      ],
+      "dod": "Each of the three paths fails a check when broken",
+      "files_hint": [
+        ".template/module/verify/verify-wrapper-rollback.sh",
+        "tests/ModularMonolith.Host.Tests/MigrationStartModeTests.cs"
+      ],
+      "file": "docs/features/module-generator/tasks/assert-the-three-untested-paths.md",
+      "status": "todo",
+      "source": "review-2026-11-30 findings T4, S2, S7"
+    },
+    {
+      "id": "G5",
+      "title": "Correct the documents and bound the job again",
+      "layer": "docs",
+      "deps": [
+        "G3"
+      ],
+      "acs": [
+        "AC-09",
+        "AC-16"
+      ],
+      "dod": "No document carries the superseded figure, and a job that doubles in duration fails",
+      "files_hint": [
+        "docs/features/module-generator/sad.md",
+        ".template/module/.template.config/template.json",
+        ".github/workflows/ci.yml",
+        ".template/module/verify/verify-ci-job.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/correct-the-documents-and-bound-the-job.md",
+      "status": "todo",
+      "source": "review-2026-11-30 findings T1, T3, T5, S6"
     }
   ]
 }
