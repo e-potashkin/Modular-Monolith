@@ -516,7 +516,7 @@ repository rather than something a person did. A usage metric here would be inve
   timestamp. Once an event crosses a module boundary its shape is a contract to version, so
   guessing small is expensive. Default now: carry the order's lines and quantities. — owner: Tech
   Lead, due: before `sdd:design`
-- [ ] `.template/module/verify/verify-parity.sh` asserts that the Orders module is still the
+- [x] **Resolved 2026-11-28 at the `tasks` stage — the default was taken; it is task T15.** `.template/module/verify/verify-parity.sh` asserts that the Orders module is still the
   generator's output, by diffing the template against the tracked module. This feature makes that
   false by design. Default now: retarget the check at the throwaway module the automated build
   already generates on every run, and say in `AGENTS.md` that Orders is no longer the parity
