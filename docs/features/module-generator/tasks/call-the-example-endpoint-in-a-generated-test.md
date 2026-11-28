@@ -9,8 +9,8 @@ files_hint: ["src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests/"
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 source: "review-2026-11-28 findings S1"
 ---
 

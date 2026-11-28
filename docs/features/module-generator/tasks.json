@@ -300,7 +300,7 @@
         ".template/module/content/src/Modules/ModuleName/tests/ModularMonolith.Modules.ModuleName.ApiTests/"
       ],
       "file": "docs/features/module-generator/tasks/call-the-example-endpoint-in-a-generated-test.md",
-      "status": "todo",
+      "status": "done",
       "source": "review-2026-11-28 findings S1"
     },
     {
