@@ -47,7 +47,7 @@ Leaves one description of how a module registers itself, matching the code.
 
 **Fallback:** insufficient or contradicted by the code → read the named file in full
 ([spec.md](../spec.md) · [sad.md](../sad.md) · [data-model.md](../data-model.md) ·
-[cli.md](../contracts/cli.md) · [openapi.yaml](../contracts/openapi.yaml) · [adr/](../adr/)) and follow it. Do not guess.
+[cli.md](../contracts/cli.md) · [adr/](../adr/)) and follow it. Do not guess.
 
 ## Data delta
 

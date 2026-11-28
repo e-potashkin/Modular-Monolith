@@ -1,6 +1,6 @@
 # Epic — module-generator
 
-> **Spec:** [spec.md](../spec.md) · **Design:** [sad.md](../sad.md) · **Data model:** [data-model.md](../data-model.md) · **API:** [cli.md](../contracts/cli.md), [openapi.yaml](../contracts/openapi.yaml) · **ADRs:** [adr/](../adr/)
+> **Spec:** [spec.md](../spec.md) · **Design:** [sad.md](../sad.md) · **Data model:** [data-model.md](../data-model.md) · **API:** [cli.md](../contracts/cli.md) · **ADRs:** [adr/](../adr/)
 
 ## Goal
 

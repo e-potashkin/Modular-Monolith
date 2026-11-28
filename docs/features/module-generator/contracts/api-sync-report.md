@@ -5,7 +5,7 @@ Two contract forms, because `sad.md` declares two surfaces: `cli` and `backend-s
 | Surface | Contract | Why |
 |---|---|---|
 | `cli` | `contracts/cli.md` | The generator's own interface — the feature's primary surface |
-| `backend-service` | `contracts/openapi.yaml` | The single operation a generated module ships with |
+| `backend-service` | *(withdrawn — see below)* | The single operation a generated module ships with |
 
 No `events.md`: no flow in `sad.md` §6 has an asynchronous actor or a retry note, so the feature
 has no async surface. No idempotency key is required anywhere for the same reason.
@@ -85,17 +85,33 @@ not report success" and name what went wrong; they assign no numbers. The four c
 `contracts/cli.md` are this stage's proposal, marked low confidence in the origins table above.
 They are worth confirming before the wrapper is written, since scripts will depend on them.
 
-**5. The example contract is a template output, not a stable interface.** `openapi.yaml` describes
-what a generated module exposes before its author writes anything, shown for `Orders`. It is
-written down so a reviewer can check the generator's output against the design — not so consumers
-can integrate against it. The author deletes it.
+**5. The example contract was a template output, not a stable interface — and it has been
+withdrawn.** `openapi.yaml` described what a generated module exposes before its author writes
+anything, shown for `Orders`. It was written so a reviewer could check the generator's output
+against the design, not so consumers could integrate against it, and the author deletes the
+operation it described.
+
+It was removed on 2026-11-29, during the second review. Two reasons. Nothing bound to it: no
+code generation, no contract test, no verification script — the only references were the
+"read the named file" fallback lines in task documents. And this repository already carries the
+backend-service contract in a stronger form: `shared/ModularMonolith.Contracts/<Module>/` is a
+compiled, packable project — `CLAUDE.md` calls it the only project that ships as a package, and
+`.claude/rules/testing.md` says a shape change there should break a test before it breaks a
+consumer. A hand-written document describing the same two types is a second, weaker copy, and it
+had already drifted twice in two days: it still claimed the generated module does not opt out of
+authorization, which AC-12's supersession replaced, and it named the wrong test project as the one
+that registers a scheme.
+
+The `backend-service` surface's contract is therefore the packable contracts project plus the
+error envelope `ApiController` enforces in one place. `contracts/cli.md` remains this feature's
+own external interface, and it is the one the verification scripts check.
 
 ## Validation
 
-`openapi.yaml` parses as YAML, declares OpenAPI 3.1, carries global `BearerAuth`, has no dangling
-or unused `$ref`, uses no 3.0-style `nullable: true`, and every response carries an example with
-placeholder data only. `spectral lint docs/features/module-generator/contracts/openapi.yaml` is
-worth wiring into the repository's check target; it is not wired today.
+The validation recorded here applied to `openapi.yaml`, which no longer exists; see finding 5.
+`contracts/cli.md` is validated instead, and by something that runs: `verify-wrapper.sh`,
+`verify-wrapper-rollback.sh` and `verify-solution-filter.sh` assert its exit codes, its refusal
+messages and its success output against the script itself.
 
 Next stage: `tasks module-generator` — `screens` does not apply, since `target_surfaces` declares
 no UI surface.

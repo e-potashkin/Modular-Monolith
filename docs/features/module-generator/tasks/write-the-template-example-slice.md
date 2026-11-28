@@ -50,7 +50,7 @@ Adds the one example that reaches every layer, which is what teaches the convent
 
 **Fallback:** insufficient or contradicted by the code → read the named file in full
 ([spec.md](../spec.md) · [sad.md](../sad.md) · [data-model.md](../data-model.md) ·
-[cli.md](../contracts/cli.md) · [openapi.yaml](../contracts/openapi.yaml) · [adr/](../adr/)) and follow it. Do not guess.
+[cli.md](../contracts/cli.md) · [adr/](../adr/)) and follow it. Do not guess.
 
 ## Data delta
 
@@ -67,7 +67,8 @@ Adds the one example that reaches every layer, which is what teaches the convent
 - `POST /api/v1/orders` → `201` `PlaceOrderResponse` · errors: `400` validation, `401` unauthenticated.
 - Request fields this task handles: `reference`, `placedOn`.
 
-— `contracts/openapi.yaml, operationId placeOrder, abridged` · full text: [openapi.yaml](../contracts/openapi.yaml)
+— the wire types live in `shared/ModularMonolith.Contracts/<Module>/{Requests,Responses}/`; the
+status codes come from `ApiController`. The feature's own contract is [cli.md](../contracts/cli.md).
 
 ## Acceptance criteria
 
