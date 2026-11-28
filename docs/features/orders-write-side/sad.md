@@ -364,10 +364,11 @@ it is the edge roadmap step 5 attaches its outbox to.
 
 ## 6. Runtime view
 
-Two flows are seeded here — the placement path, which carries the retry-safety decision, and the
-post-commit dispatch failure, which carries the recoverability decision. The `sequences` stage
-covers the remaining acceptance criteria: the lifecycle transitions, the racing transitions of
-AC-06b, the validation refusals and the read. Participants are the §5 containers; messages are
+Eight flows are drawn here. The first two were seeded with the design — the placement path, which
+carries the retry-safety decision, and the post-commit dispatch failure, which carries the
+recoverability decision. The `sequences` stage added the remaining six: the validation refusals,
+the lifecycle transitions, the racing transitions of AC-06b, the read, and two cross-cutting flows
+for the dispatcher and the migration pass. Participants are the §5 containers; messages are
 semantic, with no HTTP verbs, paths or status codes.
 
 **Critical flow 1: placing an order, including the retry and the race**
@@ -468,6 +469,231 @@ never re-deliver it and AC-13b's "the retry attempts that work again" would quie
 The save re-enters the interceptor even when no column changed, because the interceptor collects
 events from the `ChangeTracker` rather than from the modified rows — which is also why the retry
 loads **tracked**.
+
+**Critical flow 3: a placement refused before anything is stored**
+
+```mermaid
+sequenceDiagram
+    actor Caller as Calling service
+    participant Host as API host
+    participant Orders as Orders module
+    participant SK as SharedKernel
+    participant DB as Application database
+
+    Note over Caller,DB: no order exists for this caller reference yet
+    Caller->>Host: place an order with a caller reference and its lines
+    alt the deployment's scheme does not authenticate the caller
+        Host-->>Caller: refused before the module is reached
+    else the caller is authenticated
+        Host->>Orders: place-order command
+        Orders->>Orders: check the request's shape and ranges in one pass
+        alt the pass found anything wrong
+            Note over Orders: a blank or over-long reference, a quantity outside one to ten thousand,<br/>a product identifier that is not a GUID, more than a hundred lines,<br/>or one product named on more than one line
+            Orders-->>Host: one refusal carrying every failure the pass found —<br/>each wrong field, what that field must be, and any repeated product by name
+        else the request's shape and ranges are sound
+            Orders->>Orders: build the order through its factory
+            alt the order carries no order lines
+                Orders-->>Host: refusal, an order needs at least one order line
+            else the factory's invariants hold
+                Note over Orders: the product identifiers are carried as given and resolved against nothing
+                Orders-->>Host: the placement continues as critical flow 1
+            end
+        end
+        Host-->>Caller: the refusal, or the outcome of critical flow 1
+    end
+    Note over Orders,DB: every refusal branch reaches neither the unit of work nor the database
+```
+
+**Critical flow 4: confirming or cancelling an order**
+
+```mermaid
+sequenceDiagram
+    actor Caller as Calling service
+    participant Host as API host
+    participant Orders as Orders module
+    participant SK as SharedKernel
+    participant DB as Application database
+
+    Note over Caller,DB: the calling service holds an order identifier and sends nothing else
+    Caller->>Host: confirm, or cancel, the order with this identifier
+    Host->>Orders: confirm-order command, or cancel-order command
+    Orders->>SK: read the order by its identifier, tracked
+    SK->>DB: select the order
+    alt no order carries that identifier
+        DB-->>SK: no match
+        SK-->>Orders: no match
+        Orders-->>Host: the order was not found, and nothing is written
+    else the order exists
+        DB-->>SK: the stored order and its version
+        SK-->>Orders: the stored order
+        Orders->>Orders: ask the aggregate whether the move it was sent is allowed from this state
+        alt the order's own state forbids the move
+            Orders-->>Host: refusal, this order's state forbids the move, and the order is left as it is
+        else the move is allowed
+            Orders->>Orders: apply the named move, raising OrderConfirmed or OrderCancelled
+            Orders->>SK: save the unit of work
+            SK->>DB: update the order's state
+            Note over SK,DB: persists the order's new lifecycle state against the version it was read at
+            DB-->>SK: committed
+            SK->>SK: publish the raised event to every registered handler
+            alt every handler succeeded
+                SK-->>Orders: every handler succeeded
+                Orders-->>Host: the change is recorded
+            else a handler failed after the commit
+                SK-->>Orders: the collected handler failures
+                Note over Orders,DB: the move is stored and cannot be rolled back
+                Orders-->>Host: failure, naming the move as stored but its follow-up work incomplete
+            end
+        end
+    end
+    Host-->>Caller: the outcome of the move
+    Note over Caller,DB: the unfinished-follow-up mark of AC-13b is written by the placement path alone;<br/>a failed transition is retried by sending the move again
+```
+
+**Critical flow 5: two transitions racing on one order**
+
+```mermaid
+sequenceDiagram
+    actor CallerA as Calling service A
+    actor CallerB as Calling service B
+    participant Host as API host
+    participant Orders as Orders module
+    participant SK as SharedKernel
+    participant DB as Application database
+
+    Note over CallerA,DB: one placed order at version N, and neither calling service knows of the other
+    CallerA->>Host: confirm this order
+    Host->>Orders: confirm-order command
+    Orders->>SK: read the order by its identifier, tracked
+    SK->>DB: select the order
+    DB-->>SK: the order, at version N
+    SK-->>Orders: the order, at version N
+    CallerB->>Host: cancel the same order
+    Host->>Orders: cancel-order command
+    Orders->>SK: read the order by its identifier, tracked
+    SK->>DB: select the order
+    DB-->>SK: the same order, still at version N
+    SK-->>Orders: the order, at version N
+    Note over Orders: both guards pass, because the order is placed when each attempt asks
+    Orders->>SK: the confirm attempt saves its unit of work
+    SK->>DB: update the order, against version N
+    Note over SK,DB: persists the order's lifecycle state and moves the version past N
+    DB-->>SK: committed
+    SK->>SK: publish OrderConfirmed to every registered handler
+    SK-->>Orders: every handler succeeded
+    Orders-->>Host: the confirmation is recorded
+    Host-->>CallerA: the order is confirmed
+    Orders->>SK: the cancel attempt saves its unit of work
+    SK->>DB: update the order, against version N
+    DB-->>SK: no row carries version N any more
+    SK-->>Orders: the order changed underneath this attempt
+    Orders-->>Host: the order changed underneath you and must be read again
+    Host-->>CallerB: read the order again before deciding
+    Note over CallerA,DB: which attempt wins is decided by whichever save reaches the database first;<br/>exactly one move took effect, and the order ends confirmed or cancelled, never both
+```
+
+**Critical flow 6: reading one order back**
+
+```mermaid
+sequenceDiagram
+    actor Caller as Calling service
+    participant Host as API host
+    participant Orders as Orders module
+    participant SK as SharedKernel
+    participant DB as Application database
+
+    Note over Caller,DB: the query takes no validator and changes nothing, however often it is called
+    Caller->>Host: fetch the order with this identifier
+    Host->>Orders: get-order query
+    Orders->>SK: read by identifier, untracked, projected into the response shape
+    SK->>DB: select only the columns the response carries
+    alt no order carries that identifier
+        DB-->>SK: no match
+        SK-->>Orders: no match
+        Orders-->>Host: the order was not found
+    else the order exists
+        DB-->>SK: the order's columns and its lines
+        SK-->>Orders: the projected result
+        Orders-->>Host: the lines as product identifiers and quantities, the caller reference,<br/>the lifecycle state, the moment the system placed the order,<br/>and whether its follow-up work is still unfinished
+    end
+    Host-->>Caller: the order, or the not-found answer
+    Note over Orders,DB: nothing is written on either branch, and no entity is tracked
+```
+
+**Cross-cutting: domain events dispatched after the commit**
+
+```mermaid
+sequenceDiagram
+    participant Module as Orders module
+    participant SK as SharedKernel
+    participant DB as Application database
+    participant Handlers as Registered domain-event handlers
+
+    Note over Module,Handlers: an aggregate has raised one or more domain events in this unit of work
+    Module->>SK: save the unit of work
+    SK->>SK: collect the raised events from the change tracker before the write
+    SK->>DB: write the unit of work
+    alt the unit of work commits
+        DB-->>SK: committed
+        Note over SK,Handlers: one pass over the events this committed unit of work raised, and no more
+        SK->>Handlers: hand each event to every handler registered for it
+        Handlers-->>SK: each handler reports its outcome, and a failure stops no other handler
+        alt every handler succeeded
+            SK-->>Module: success
+        else one or more handlers failed
+            SK-->>Module: the collected failures, so the action the calling service asked for reports failure
+        end
+    else the unit of work does not commit
+        DB-->>SK: rolled back
+        SK-->>Module: failure, and the collected events are handed to nobody
+    end
+    Note over Module,Handlers: an event a handler raises in turn waits for the next unit of work
+```
+
+**Cross-cutting: the migration pass applies the module's schema**
+
+```mermaid
+sequenceDiagram
+    actor Operator
+    participant Host as API host
+    participant SK as SharedKernel
+    participant Orders as Orders module
+    participant DB as Application database
+
+    Note over Operator,DB: a database the Orders module has never been applied to
+    Operator->>Host: run the service in its migration start mode
+    Host->>Host: discover the modules the host declares a dependency on
+    Host->>SK: migrate the platform's own targets first
+    SK->>DB: apply the core schema's pending migrations
+    Note over SK,DB: persists the platform tables and their own migrations-history table
+    DB-->>SK: applied
+    Host->>Orders: migrate this module's targets, in the shared default order
+    Orders->>DB: apply the module's own pending migrations
+    Note over Orders,DB: persists the orders schema, its tables and its own migrations-history table
+    DB-->>Orders: applied
+    Orders-->>Host: what this module applied
+    Host-->>Operator: the report of what was applied, and a non-zero exit if any target failed
+    Note over Operator,DB: the operator named no module; the host decides the set and the order
+```
+
+**Flagged for `design`.** The dispatcher flow draws a participant §5 never declared — the **registered
+domain-event handlers** the dispatcher publishes to. §5 draws the dispatcher edge as pointing back
+into the module, and in this feature the Orders module registers none, so the handlers are the
+shared kernel's own test handlers. The participant is drawn because AC-13 is about what happens to
+*them*; §5 should name it, or say plainly that it is a test-only participant.
+
+**Coverage.** Every §4 user story is realised by at least one flow: US-01 by critical flows 1
+and 3, US-02 by flows 1 and 2, US-03 by flows 4 and 5, US-04 by flow 6, US-06 by flow 2 and the
+dispatcher flow, and US-07 by the migration flow. **US-05 has no runtime path** — it asks that the
+finished module teach the repository's conventions to the engineer reading it, which is satisfied
+by what the code says and is checked by review.
+
+Every §5 acceptance criterion is shown: AC-01, AC-04, AC-04b and AC-04c by critical flow 1; AC-13b
+by flow 2; AC-02, AC-02b, AC-03, AC-10 and AC-11 by flow 3; AC-05, AC-05b, AC-06 and AC-07 by
+flow 4; AC-06b by flow 5; AC-08 and AC-09 by flow 6; AC-13 by the dispatcher flow; AC-14 by the
+migration flow. **AC-12 is US-05's criterion and carries US-05's N/A** — it is satisfied by what a
+module author reads in the finished code, and is checked by review rather than by a flow.
+
 
 ## 7. Deployment view
 
