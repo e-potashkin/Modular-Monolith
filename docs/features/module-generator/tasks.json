@@ -280,7 +280,7 @@
         "tests/ModularMonolith.SharedKernel.Tests/Modules/ModuleRegistryTests.cs"
       ],
       "file": "docs/features/module-generator/tasks/refuse-a-duplicate-module-name-or-schema.md",
-      "status": "todo",
+      "status": "done",
       "source": "review-2026-11-28 findings C2, C7"
     },
     {

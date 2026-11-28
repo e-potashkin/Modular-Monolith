@@ -29,11 +29,13 @@ public static class ModuleRegistry
             ArgumentNullException.ThrowIfNull(moduleAssemblies);
 
             var modules = moduleAssemblies
-                .SelectMany(assembly => assembly.GetExportedTypes())
+                .SelectMany(assembly => ExportedTypes(assembly))
                 .Where(type => type is { IsClass: true, IsAbstract: false } && typeof(IModule).IsAssignableFrom(type))
                 .Select(Instantiate)
                 .OrderBy(module => module.Name, StringComparer.Ordinal)
                 .ToList();
+
+            EnsureNoCollisions(modules);
 
             services.AddSingleton(new SearchedAssemblies([.. moduleAssemblies.Select(assembly => assembly.GetName().Name ?? assembly.FullName ?? "unknown")]));
 
@@ -69,6 +71,70 @@ public static class ModuleRegistry
             "No module found, so the host refuses to serve. Discovery searched the dependency manifest for "
             + $"project libraries named '*.Modules.*' and found these assemblies: {found}. "
             + "Add a module project (see the module generator) and reference it from the host.");
+    }
+
+    /// <summary>
+    /// Refuses two modules that claim one name, or one schema. A module owns its schema, and the
+    /// schema is the name lower-cased, so two names differing only in capitalisation collide too.
+    /// Both would add a migration target for the same schema.
+    /// </summary>
+    /// <param name="modules">The modules discovery found.</param>
+    /// <exception cref="InvalidOperationException">Two modules share a name or a schema.</exception>
+    public static void EnsureNoCollisions(IReadOnlyList<IModule> modules)
+    {
+        ArgumentNullException.ThrowIfNull(modules);
+
+        Refuse(modules, module => module.Name, "name", StringComparer.OrdinalIgnoreCase);
+        Refuse(modules, module => module.Schema, "schema", StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// Reads an assembly's exported types, naming the assembly when they cannot be read — a module
+    /// whose own transitive dependency is missing otherwise fails with no clue which one it was.
+    /// </summary>
+    /// <param name="assembly">The assembly to read.</param>
+    /// <param name="reader">Reads the types. Defaults to <see cref="Assembly.GetExportedTypes"/>.</param>
+    /// <returns>The assembly's exported types.</returns>
+    /// <exception cref="InvalidOperationException">The assembly's types cannot be read.</exception>
+    public static IEnumerable<Type> ExportedTypes(Assembly assembly, Func<Assembly, Type[]>? reader = null)
+    {
+        ArgumentNullException.ThrowIfNull(assembly);
+        reader ??= static candidate => candidate.GetExportedTypes();
+
+        try
+        {
+            return reader(assembly);
+        }
+        catch (Exception exception) when (exception is not InvalidOperationException)
+        {
+            throw new InvalidOperationException(
+                $"The types of module assembly '{assembly.GetName().Name}' could not be read. "
+                + "A module assembly that is listed in the dependency manifest must be loadable with "
+                + "every assembly it depends on.",
+                exception);
+        }
+    }
+
+    private static void Refuse(
+        IReadOnlyList<IModule> modules,
+        Func<IModule, string> selector,
+        string what,
+        StringComparer comparer)
+    {
+        var collision = modules
+            .GroupBy(selector, comparer)
+            .FirstOrDefault(group => group.Count() > 1);
+
+        if (collision is null)
+        {
+            return;
+        }
+
+        var types = string.Join(", ", collision.Select(module => module.GetType().Name).Order(StringComparer.Ordinal));
+        throw new InvalidOperationException(
+            $"More than one module claims the {what} '{collision.Key}': {types}. A module owns its "
+            + "schema, and a module's schema is its name lower-cased, so two modules cannot share "
+            + "either. Rename one of them.");
     }
 
     private sealed record SearchedAssemblies(IReadOnlyList<string> Names);
