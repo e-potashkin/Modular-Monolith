@@ -139,7 +139,8 @@ solution and the host; exits 2 on a bad name, 3 on a name that collides):
 
 The scripts in `.template/module/verify/` check the generator itself: `verify.sh` (generate, build,
 test), `verify-template-engine.sh`, `verify-wrapper.sh`, `verify-wrapper-rollback.sh`,
-`verify-migration.sh`, `verify-solution-filter.sh` and `verify-ci-job.sh`. Each builds in a scratch
+`verify-migration.sh`, `verify-solution-filter.sh`, `verify-ci-job.sh` and `verify-parity.sh`
+(which proves the Orders module is still the generator's output). Each builds in a scratch
 copy of the repository and never writes the tracked tree.
 
 ```bash

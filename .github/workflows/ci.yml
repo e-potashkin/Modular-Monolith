@@ -87,6 +87,7 @@ jobs:
           - verify-wrapper-rollback.sh
           - verify-solution-filter.sh
           - verify-ci-job.sh
+          - verify-parity.sh
 
     steps:
       - uses: actions/checkout@v5

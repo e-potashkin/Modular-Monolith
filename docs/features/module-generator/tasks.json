@@ -594,7 +594,7 @@
         "shared/ModularMonolith.Contracts/"
       ],
       "file": "docs/features/module-generator/tasks/reprove-that-orders-is-generator-output.md",
-      "status": "todo",
+      "status": "done",
       "source": "review-2026-11-28 findings AC-17 regression guard"
     }
   ]
