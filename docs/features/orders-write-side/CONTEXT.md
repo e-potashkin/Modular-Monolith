@@ -69,3 +69,8 @@ feature only.
   roadmap step 5.
 - **Sample slice** — the one example passing through every layer that the module generator
   produced. Every file carries `// SAMPLE: delete this file`. This feature deletes it.
+- **Follow-up work** — the work the handlers of an order's domain events owe once the order is
+  stored: it runs after the unit of work commits, and the order records it as unfinished when any
+  of those handlers fails. NOT an *integration event* — that crosses a module boundary, is
+  published through the outbox after the transaction and belongs to roadmap step 5, while
+  follow-up work runs in process and inside this module.
