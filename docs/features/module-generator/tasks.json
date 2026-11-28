@@ -654,7 +654,7 @@
         ".template/module/verify/verify-wrapper.sh"
       ],
       "file": "docs/features/module-generator/tasks/add-the-two-missing-checks.md",
-      "status": "todo",
+      "status": "done",
       "source": "review-2026-11-29 findings N6, N7"
     },
     {

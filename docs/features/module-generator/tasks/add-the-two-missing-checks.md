@@ -8,8 +8,8 @@ acs: ["AC-05", "AC-10"]
 files_hint: ["tests/ModularMonolith.Host.Tests/", ".template/module/verify/verify-wrapper.sh"]
 owner: "Eugene Potashkin"
 estimate: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 source: "review-2026-11-29 findings N6, N7"
 ---
 

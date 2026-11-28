@@ -72,6 +72,12 @@ expect_refusal "empty name"            2 'empty'
 expect_refusal "not capitalised"       2 'capitalised' orders
 expect_refusal "hyphen"                2 'capitalised' my-module
 expect_refusal "space"                 2 'capitalised' "My Module"
+# The defect that moved this check out of grep and into the shell: grep matches line by line, so a
+# name carrying a newline passed, and every pattern later built from it then matched two
+# alternatives — a wiring read-back could succeed without the wiring.
+expect_refusal "newline in the name"   2 'capitalised' "$(printf 'Orders\nEvil')"
+expect_refusal "regex metacharacters"  2 'capitalised' 'Orders.*'
+expect_refusal "leading newline"       2 'capitalised' "$(printf '\nOrders')"
 for r in $RESERVED; do
   cap="$(printf '%s' "${r:0:1}" | tr '[:lower:]' '[:upper:]')${r:1}"
   expect_refusal "reserved name $cap"  2 'reserved' "$cap"
