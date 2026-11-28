@@ -86,12 +86,12 @@ Printed when the run succeeds, in this order:
 | Every file created, by path — the module's projects, its tests, and its solution filter | AC-08 |
 | Every existing file changed, by path — the solution, and the host's project file | AC-08 |
 | The next step — the command that applies the migrations | AC-08 |
-| The elapsed time, and separately the time spent creating the migration | AC-08, NFR ≤ 30 s excluding package restore |
+| The elapsed time, and separately the time spent restoring packages | AC-08, NFR ≤ 30 s excluding package restore |
 
-The two times are reported separately on purpose. Creating the module's initial migration restores
-packages and builds the host, which is exactly what the non-functional requirement's target
-excludes, so folding it into one number would make the figure the requirement is measured by
-meaningless.
+The two times are reported separately on purpose. The §6 target is "≤ 30 s excluding package
+restore" and it is measured by the elapsed figure, so the package restores creating the migration
+needs are reported apart from it. Everything else the generator does stays inside that figure,
+including the build the migration needs — that is the generator's own work, not a restore.
 
 ## Output on failure
 

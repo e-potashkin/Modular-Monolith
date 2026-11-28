@@ -73,9 +73,9 @@ is reviewed again.
 
 | # | Task | Layer | Owner | Estimate | Blocked by | Status | Step |
 |---|---|---|---|---|---|---|---|
-| G1 | Compose the end-to-end test the way the host composes | tests | Eugene Potashkin | S | — | todo | — |
-| G2 | Correct the rollback of the host's build output | app | Eugene Potashkin | S | — | todo | — |
-| G3 | Close the remaining Docker hole and correct the elapsed figure | tests | Eugene Potashkin | S | — | todo | — |
+| G1 | Compose the end-to-end test the way the host composes | tests | Eugene Potashkin | S | — | done | COMMIT |
+| G2 | Correct the rollback of the host's build output | app | Eugene Potashkin | S | — | done | COMMIT |
+| G3 | Close the remaining Docker hole and correct the elapsed figure | tests | Eugene Potashkin | S | — | done | COMMIT |
 | G4 | Assert the three paths nothing proves | tests | Eugene Potashkin | M | G2 | todo | — |
 | G5 | Correct the documents and bound the job again | docs | Eugene Potashkin | S | G3 | todo | — |
 

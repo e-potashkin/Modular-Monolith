@@ -117,8 +117,11 @@ public static class ModuleNameDatabase
     {
         for (var current = exception; current is not null; current = current.InnerException)
         {
-            if (current is System.Net.Sockets.SocketException or TimeoutException
-                or System.IO.IOException { InnerException: System.Net.Sockets.SocketException })
+            // Not TimeoutException: Testcontainers raises that when the container STARTED and its
+            // wait strategy never completed — a resource limit, or an image that never becomes
+            // ready. That is a failure worth reporting, not an absent daemon, and treating it as
+            // one is the silent pass this predicate exists to prevent.
+            if (current is System.Net.Sockets.SocketException)
             {
                 return true;
             }

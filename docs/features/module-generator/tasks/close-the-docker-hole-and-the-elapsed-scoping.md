@@ -8,8 +8,8 @@ acs: ["AC-08"]
 files_hint: ["src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/OrdersDatabase.cs", ".template/module/create-module.sh", "docs/features/module-generator/contracts/cli.md"]
 owner: "Eugene Potashkin"
 estimate: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 source: "review-2026-11-30 findings S4, S8"
 ---
 

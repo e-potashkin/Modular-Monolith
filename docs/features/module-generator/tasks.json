@@ -759,7 +759,7 @@
         ".template/module/content/"
       ],
       "file": "docs/features/module-generator/tasks/compose-the-end-to-end-test-through-addmodules.md",
-      "status": "todo",
+      "status": "done",
       "source": "review-2026-11-30 findings T2, S5"
     },
     {
@@ -775,7 +775,7 @@
         ".template/module/create-module.sh"
       ],
       "file": "docs/features/module-generator/tasks/correct-the-rollback-of-host-build-output.md",
-      "status": "todo",
+      "status": "done",
       "source": "review-2026-11-30 findings S1, S3"
     },
     {
@@ -793,7 +793,7 @@
         "docs/features/module-generator/contracts/cli.md"
       ],
       "file": "docs/features/module-generator/tasks/close-the-docker-hole-and-the-elapsed-scoping.md",
-      "status": "todo",
+      "status": "done",
       "source": "review-2026-11-30 findings S4, S8"
     },
     {

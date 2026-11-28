@@ -12,9 +12,9 @@ using ModularMonolith.Contracts.ModuleName.Requests;
 using ModularMonolith.Contracts.ModuleName.Responses;
 using ModularMonolith.Modules.ModuleName.Api;
 using ModularMonolith.Modules.ModuleName.Application;
-using ModularMonolith.Modules.ModuleName.Infrastructure;
+using ModularMonolith.SharedKernel.Api.Modules;
 using ModularMonolith.SharedKernel.Application;
-using ModularMonolith.SharedKernel.Application.Persistence;
+using ModularMonolith.SharedKernel.Infrastructure;
 
 using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.EntityName;
 
@@ -62,8 +62,9 @@ public sealed class PlaceEntityNameEndToEndTests
     }
 
     /// <summary>
-    /// The module hosted in memory against the container, with its real persistence — the same
-    /// registrations the host makes, on the database the module's migrations were applied to.
+    /// The module hosted in memory against the container, composed the way the host composes it:
+    /// the shared application services, then the module through its own <c>IModule</c>. Its real
+    /// persistence, on the database the module's migrations were applied to.
     /// </summary>
     private static async Task<RunningHost> StartAsync()
     {
@@ -74,9 +75,12 @@ public sealed class PlaceEntityNameEndToEndTests
             new Dictionary<string, string?> { ["ConnectionStrings:Postgres"] = ModuleNameDatabase.ConnectionString });
 
         builder.Services.AddSharedApplication(typeof(PlaceEntityNameCommand).Assembly);
-        builder.Services.AddInfrastructure(ModularMonolith.SharedKernel.Api.Modules.ModuleBase.DefaultMigrationOrder);
-        builder.Services.AddApi();
-        builder.Services.AddControllers().AddApplicationPart(typeof(ModuleNameController).Assembly);
+
+        // Through the registry, not by hand: AddModules finds the module, calls its own
+        // RegisterServices and adds its controllers to the pipeline as an application part. A
+        // module that stopped registering its persistence, or whose controllers never reached
+        // MVC, must fail here — wiring those by hand would hide exactly that.
+        builder.Services.AddModules(builder.Configuration, typeof(ModuleNameModule).Assembly);
         builder.Services
             .AddAuthentication(ApiTestScheme.Name)
             .AddScheme<ApiTestSchemeOptions, ApiTestScheme>(ApiTestScheme.Name, null);

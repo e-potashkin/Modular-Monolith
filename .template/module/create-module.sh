@@ -122,7 +122,7 @@ generate() {
 # Wiring, verification and rollback (exit 4). The rollback restores byte-for-byte copies of the two
 # changed files and removes only the ONE recorded module folder; it never deletes by pattern.
 BACKUP_DIR=""; MODULE_DIR=""; FILTER_FILE=""; SHARED_DIR=""; FILTER_DIR_EXISTED=""
-HOST_OBJ=""; HOST_OBJ_EXISTED=""
+HOST_OUT=""; HOST_OBJ_EXISTED=""
 FILTER_DIR="$REPO/solution-filters"
 LAYERS=(Domain Application Infrastructure Api Contracts)
 TESTS=(UnitTests IntegrationTests ApiTests)
@@ -135,10 +135,10 @@ record() { # before acting: pristine copies of what the wiring will change, and 
   # the generated nuget props from a csproj that references the new module. Undoing the csproj
   # without undoing those leaves a `dotnet build --no-restore` resolving against an assets file
   # that names projects the rollback has deleted.
-  HOST_OBJ="$(dirname "$HOST_CSPROJ")/obj"
-  if [ -d "$HOST_OBJ" ]; then
+  HOST_OUT="$(dirname "$HOST_CSPROJ")"
+  if [ -d "$HOST_OUT/obj" ]; then
     HOST_OBJ_EXISTED=yes
-    cp -R "$HOST_OBJ" "$BACKUP_DIR/host-obj"
+    cp -R "$HOST_OUT/obj" "$BACKUP_DIR/host-obj"
   else
     HOST_OBJ_EXISTED=no
   fi
@@ -169,11 +169,21 @@ rollback() { # site-message
     rm -rf "$SHARED_DIR" || true
     [ ! -e "$SHARED_DIR" ] || failed+=("shared/ModularMonolith.Contracts/$NAME")
   fi
-  if [ -n "$HOST_OBJ" ]; then
-    rm -rf "$HOST_OBJ" || true
-    if [ "$HOST_OBJ_EXISTED" = yes ]; then
-      cp -R "$BACKUP_DIR/host-obj" "$HOST_OBJ" || failed+=("src/Host/ModularMonolith.Host/obj")
+  if [ -n "$HOST_OUT" ]; then
+    # bin as well as obj: the host deps.json names the module assemblies and sits beside them in
+    # bin, and that manifest is what discovery reads. Read back before restoring — without it a
+    # surviving directory would receive the backup INSIDE itself, the copy would succeed, and the
+    # run would claim a restored checkout.
+    rm -rf "$HOST_OUT/obj" "$HOST_OUT/bin" || true
+    if [ -e "$HOST_OUT/obj" ] || [ -e "$HOST_OUT/bin" ]; then
+      failed+=("src/Host/ModularMonolith.Host/obj and bin")
+    elif [ "$HOST_OBJ_EXISTED" = yes ]; then
+      cp -R "$BACKUP_DIR/host-obj" "$HOST_OUT/obj" || failed+=("src/Host/ModularMonolith.Host/obj")
     fi
+
+    # The restored project file keeps its original timestamp and the outputs just removed were
+    # newer, so touch it: otherwise MSBuild can judge the host up to date and skip the rebuild.
+    touch "$HOST_CSPROJ" 2>/dev/null || true
   fi
   if [ ${#failed[@]} -gt 0 ]; then
     echo "create-module: $1" >&2
@@ -253,7 +263,7 @@ run_ef_migrations_add() { # infrastructure-project-dir
     --output-dir Persistence/Migrations
 }
 
-MIGRATION_SECONDS=0
+RESTORE_SECONDS=0
 
 create_migration() {
   # A module with no migration never gets its schema or its table from the migration pass, so
@@ -263,21 +273,22 @@ create_migration() {
   local log started
   log="$(mktemp)"
   started=$SECONDS
+  # Only the package restores are subtracted from the reported elapsed time. The §6 target
+  # excludes package restore and nothing else, so the build and the EF invocation below — the
+  # generator's own work — stay inside the figure that target is measured by.
 
   # The EF tools build the startup project, which now references the new module, so its package
   # assets must exist first. On failure the tool's own output is shown: it carries the compile
   # error, and a bare "it did not work" leaves the author with nowhere to look.
   if ! (cd "$REPO" && dotnet restore "$HOST_CSPROJ" >"$log" 2>&1) \
     || ! (cd "$REPO" && dotnet tool restore >>"$log" 2>&1) \
-    || ! (cd "$REPO" && dotnet build "$HOST_CSPROJ" --no-restore >>"$log" 2>&1) \
+    || ! { RESTORE_SECONDS=$((SECONDS - started)); (cd "$REPO" && dotnet build "$HOST_CSPROJ" --no-restore >>"$log" 2>&1); } \
     || ! (cd "$REPO" && run_ef_migrations_add "$infra" >>"$log" 2>&1); then
     cat "$log" >&2
     rm -f "$log"
-    MIGRATION_SECONDS=$((SECONDS - started))
     return 1
   fi
   rm -f "$log"
-  MIGRATION_SECONDS=$((SECONDS - started))
 
   # The migration lands inside the module folder, which the rollback removes wholesale.
   [ -n "$(find "$infra/Persistence/Migrations" -name '*_InitialCreate.cs' ! -name '*.Designer.cs' -print -quit 2>/dev/null)" ] || return 1
@@ -317,10 +328,10 @@ report() {
   echo "  src/Host/ModularMonolith.Host/ModularMonolith.Host.csproj"
   echo "Next step: apply the migrations:"
   echo "  dotnet run --project src/Host/ModularMonolith.Host -- migrate"
-  # Reported apart from the total. Creating the migration restores packages and builds the host,
-  # which is what the non-functional requirement's target excludes, so folding it into one number
-  # would make the figure the requirement is measured by meaningless.
-  echo "Elapsed: $((SECONDS - START - MIGRATION_SECONDS))s (plus ${MIGRATION_SECONDS}s restoring and building to create the migration)"
+  # The §6 target is "<= 30 s excluding package restore", measured by this figure, so the package
+  # restores are reported apart from it. Everything else the generator does, the build the
+  # migration needs included, stays inside it.
+  echo "Elapsed: $((SECONDS - START - RESTORE_SECONDS))s (plus ${RESTORE_SECONDS}s restoring packages)"
 }
 
 main() {
