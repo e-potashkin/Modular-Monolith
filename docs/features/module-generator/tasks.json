@@ -813,7 +813,7 @@
         "tests/ModularMonolith.Host.Tests/MigrationStartModeTests.cs"
       ],
       "file": "docs/features/module-generator/tasks/assert-the-three-untested-paths.md",
-      "status": "todo",
+      "status": "done",
       "source": "review-2026-11-30 findings T4, S2, S7"
     },
     {

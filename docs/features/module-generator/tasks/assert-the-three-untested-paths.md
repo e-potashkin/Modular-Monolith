@@ -8,8 +8,8 @@ acs: ["AC-07", "AC-10"]
 files_hint: [".template/module/verify/verify-wrapper-rollback.sh", "tests/ModularMonolith.Host.Tests/MigrationStartModeTests.cs"]
 owner: "Eugene Potashkin"
 estimate: "M"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 source: "review-2026-11-30 findings T4, S2, S7"
 ---
 

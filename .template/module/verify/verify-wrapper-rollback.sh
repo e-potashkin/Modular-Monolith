@@ -112,10 +112,11 @@ while IFS= read -r f; do
   printf '%s' "$OUT" | grep -Fq -- "$f" || fail "the output does not list the created file $f"
 done <<<"$created"
 printf '%s' "$OUT" | grep -Fq -- "$SLNX_REL" || fail "the output does not list the changed file $SLNX_REL"
-# The migration's restore-and-build time is reported apart from the elapsed time, because the §6
-# target excludes package restore and is measured by the elapsed figure.
-printf '%s' "$OUT" | grep -Eq '^Elapsed: [0-9]+s \(plus [0-9]+s restoring and building to create the migration\)$' \
-  || fail "the elapsed line does not report the migration's build time separately. Output: $OUT"
+# The package restores are reported apart from the elapsed time, because the §6 target is
+# "<= 30 s excluding package restore" and is measured by the elapsed figure. Only the restores are
+# excluded: the build the migration needs is the generator's own work and stays inside it.
+printf '%s' "$OUT" | grep -Eq '^Elapsed: [0-9]+s \(plus [0-9]+s restoring packages\)$' \
+  || fail "the elapsed line does not report the package-restore time separately. Output: $OUT"
 printf '%s' "$OUT" | grep -Fq 'Next step: apply the migrations' \
   || fail "the output does not tell the author how to apply the migrations"
 printf '%s' "$OUT" | grep -Fq -- "$HOST_REL" || fail "the output does not list the changed file $HOST_REL"
@@ -134,6 +135,10 @@ expect_rollback() { # seam_value changed_site_regex
   # Decoys that a pattern-based rollback (rm src/Modules/*, rm -rf src/Modules) would destroy.
   : >"$W/src/Modules/.gitkeep"
   printf 'keep me\n' >"$W/src/Modules/NotesForMe.txt"
+  # The base copy is pruned of every bin and obj, so without this the host's build output never
+  # pre-exists and only the rollback's REMOVE path runs — its restore path would have no test.
+  mkdir -p "$W/src/Host/ModularMonolith.Host/obj"
+  printf 'pre-existing\n' >"$W/src/Host/ModularMonolith.Host/obj/marker.txt"
   before="$(snapshot)"
   set +e
   OUT="$(cd "$W" && CREATE_MODULE_FORCE_FAIL="$seam" bash .template/module/create-module.sh Orders 2>&1)"; CODE=$?
@@ -151,6 +156,10 @@ expect_rollback() { # seam_value changed_site_regex
     fail "seam=$seam: the tracked tree is not byte-identical to its pre-run snapshot"; }
   ! host_assets_mention_module Orders \
     || fail "seam=$seam: the host's project.assets.json still names the rolled-back module, so a later --no-restore build resolves against projects that are gone"
+  [ "$(cat "$W/src/Host/ModularMonolith.Host/obj/marker.txt" 2>/dev/null)" = "pre-existing" ] \
+    || fail "seam=$seam: the host's build output was not restored to what it was before the run"
+  [ ! -e "$W/src/Host/ModularMonolith.Host/obj/host-obj" ] \
+    || fail "seam=$seam: the backup was copied INSIDE the surviving directory instead of replacing it"
   echo "    ok: seam=$seam -> exit 4, named, restored, byte-identical, decoys intact"
 }
 
@@ -162,5 +171,21 @@ step "Exit 4: a solution filter that cannot be written is rolled back, leaving n
 expect_rollback filter 'filter|slnf'
 step "Exit 4: an initial migration that cannot be created is rolled back"
 expect_rollback migration 'migration'
+
+step "Exit 5: a rollback that cannot finish says so, and names what is still there"
+# Exit 5 exists so a caller reading only the status can tell a restored checkout from one that
+# needs a hand. Here the solution file is made unwritable, so the restore of it fails.
+fresh
+dotnet new uninstall "$W/.template/module" >/dev/null 2>&1 || true
+chmod a-w "$W/ModularMonolith.slnx"
+set +e
+OUT="$(cd "$W" && CREATE_MODULE_FORCE_FAIL=host bash .template/module/create-module.sh Orders 2>&1)"; CODE=$?
+set -e
+chmod u+w "$W/ModularMonolith.slnx"
+[ "$CODE" = 5 ] || fail "a rollback that could not restore the solution exited $CODE, expected 5. Output: $OUT"
+contains 'could not undo' || fail "exit 5 does not say the rollback could not undo its work. Output: $OUT"
+contains 'ModularMonolith.slnx' || fail "exit 5 does not name the path that is still there. Output: $OUT"
+contains 'by hand' || fail "exit 5 does not tell the author the clean-up is theirs. Output: $OUT"
+echo "    ok: exit 5 -> named the path, told the author it is theirs"
 
 echo "verify-wrapper-rollback.sh PASSED"
