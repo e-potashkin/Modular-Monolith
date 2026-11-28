@@ -182,10 +182,27 @@ clock would decide the order of recorded events, which is not the caller's to de
 ### AC-02 (US-01) — error, invalid input
 
 **Given** an authenticated calling service
-**When** it places an order whose caller reference is blank or longer than the stated limit, or
-whose order lines include a quantity that is not a positive whole number
+**When** it places an order whose caller reference is blank or longer than 64 characters, whose
+order lines carry a quantity that is not a whole number between 1 and 10,000, whose order lines
+name a product identifier that is not a GUID, or which carries more than 100 order lines
 **Then** the system blocks the placement, records no order, and tells the calling service which
 field is wrong and what the field must be
+
+The numbers are bounds, not business rules. 64 characters holds any reference a calling service
+is likely to mint, 10,000 and 100 lines bound one request without bounding any real order, and a
+GUID is the shape every identifier in this repository already takes. A service built from this
+skeleton raises any of them with a migration and a validator change.
+
+### AC-02b (US-01) — error, one product named on two lines
+
+**Given** an authenticated calling service
+**When** it places an order naming the same product on more than one order line
+**Then** the system blocks the placement, records no order, and tells the calling service which
+product is repeated
+
+Every stored order therefore holds at most one line per product. That is what lets AC-04 compare
+a retry against the stored order as a plain product-to-quantity match, with no rule about bags of
+repeated lines for two engineers to read differently.
 
 ### AC-03 (US-01) — domain invariant, an order needs at least one line
 
@@ -205,7 +222,8 @@ order it recorded the first time — unless the first attempt left follow-up wor
 which case AC-13b applies instead
 
 Two orders hold the same lines when they name the same products in the same quantities. The
-sequence the lines arrive in does not matter.
+sequence the lines arrive in does not matter. AC-02b refuses a placement naming one product
+twice, so each side of this comparison holds at most one line per product.
 
 A retry is invisible to the calling service in every case but one: when the first attempt stored
 the order and then failed partway through its follow-up work. AC-13b carves that exception, and
@@ -234,12 +252,25 @@ order belongs to
 **When** it confirms that order
 **Then** the system records the order as confirmed and confirms the change to the calling service
 
+### AC-05b (US-03) — happy path, cancelling a placed order
+
+**Given** an authenticated calling service whose caller identity names the customer a placed
+order belongs to
+**When** it cancels that order
+**Then** the system records the order as cancelled and confirms the change to the calling service
+
 ### AC-06 (US-03) — domain invariant, the lifecycle has no way back
 
 **Given** an order that is already confirmed, and an authenticated calling service that owns it
 **When** the calling service attempts to cancel the order
 **Then** the system blocks the change, leaves the order confirmed, and tells the calling service
 that a confirmed order can no longer be cancelled
+
+Confirmed and cancelled are both final, and every move out of either is blocked the same way. So
+is repeating a move already applied: confirming a confirmed order, cancelling a cancelled one,
+confirming a cancelled one and cancelling a confirmed one each leave the order as it is and tell
+the calling service that the order's state forbids the move. US-02's retry-safety covers placing
+an order and nothing else.
 
 ### AC-06b (US-03) — domain invariant, two transitions racing on one order
 
@@ -251,6 +282,12 @@ and must be read again, and the order ends in one of the two states rather than 
 A guard predicate the handler asks is only a rule while nothing changes the order between the
 asking and the storing. This criterion is what makes the guard true under load rather than only
 in a single-threaded test.
+
+The order carries a version the service keeps and the calling service never sees. Confirming and
+cancelling carry the order's identifier and nothing else; the loser's store fails because the
+version moved on. The accepted cost is that a calling service deciding from a reading it took
+long ago still wins when nothing raced, because nothing it sends says which version it decided
+about.
 
 ### AC-07 (US-03) — authorization, acting on another customer's order
 
@@ -272,8 +309,15 @@ as a caller who guessed wrong.
 **Given** an authenticated calling service whose caller identity names the customer an order
 belongs to
 **When** it fetches that order by its identifier
-**Then** the system returns the order's lines, its caller reference and its current lifecycle
-state, and changes nothing
+**Then** the system returns the order's lines as product identifiers and quantities, its caller
+reference, its current lifecycle state, the moment the system placed it, and whether its
+follow-up work is still unfinished, and changes nothing
+
+The customer is not returned: the calling service is the customer, so sending it back would tell
+the caller only what it supplied. The unfinished-follow-up fact is returned because a calling
+service that met AC-13b's failure needs some way to watch the order reach a healthy state. That
+fact bears on the placement path alone — an order whose follow-up work is unfinished can still
+be confirmed, cancelled and read.
 
 ### AC-09 (US-04) — authorization, reading another customer's order
 
@@ -295,6 +339,18 @@ A fallback here would be worse than a refusal. Every caller lacking a readable i
 share one customer, so their caller references would collide, and the retry-safe path would hand
 one caller another caller's order while reporting success.
 
+The system tells this caller plainly that its identity carries no usable customer. That is the
+one deliberate exception to the uniform "not found" of AC-07 and AC-09, and it is safe to make:
+a caller with no readable customer is refused before any order is looked up, so no answer it
+receives can tell it which identifiers are real. The refusal covers every order action, the read
+of AC-08 included, and is reached before ownership is consulted.
+
+The module reads the customer from one named claim on the authenticated caller. The claim's name
+is configuration, so a deployment's own scheme decides which claim it emits, and the skeleton
+still chooses no scheme. The value must parse as the identifier shape this repository uses
+everywhere — a GUID. This criterion is what happens when that claim is absent, blank, or does
+not parse.
+
 ### AC-11 (US-01) — cross-context, identifiers this module does not own
 
 **Given** an authenticated calling service placing an order whose order lines name products this
@@ -312,11 +368,17 @@ rule 4 forbids. A wrong identifier surfaces in whatever context owns it.
 ### AC-12 (US-05) — the module teaches the convention rather than breaking it
 
 **Given** a module author reading the Orders module after this feature ships
-**When** they look for how a business rule is reached, what the order owns, and what a retried
-placement does
-**Then** they find each one worked through in the module's own code, and no file in the module —
-nor in the module's folder of the shared wire contract — still carries the marker that says it is
-a sample to be deleted
+**When** they look for the six conventions §7 counts — how a business rule is reached, what the
+order owns, what a retried placement does, how an ownership decision is made, how a transition
+stays safe when two callers race, and how a raised domain event reaches a handler
+**Then** they find each one worked through, and no file in the module — nor in the module's
+folder of the shared wire contract — still carries the marker that says it is a sample to be
+deleted
+
+Five of the six are worked through in the Orders module itself. The sixth — a domain event
+reaching a handler — is worked through in the shared kernel, because §1 holds the Orders module
+to registering no handler for its own events. The module author finds the aggregate raising the
+event here and the dispatcher delivering it there.
 
 The marker remains in the generator's own template content, which is where it belongs: the
 generator exists to emit a sample that a module author deletes.
@@ -328,13 +390,30 @@ generator exists to emit a sample that a module author deletes.
 **Then** the shared kernel hands the event to that handler, and a unit of work that did not
 commit hands it to nobody
 
+Every handler registered for the event runs, even after one of them fails. The failures are
+collected, and the action the calling service asked for reports failure when any handler failed.
+An event a handler raises in turn is not dispatched in the same pass: the dispatcher makes one
+pass over the events the committed unit of work raised, and no more.
+
 ### AC-13b (US-02) — a handler that fails after the commit is not silently lost
 
 **Given** a calling service placing an order, where the order is stored successfully and a
 handler for one of its domain events then fails
 **When** the calling service is answered, and later retries the same placement
-**Then** the first answer reports failure, the retry does not simply report success, and the work
-the failed handler owed is attempted again
+**Then** the first answer reports failure and names the order as stored but incomplete, the order
+carries the fact that its follow-up work is unfinished, and the retry attempts that work again —
+reporting success with the identifier recorded the first time once the work finishes, and
+reporting failure again while it still fails
+
+The Orders module registers no handler for its own events, as §1 states. The handler that fails
+in this criterion is one the shared kernel's own tests register. The unfinished-follow-up fact is
+written by the placement path whenever any handler for that unit of work fails after the commit,
+so the rule has a path a test can break without the example module growing a handler whose only
+purpose is to be an example.
+
+A retry is therefore always the calling service's right move: it either finishes the owed work
+and reports success, or reports failure and leaves the order for the next attempt. The work a
+handler owes must itself be safe to repeat, because a retry runs it again.
 
 Reporting failure for a request that stored an order is deliberate, and the spec says so plainly:
 a failure here does not mean nothing was recorded. The alternative — reporting success and
@@ -360,12 +439,17 @@ measurement, no round-trip counter and no throughput smoke test in the repositor
 the only smoke test that exists boots the host. A target whose measurement is never built is
 decoration, so building each one is part of the work, not a later improvement.
 
+The latency and throughput measurements run on hardware this repository does not control, where
+a figure moves for reasons unrelated to the change under test. They publish their figures and do
+not fail the automated build; those targets are budgets a person reviews. The round-trip counter
+and the two concurrency tests are deterministic, so those do fail the build.
+
 | Aspect | Target | Measurement |
 |---|---|---|
-| Latency p95, placing an order | ≤ 200 ms | the module's integration suite, against a container-backed database on the automated build's hardware |
-| Latency p95, fetching one order | ≤ 100 ms | the same suite, same hardware |
-| Database round trips per order command | ≤ 2 | a test that counts the commands a single order action issues; it fails on a third |
-| Throughput | ≥ 50 requests per second per instance for placing an order | a smoke test in the automated build |
+| Latency p95, placing an order | ≤ 200 ms | the module's integration suite, against a container-backed database on the automated build's hardware; 20 warm-up requests, then 200 measured. The figure is published; a miss does not fail the build |
+| Latency p95, fetching one order | ≤ 100 ms | the same suite, the same hardware, the same 20 warm-up and 200 measured requests. Published; a miss does not fail the build |
+| Database round trips per order command | ≤ 2 | a test counting the statements one order command issues inside its own transaction — the check-before-execute read and the write. The commit, and any work a handler does after it, fall outside the budget. It fails on a third statement |
+| Throughput | ≥ 50 requests per second per instance for placing an order | a smoke test in the automated build: 10 seconds of warm-up, then 30 seconds measured at a fixed concurrency. The figure is published; a miss does not fail the build |
 | Retry safety under concurrency | exactly one order per customer and caller reference, however many attempts arrive at once | a test issuing concurrent identical placements and counting the stored rows |
 | Lifecycle safety under concurrency | of two transitions racing on one order, exactly 1 takes effect | a test confirming and cancelling one order at the same time and asserting the loser is refused |
 | Availability | 0 new external dependencies | the readiness probe in the shared kernel: the count of dependencies it probes is unchanged by this feature. No availability percentage is set here — the skeleton serves no traffic, so one would be a number with nothing behind it |
