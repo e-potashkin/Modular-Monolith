@@ -7,6 +7,16 @@
 set -euo pipefail
 W="${1:?usage: blank-modules.sh <repository copy>}"
 [ -f "$W/ModularMonolith.slnx" ] || { echo "blank-modules: $W is not a repository copy" >&2; exit 1; }
+
+# The checks above are satisfied by the tracked tree itself, and what follows deletes every module,
+# every solution filter and every module's wire contracts. Refuse the repository this script lives
+# in, and refuse any directory that contains it: a copy is somewhere else by definition.
+SELF_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
+TARGET="$(cd "$W" && pwd -P)"
+if [ "$TARGET" = "$SELF_REPO" ] || case "$SELF_REPO/" in "$TARGET"/*) true ;; *) false ;; esac; then
+  echo "blank-modules: refusing to blank '$TARGET': it is, or contains, this script's own repository ($SELF_REPO). Pass a scratch copy." >&2
+  exit 1
+fi
 rm -rf "$W/src/Modules" "$W/solution-filters"
 mkdir -p "$W/src/Modules"
 # Each module also owns a folder of wire contracts in the shared package project.
