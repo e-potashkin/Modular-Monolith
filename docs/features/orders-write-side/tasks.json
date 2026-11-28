@@ -1,0 +1,317 @@
+{
+  "slug": "orders-write-side",
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Expose tracked and untracked queryables from the shared repository",
+      "layer": "infra",
+      "deps": [],
+      "acs": [
+        "AC-04",
+        "AC-08"
+      ],
+      "dod": "Both queryables exist and `OrderRepository` derives from the shared implementation",
+      "files_hint": [
+        "src/SharedKernel/ModularMonolith.SharedKernel.Application/Persistence",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Persistence",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/Persistence/OrderRepository.cs"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t1-shared-repository-queryables.md",
+      "status": "todo"
+    },
+    {
+      "id": "T2",
+      "title": "Dispatch domain events from a SaveChanges interceptor",
+      "layer": "infra",
+      "deps": [],
+      "acs": [
+        "AC-13"
+      ],
+      "dod": "A committed save reaches every handler; a rolled-back one reaches none",
+      "files_hint": [
+        "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Persistence",
+        "tests/ModularMonolith.SharedKernel.Tests"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t2-domain-event-dispatcher.md",
+      "status": "todo"
+    },
+    {
+      "id": "T3",
+      "title": "Model the order aggregate, its lines and its placement event",
+      "layer": "domain",
+      "deps": [],
+      "acs": [
+        "AC-01",
+        "AC-03",
+        "AC-11"
+      ],
+      "dod": "`Place` builds an order with its lines and refuses an empty line set",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Domain",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t3-order-aggregate-and-lines.md",
+      "status": "todo"
+    },
+    {
+      "id": "T4",
+      "title": "Add the lifecycle guard and the confirm and cancel moves",
+      "layer": "domain",
+      "deps": [
+        "T3"
+      ],
+      "acs": [
+        "AC-05",
+        "AC-05b",
+        "AC-06"
+      ],
+      "dod": "All nine source-target transition pairs behave as the table says",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Domain",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t4-lifecycle-guard-and-moves.md",
+      "status": "todo"
+    },
+    {
+      "id": "T5",
+      "title": "Map the lifecycle columns and the unique caller reference, and add their migration",
+      "layer": "migration",
+      "deps": [
+        "T3"
+      ],
+      "acs": [
+        "AC-04b",
+        "AC-14"
+      ],
+      "dod": "The lifecycle columns and the unique index apply and revert cleanly",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/Persistence",
+        "docs/features/orders-write-side/migrations/01_extend_orders_lifecycle.up.sql",
+        "docs/features/orders-write-side/migrations/01_extend_orders_lifecycle.down.sql"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t5-map-lifecycle-and-reference-index.md",
+      "status": "todo"
+    },
+    {
+      "id": "T6",
+      "title": "Map the order lines as an owned collection and add their migration",
+      "layer": "migration",
+      "deps": [
+        "T5"
+      ],
+      "acs": [
+        "AC-02b",
+        "AC-14"
+      ],
+      "dod": "`order_lines` exists with its composite key, and round-trips through the context",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/Persistence",
+        "docs/features/orders-write-side/migrations/02_create_order_lines.up.sql",
+        "docs/features/orders-write-side/migrations/02_create_order_lines.down.sql"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t6-map-order-lines-and-migration.md",
+      "status": "todo"
+    },
+    {
+      "id": "T7",
+      "title": "Validate the placement request's shape and ranges",
+      "layer": "app",
+      "deps": [
+        "T3"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-02b",
+        "AC-03"
+      ],
+      "dod": "Every bound in AC-02 is asserted at its boundary, and all failures report together",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Orders",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t7-placement-validator.md",
+      "status": "todo"
+    },
+    {
+      "id": "T8",
+      "title": "Place an order retry-safely, with the module's error catalog",
+      "layer": "app",
+      "deps": [
+        "T1",
+        "T2",
+        "T5",
+        "T6",
+        "T7"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-04",
+        "AC-04b",
+        "AC-04c",
+        "AC-11",
+        "AC-13b"
+      ],
+      "dod": "Two identical placements leave one row and return one identifier",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Orders",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t8-place-order-handler.md",
+      "status": "todo"
+    },
+    {
+      "id": "T9",
+      "title": "Confirm and cancel an order under the guard and the concurrency token",
+      "layer": "app",
+      "deps": [
+        "T4",
+        "T8"
+      ],
+      "acs": [
+        "AC-05",
+        "AC-05b",
+        "AC-06",
+        "AC-06b",
+        "AC-07"
+      ],
+      "dod": "Each refused transition returns its code and leaves the order unmoved",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Orders",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t9-confirm-and-cancel-handlers.md",
+      "status": "todo"
+    },
+    {
+      "id": "T10",
+      "title": "Read one order back through a projected query",
+      "layer": "app",
+      "deps": [
+        "T8"
+      ],
+      "acs": [
+        "AC-08",
+        "AC-09"
+      ],
+      "dod": "The read returns all seven facts and writes nothing",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Orders",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t10-get-order-query.md",
+      "status": "todo"
+    },
+    {
+      "id": "T11",
+      "title": "Expose the four endpoints and their wire contract",
+      "layer": "ports",
+      "deps": [
+        "T8",
+        "T9",
+        "T10"
+      ],
+      "acs": [
+        "AC-10"
+      ],
+      "dod": "Four routes exist, none anonymous, and the module maps no status code",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Api",
+        "shared/ModularMonolith.Contracts/Orders",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t11-endpoints-and-wire-contract.md",
+      "status": "todo"
+    },
+    {
+      "id": "T12",
+      "title": "Prove retry safety and lifecycle safety under concurrency",
+      "layer": "tests",
+      "deps": [
+        "T8",
+        "T9"
+      ],
+      "acs": [
+        "AC-04b",
+        "AC-06b"
+      ],
+      "dod": "Both races behave as specified, and both tests go red when their rule is removed",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t12-concurrency-tests.md",
+      "status": "todo"
+    },
+    {
+      "id": "T13",
+      "title": "Count the database round trips an order command issues",
+      "layer": "tests",
+      "deps": [
+        "T8"
+      ],
+      "acs": [
+        "AC-01"
+      ],
+      "dod": "A placement issues at most two round trips, and a third fails the build",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t13-round-trip-counter.md",
+      "status": "todo"
+    },
+    {
+      "id": "T14",
+      "title": "Measure placement and read latency, and placement throughput",
+      "layer": "tests",
+      "deps": [
+        "T11"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-08"
+      ],
+      "dod": "Three figures are published by the build, and a miss does not fail it",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t14-latency-and-throughput-harness.md",
+      "status": "todo"
+    },
+    {
+      "id": "T15",
+      "title": "Retarget the generator's parity check away from Orders",
+      "layer": "docs",
+      "deps": [],
+      "acs": [
+        "AC-12"
+      ],
+      "dod": "The parity check passes against the rewritten Orders module",
+      "files_hint": [
+        ".template/module/verify/verify-parity.sh",
+        "AGENTS.md"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t15-retarget-parity-check.md",
+      "status": "todo"
+    },
+    {
+      "id": "T16",
+      "title": "Remove every sample marker and verify none remains",
+      "layer": "docs",
+      "deps": [
+        "T11",
+        "T15"
+      ],
+      "acs": [
+        "AC-12"
+      ],
+      "dod": "No file under `src/` or `shared/` still carries the sample marker",
+      "files_hint": [
+        "src/Modules/Orders",
+        "shared/ModularMonolith.Contracts/Orders",
+        "AGENTS.md"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t16-remove-sample-markers.md",
+      "status": "todo"
+    }
+  ]
+}

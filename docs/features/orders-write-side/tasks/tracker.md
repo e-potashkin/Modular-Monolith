@@ -1,0 +1,28 @@
+# Tracker — orders-write-side
+
+> Status of every task in the epic. `implement` updates **Status** and **Step** after every
+> subagent it runs (and commits them with the task), so this table shows where the run is right now.
+> Status: `todo` · `in_progress` · `blocked` · `review` · `done`.
+> Step: `SELECT` · `RED` · `GREEN` · `REFACTOR` · `GATE` · `REVIEW` · `COMMIT` (`—` before the task starts).
+> A `blocked` row carries its reason in Step, e.g. `GATE — lint red after 3 retries`.
+
+| # | Task | Layer | Owner | Estimate | Blocked by | Status | Step |
+|---|---|---|---|---|---|---|---|
+| T1 | Expose tracked and untracked queryables from the shared repository | infra | Eugene Potashkin | M | — | todo | — |
+| T2 | Dispatch domain events from a SaveChanges interceptor | infra | Eugene Potashkin | L | — | todo | — |
+| T3 | Model the order aggregate, its lines and its placement event | domain | Eugene Potashkin | M | — | todo | — |
+| T4 | Add the lifecycle guard and the confirm and cancel moves | domain | Eugene Potashkin | S | T3 | todo | — |
+| T5 | Map the lifecycle columns and the unique caller reference, and add their migration | migration | Eugene Potashkin | M | T3 | todo | — |
+| T6 | Map the order lines as an owned collection and add their migration | migration | Eugene Potashkin | M | T5 | todo | — |
+| T7 | Validate the placement request's shape and ranges | app | Eugene Potashkin | S | T3 | todo | — |
+| T8 | Place an order retry-safely, with the module's error catalog | app | Eugene Potashkin | L | T1, T2, T5, T6, T7 | todo | — |
+| T9 | Confirm and cancel an order under the guard and the concurrency token | app | Eugene Potashkin | M | T4, T8 | todo | — |
+| T10 | Read one order back through a projected query | app | Eugene Potashkin | S | T8 | todo | — |
+| T11 | Expose the four endpoints and their wire contract | ports | Eugene Potashkin | M | T8, T9, T10 | todo | — |
+| T12 | Prove retry safety and lifecycle safety under concurrency | tests | Eugene Potashkin | M | T8, T9 | todo | — |
+| T13 | Count the database round trips an order command issues | tests | Eugene Potashkin | S | T8 | todo | — |
+| T14 | Measure placement and read latency, and placement throughput | tests | Eugene Potashkin | M | T11 | todo | — |
+| T15 | Retarget the generator's parity check away from Orders | docs | Eugene Potashkin | S | — | todo | — |
+| T16 | Remove every sample marker and verify none remains | docs | Eugene Potashkin | S | T11, T15 | todo | — |
+
+**Total:** 16 tasks, ~14.0 person-days.
