@@ -77,8 +77,9 @@ Target layout. Nothing below exists yet; the scaffold stage creates it.
 
 ## Conventions (the rules a new feature must match)
 
-No source exists yet, so these name the file that will carry each convention rather than citing a
-line. The scaffold stage materializes them; from then on they are citable.
+The source exists now: the skeleton, the generator and one generated module, `Orders`. The paths
+below are real. `reflects_commit` in the frontmatter still predates all of it — regenerating this
+map is `survey`'s job, not a hand edit.
 
 - **Module wiring / registration:** each module is a type implementing the instance `IModule`, normally deriving from `ModuleBase` and marked `[Module]`; the host discovers modules from its dependency manifest (project libraries named `*.Modules.*`), so declaring the dependency is the only edit and there is no per-module call — `src/SharedKernel/…Api/Modules/`, `src/Modules/<M>/…Api/<M>Module.cs`. Note: `reflects_commit` predates this contract; regenerating the map is `survey`'s job
 - **Error handling:** handlers return `ErrorOr<T>`; no exceptions for expected failures. One base controller maps error type to status code, puts `code` in the `ProblemDetails` extensions, copies error metadata through, and folds validation errors into `ValidationProblemDetails` — `src/SharedKernel/…Api/Controllers/ApiController.cs`
@@ -86,7 +87,9 @@ line. The scaffold stage materializes them; from then on they are citable.
 - **Persistence / DB access:** one `DbContext` per module, registered scoped and **never pooled**, because a recycled context can carry state from one unit of work into the next. Repository plus unit of work over the context — `src/Modules/<M>/…Infrastructure/Persistence/`
 - **Migrations:** EF Core, owned by the module, in the module's Infrastructure project. One schema per module plus a `core` schema; each context's migrations-history table sits in its own schema under EF Core's default name. A shared entity mapped by more than one context is excluded from all but the owning context's migrations with `ExcludeFromMigrations` — `src/Modules/<M>/…Infrastructure/Migrations/`
 - **Tests:** TUnit with TUnit.Assertions; unit tests beside the module, integration tests against real dependencies via Testcontainers, database state reset by Respawn — `src/Modules/<M>/tests/`
-- **Inter-module communication:** never a direct table read. Either a module contract (a synchronous in-process call through `…Contracts`) or an integration event over the broker — `src/Modules/<M>/…Contracts/`
+- **Inter-module communication:** never a direct table read. Either a module contract (a synchronous in-process call through `…Contracts`) or an integration event over the broker — `src/Modules/<M>/…Contracts/`. The broker half is not built yet; the outbox table exists in `core`, the messaging does not. Do not confuse a module's `…Contracts` with `shared/ModularMonolith.Contracts`, which is the public HTTP wire contract and the only packable project
+- **Style:** StyleCop through `StyleCop.ruleset` at the repository root, with `TreatWarningsAsErrors`, so a violation fails the build. Extension methods are C# 14 extension blocks — `StyleCop.ruleset`, `Directory.Build.props`
+- **Observability:** Serilog from the `Serilog` configuration section; traces and log export over OTLP behind `OTEL_EXPORTER_OTLP_ENDPOINT`, unset meaning console only — `src/SharedKernel/…Api/Observability/Telemetry.cs`
 - **Boundary rules, enforced:** no cross-module table mapping, no cross-schema foreign keys, no project reference from one module's internals to another's — `tests/ModularMonolith.ArchitectureTests/`
 
 ## Datastores

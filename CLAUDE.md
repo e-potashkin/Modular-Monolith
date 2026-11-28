@@ -8,15 +8,18 @@ The reasoning behind the irreversible choices lives in `docs/adr/`; this file is
 ```
 src/Host/ModularMonolith.Host          HTTP host; also the migration runner (`-- migrate`)
 src/SharedKernel/*.Domain              entities, domain events, abstractions — depends on nothing
-src/SharedKernel/*.Application         CQRS contracts, pipeline behaviours, tenancy ports
-src/SharedKernel/*.Infrastructure      persistence, tenancy, health checks, migration targets
-src/SharedKernel/*.Api                 module discovery, base controller
+src/SharedKernel/*.Application         CQRS contracts, pipeline behaviours, feature flags
+src/SharedKernel/*.Infrastructure      persistence, health checks, migration targets
+src/SharedKernel/*.Api                 module discovery, base controller, telemetry, start modes
 src/SharedKernel/*.TestUtilities       shared fixtures
 src/Modules/<Module>/                  one folder per module, five projects + tests/
 shared/ModularMonolith.Contracts       the public wire contract, one folder per module;
                                        the only packable project
 tests/ModularMonolith.ArchitectureTests  the boundary rules, enforced
 tests/ModularMonolith.Host.Tests       the skeleton smoke test
+.template/module/                      the generator: template, wrapper, verify scripts
+solution-filters/<Module>.slnf         one per module, written by the generator
+Dockerfile, docker-compose*.yml        the image, and two compose projects
 ```
 
 ## The rules that matter
@@ -81,6 +84,11 @@ file is the thing to correct.
   endpoint requires an authenticated caller. The one opt-out is the generated example endpoint,
   which is `[AllowAnonymous]` so a fresh module is callable before a scheme exists; it is deleted
   with the rest of the sample.
+- **Style is enforced by the build.** StyleCop runs through `StyleCop.ruleset` at the repository
+  root, and `TreatWarningsAsErrors` makes every violation an error. Change a severity in the
+  ruleset, not with a scattered `#pragma`; a scoped suppression carries a comment saying why.
+- **Extension methods are C# 14 extension blocks** — `extension(IServiceCollection services) { … }`
+  — not `this`-parameter methods. The receiver is not a parameter, so it carries no `<param>` tag.
 - **Feature flags.** A command or query that should run only while a feature is on implements
   `IFeatureGatedRequest` and declares its own check; `FeatureFlagBehavior` runs it before
   validation, so a request for a feature that is off does not report the shape of its input.

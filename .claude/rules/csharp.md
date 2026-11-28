@@ -36,6 +36,9 @@ paths:
 - **StyleCop** is enforced at build time through `StyleCop.ruleset` at the repository root; `.editorconfig` drives the IDE. Severities live in the ruleset — change them there, not with a scattered `#pragma`.
 - A scoped suppression needs a comment saying why. There are three in the shared kernel for `SA1649`, where a file deliberately groups a few small related contracts.
 - Nullable reference types are on.
+- An extension method is a **C# 14 extension block**: `extension(IServiceCollection services) { … }`,
+  with the members inside. Do not add a `this`-parameter method. The receiver is not a parameter,
+  so it gets no `<param>` tag — leaving one is a dangling doc reference and the build fails on it.
 - NuGet versions are centrally managed in `Directory.Packages.props`; a `PackageReference` carries no `Version`.
 - File naming: `*Command.cs`, `*Query.cs`, `*Request.cs`, `*Response.cs`, one public type per file.
 - Wire DTOs live in `Requests/` and `Responses/` folders under `shared/ModularMonolith.Contracts/<Module>/`.
