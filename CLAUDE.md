@@ -54,10 +54,20 @@ another module's internals though its contracts are open (rule 4). Those three s
 vacuous when the first module landed, and each one also has a test that fails against a
 deliberately broken fixture.
 
-Rules 1, 2, 6 and 7 are still conventions that nothing checks, as is the second half of rule 5: a
-module's presentation layer could use another module's folder in the shared wire contract and no
-test would complain. A rule nothing checks is a rule that erodes. Rule 3 was measured once against
-EF Core 11 and the PostgreSQL provider, as ADR-0004 records; it has no standing test either.
+Rules 1 and 2 gained checks with the module generator, outside the architecture suite. Rule 1 is
+enforced at startup — `ModuleRegistry` refuses two modules claiming one name or one schema, named
+ordinal-ignore-case because a schema is the name lower-cased — and
+`.template/module/verify/verify-migration.sh` asserts a history table in each module's own schema
+after a pass over two modules. Rule 2 is enforced by the generator, which writes a module's initial
+migration into that module's own Infrastructure project, and by the same script.
+
+Rule 3 is also no longer only a measurement: that script applies and reverts against a real server
+and asserts the platform's tables migrate before every module. ADR-0004 still records the original
+measurement.
+
+Rules 6 and 7 remain conventions that nothing checks, as does the second half of rule 5: a module's
+presentation layer could use another module's folder in the shared wire contract and no test would
+complain. A rule nothing checks is a rule that erodes.
 
 ## Conventions
 
