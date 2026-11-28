@@ -69,6 +69,10 @@ if on is None: err("no top-level 'on:' block")
 on_text = "\n".join(on)
 if "push" not in on_text or not re.search(r"branches:\s*\[\s*main\s*\]", on_text) or "pull_request" not in on_text:
     err("the workflow triggers are not 'push to main' + 'pull_request'")
+# A path filter on the TRIGGER skips the whole workflow, so its required checks never report and
+# a pull request waits forever. Filtering belongs on the jobs, through the classifier.
+if re.search(r"^\s*paths(-ignore)?:", on_text, re.M):
+    err("the workflow triggers carry a paths filter; filter jobs through the classifier instead")
 jobs = top.get("jobs")
 if jobs is None: err("no top-level 'jobs:' block")
 blocks, name = {}, None
@@ -82,13 +86,62 @@ cands = [n for n in blocks if "generate-and-build" in n]
 if not cands: err("no job whose name contains 'generate-and-build' (jobs: %s)" % ", ".join(blocks))
 body = "\n".join(blocks[cands[0]])
 if not re.search(r"^    runs-on:\s*\S+", body, re.M): err("job '%s' has no runs-on" % cands[0])
-if re.search(r"^    if:", body, re.M): err("job '%s' has a job-level 'if:' that narrows the shared triggers" % cands[0])
+# The job may be filtered, but only by the change classifier, which is exclusion-based and
+# itself checked by verify-change-classifier.sh. A condition written over paths, branches or
+# actors in the workflow would narrow the job in a way nothing checks — that is the failure
+# US-05/AC-09 exists for, where a shared-kernel change skips the only job that would catch it.
+def check_filter(job_name, job_body):
+    job_if = re.search(r"^    if:\s*(.+)$", job_body, re.M)
+    if not job_if:
+        return
+    cond = job_if.group(1).strip()
+    if "needs.changes.outputs.generator" not in cond:
+        err("job '%s' has an 'if:' that is not the change classifier: %s" % (job_name, cond))
+    if not re.search(r"^    needs:.*\bchanges\b", job_body, re.M):
+        err("job '%s' is filtered on the classifier but does not declare 'needs: changes'" % job_name)
+
+check_filter(cands[0], body)
+
+# The seven scripts are the generator's own checks, and they carry the same guarantee as the job
+# above: a shared-kernel change must reach them. They may be filtered only the same way.
+gen_checks = blocks.get("verify-generator")
+if gen_checks is None:
+    err("no 'verify-generator' job; the generator's own checks would run nowhere")
+gen_body = "\n".join(gen_checks)
+check_filter("verify-generator", gen_body)
+for required in ("verify.sh", "verify-wrapper.sh", "verify-wrapper-rollback.sh",
+                 "verify-solution-filter.sh", "verify-template-engine.sh",
+                 "verify-ci-job.sh", "verify-change-classifier.sh"):
+    if not re.search(r"^\s*-\s*%s\s*$" % re.escape(required), gen_body, re.M):
+        err("the verify-generator matrix does not run %s" % required)
 if re.search(r"^    services:", body, re.M): err("job '%s' declares services:" % cands[0])
 if "actions/checkout" not in body: err("job '%s' does not check out the repository" % cands[0])
 if script not in body: err("job '%s' does not invoke %s" % (cands[0], script))
 t = re.search(r"timeout-minutes:\s*(\d+)", body)
 if t and int(t.group(1)) < 3: err("timeout-minutes is below the three-minute budget")
-print("  ok: job '%s' runs %s on the shared triggers" % (cands[0], script))
+# Every job that can be filtered out must sit behind one gate job that always reports, or a
+# skipped job leaves a required check pending and the pull request cannot merge.
+gate = blocks.get("ci-ok")
+if gate is None:
+    err("no 'ci-ok' gate job; a filtered-out job would leave a required check pending")
+gate_body = "\n".join(gate)
+if not re.search(r"^    if:\s*always\(\)", gate_body, re.M):
+    err("the ci-ok gate job does not run with if: always()")
+for needed in ("changes", "parity", "build-and-test", "generate-and-build", "verify-generator"):
+    if not re.search(r"^    needs:.*\b%s\b" % re.escape(needed), gate_body, re.M):
+        err("the ci-ok gate job does not depend on '%s'" % needed)
+
+# Parity is seconds and guards AC-17 exactly when a module-only change filters the rest out.
+parity = blocks.get("parity")
+if parity is None:
+    err("no 'parity' job")
+parity_body = "\n".join(parity)
+if re.search(r"^    if:", parity_body, re.M):
+    err("the parity job is filtered; it must run on every change (AC-17)")
+if "verify-parity.sh" not in parity_body:
+    err("the parity job does not run verify-parity.sh")
+
+print("  ok: job '%s' runs %s, filtered only by the classifier, behind the ci-ok gate" % (cands[0], script))
 PY
 
 step "The job-body script exists"

@@ -59,7 +59,9 @@ The module generator is covered by scripts under `.template/module/verify/`, not
 for s in .template/module/verify/verify*.sh; do bash "$s" || echo "FAILED: $s"; done
 ```
 
-`verify-migration.sh` needs Docker. The CI job regenerates a throwaway module on every change, so a shared-kernel change that breaks the template fails the build that caused it.
+`verify-migration.sh` needs Docker. The CI job regenerates a throwaway module, so a shared-kernel change that breaks the template fails the build that caused it.
+
+**Which jobs a change runs.** `.github/scripts/classify-changes.sh` decides, and the rule is exclusion, never inclusion: every job runs unless the change provably cannot reach it, so a path the classifier has never seen runs everything. Only two kinds of change skip anything — prose (`docs/`, `.claude/`, root markdown) skips every build job, and a change confined to one module's `src/Modules/<M>/` skips the generator's checks, because those scripts blank every module out of their scratch copy before generating. `verify-parity.sh` is never skipped: a module-only change is exactly when the module can drift from the template. A skipped job reports "skipped", and a skipped *required* check blocks a merge, so the one required check is the `ci-ok` gate job, which always runs and passes when every job either succeeded or was not needed. `verify-change-classifier.sh` covers the decisions and `verify-ci-job.sh` covers the workflow's shape.
 
 ## Determinism
 
