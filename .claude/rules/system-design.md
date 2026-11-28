@@ -21,13 +21,13 @@
 
 ## Events
 
-- **Domain events** are in-module and past tense, dispatched after `SaveChanges` by the unit of work. Handlers live in the application layer.
+- **Domain events** are in-module and past tense. The intended design is that the unit of work dispatches them after `SaveChanges`, with handlers in the application layer. **That dispatcher is not built yet** — the shared kernel has `IDomainEvent`, `AggregateRoot.Raise`, `DomainEventNotification` and `IDomainEventHandler`, and nothing that publishes them. An aggregate that raises an event today accumulates it and nothing reads it. Do not write code that assumes otherwise.
 - **Integration events** cross a module boundary: primitives only, published **after** the transaction commits. Publishing before the commit lets a consumer act on state that then rolls back.
 - The domain event handler is the translation point from domain event to integration event.
 - Event handlers must be **idempotent**. Delivery may repeat or, with an in-memory transport, be lost. Never build a money-critical flow on fire-and-forget: persist state first and treat the event as a notification.
 - Keep an event small — one fact — but carry enough context that the handler need not re-query.
 
-**Status here:** the `core` schema has an outbox table, but the broker, the outbox dispatcher and the idempotent consumer are not built. That is a later roadmap step. Do not write code that assumes the machinery exists.
+**Status here:** the `core` schema has an outbox table, but the broker, the outbox dispatcher and the idempotent consumer are not built — and neither is the in-module domain-event dispatcher described above. Those are later roadmap steps. Do not write code that assumes the machinery exists.
 
 ## Module boundaries
 

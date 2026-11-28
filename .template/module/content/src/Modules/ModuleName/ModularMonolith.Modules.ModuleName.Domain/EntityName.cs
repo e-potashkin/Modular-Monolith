@@ -38,6 +38,10 @@ public class EntityName : AggregateRoot
     public static EntityName Place(string reference, DateTimeOffset placedOn)
     {
         var aggregate = new EntityName(reference, placedOn);
+
+        // The event is raised here because that is where the rule lives. Nothing dispatches
+        // it yet: the shared kernel has the abstractions and no dispatcher, so the event
+        // accumulates on the tracked aggregate. Publishing it is a later roadmap step.
         aggregate.Raise(new EntityNamePlaced(aggregate.Id, placedOn));
         return aggregate;
     }

@@ -38,6 +38,10 @@ public class Order : AggregateRoot
     public static Order Place(string reference, DateTimeOffset placedOn)
     {
         var aggregate = new Order(reference, placedOn);
+
+        // The event is raised here because that is where the rule lives. Nothing dispatches
+        // it yet: the shared kernel has the abstractions and no dispatcher, so the event
+        // accumulates on the tracked aggregate. Publishing it is a later roadmap step.
         aggregate.Raise(new OrderPlaced(aggregate.Id, placedOn));
         return aggregate;
     }

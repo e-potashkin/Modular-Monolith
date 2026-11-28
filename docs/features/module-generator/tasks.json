@@ -358,7 +358,7 @@
         ".template/module/content/"
       ],
       "file": "docs/features/module-generator/tasks/settle-the-sample-domain-event.md",
-      "status": "todo",
+      "status": "done",
       "source": "review-2026-11-28 findings C5"
     },
     {

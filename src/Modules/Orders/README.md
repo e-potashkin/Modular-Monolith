@@ -37,6 +37,13 @@ dotnet ef migrations add InitialCreate \
 The migration creates the table for the example entity in the module's own schema.
 Apply it with `dotnet run --project src/Host/ModularMonolith.Host -- migrate`.
 
+## The sample's domain event
+
+The example aggregate raises a domain event when it is placed. Nothing dispatches it yet: the
+shared kernel carries `IDomainEvent`, `AggregateRoot.Raise`, `DomainEventNotification` and
+`IDomainEventHandler`, and no publisher. The event accumulates on the tracked aggregate and no
+handler runs. Publishing it is a later roadmap step, so do not build a flow that depends on it.
+
 ## Where this module's contracts live
 
 Two different contracts, two different places:
