@@ -423,7 +423,7 @@
         ".template/module/blank-modules.sh"
       ],
       "file": "docs/features/module-generator/tasks/stop-blank-modules-touching-the-tracked-tree.md",
-      "status": "todo",
+      "status": "done",
       "source": "review-2026-11-28 findings G8"
     },
     {
