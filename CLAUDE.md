@@ -8,13 +8,19 @@ The reasoning behind the irreversible choices lives in `docs/adr/`; this file is
 ```
 src/Host/ModularMonolith.Host          HTTP host; also the migration runner (`-- migrate`)
 src/SharedKernel/*.Domain              entities, domain events, abstractions — depends on nothing
-src/SharedKernel/*.Application         CQRS contracts, pipeline behaviours, tenancy ports
-src/SharedKernel/*.Infrastructure      persistence, tenancy, health checks, migration targets
-src/SharedKernel/*.Api                 module discovery, base controller
+src/SharedKernel/*.Application         CQRS contracts, pipeline behaviours, feature flags
+src/SharedKernel/*.Infrastructure      persistence, health checks, migration targets
+src/SharedKernel/*.Api                 module discovery, base controller, telemetry, start modes
 src/SharedKernel/*.TestUtilities       shared fixtures
 src/Modules/<Module>/                  one folder per module, five projects + tests/
+shared/ModularMonolith.Contracts       the public wire contract, one folder per module;
+                                       the only packable project
 tests/ModularMonolith.ArchitectureTests  the boundary rules, enforced
 tests/ModularMonolith.Host.Tests       the skeleton smoke test
+.template/module/                      the generator: template, wrapper, CI job body
+.template/module/verify/               the scripts that check the generator
+solution-filters/<Module>.slnf         one per module, written by the generator
+Dockerfile, docker-compose*.yml        the image, and two compose projects
 ```
 
 ## The rules that matter
@@ -27,41 +33,125 @@ tests/ModularMonolith.Host.Tests       the skeleton smoke test
    not assumed; see `docs/adr/0004-module-owned-migrations.md`.
 4. **A module never reads another module's tables.** Cross-module data moves through a module
    contract or an integration event.
-5. **No cross-schema foreign keys.** Referential integrity between modules is the application's job.
-6. **A shared entity mapped by more than one context** is excluded from all but the owning
+5. **Two different contracts, two different places.** A module's own
+   `ModularMonolith.Modules.<Module>.Contracts` is the **module-to-module** boundary, and the
+   boundary suite lets a sibling module reference it. `shared/ModularMonolith.Contracts` is the
+   **public wire contract** its HTTP callers bind to, one folder per module, and it is the only
+   project that ships as a package. A module's presentation layer uses its own folder there and no
+   other module's. Nothing enforces that last rule yet — see the note below.
+6. **No cross-schema foreign keys.** Referential integrity between modules is the application's job.
+7. **A shared entity mapped by more than one context** is excluded from all but the owning
    context's migrations with `ExcludeFromMigrations`.
-7. **The domain layer references no library that can be swapped.** It does not reference the
+8. **The domain layer references no library that can be swapped.** It does not reference the
    mediator or the ORM. An architecture test enforces both.
 
+**Which of these a test actually enforces.** Rule 8 is enforced for the shared kernel by
+`tests/ModularMonolith.ArchitectureTests/LayeringTests.cs`, together with the application layer not
+reaching infrastructure or the API. For modules, `ModuleBoundaryTests.cs` enforces three rules over
+every module present: every project under `src/Modules/` is a declared dependency of the host, a
+module's domain references neither the mediator nor the ORM (rule 8), and no module reaches into
+another module's internals though its contracts are open (rule 4). Those three stopped being
+vacuous when the first module landed, and each one also has a test that fails against a
+deliberately broken fixture.
+
+Rules 1, 2, 6 and 7 are still conventions that nothing checks, as is the second half of rule 5: a
+module's presentation layer could use another module's folder in the shared wire contract and no
+test would complain. A rule nothing checks is a rule that erodes. Rule 3 was measured once against
+EF Core 11 and the PostgreSQL provider, as ADR-0004 records; it has no standing test either.
+
 ## Conventions
+
+Detailed, path-scoped rules live in [`.claude/rules/`](.claude/rules/): `csharp.md`, `dotnet.md`,
+`system-design.md`, `database.md`, `testing.md`, `performance.md`, `security.md`. This file stays
+the short rule set; those carry the reasoning. Where the two disagree, this file wins and the rule
+file is the thing to correct.
+
 
 - **Errors.** Handlers return `ErrorOr<T>`; no exceptions for expected failures. `ApiController`
   maps error type to status code, puts `code` in the `ProblemDetails` extensions and folds
   validation failures into `ValidationProblemDetails`. Do not map status codes in a module.
 - **IDs.** GUID version 7, from `Guid.CreateVersion7()`, generated in the application. Never
   database-generated.
-- **Persistence.** One `DbContext` per module, registered **scoped** — connection settings vary
-  per tenant, and a cached singleton would serve one tenant's data to another.
-- **Tenancy.** Database per tenant. `ITenantContext` carries the current tenant;
-  `ITenantRegistry` lists them. The migration runner walks every enabled tenant.
-- **Migrations must be backward compatible.** The migration pass stops if the FIRST tenant fails
-  and continues past a later failure, exiting non-zero either way. So between a failure and its
-  fix the estate is mixed — some tenants on the new schema, some on the old, one application
-  version serving both. Expand first, contract in a later release: add a column, backfill, switch
-  the reads, and only then drop the old one. See `docs/adr/0006-migration-failure-policy.md`.
-- **Modules.** Each exposes a type implementing `IModule` with `Name`, `PresentationAssembly` and
-  `Register`. The host passes module assemblies explicitly; nothing self-registers.
+- **Persistence.** One `DbContext` per module, registered **scoped**, never pooled — a recycled
+  context can carry state from one unit of work into the next.
+- **No tenancy here.** The skeleton has no tenant registry, no per-request tenant and no
+  per-tenant connection. A service that needs multi-tenancy brings it as a package and chooses its
+  own isolation model; the skeleton does not choose one for it. The full implementation lives on
+  the branch `feature/tenant-aware-persistence` as the reference a package is built from. Why:
+  `docs/adr/0011-tenancy-is-not-part-of-the-skeleton.md`.
+- **No authentication scheme or authorization policy is chosen here**, and for the same reason: a
+  scheme and a policy are decisions of the service. The host leaves the pipeline position where a
+  deployment adds its own. The shared `ApiController` carries `[Authorize]`, so every module
+  endpoint requires an authenticated caller. The one opt-out is the generated example endpoint,
+  which is `[AllowAnonymous]` so a fresh module is callable before a scheme exists; it is deleted
+  with the rest of the sample.
+- **Style is enforced by the build.** StyleCop runs through `StyleCop.ruleset` at the repository
+  root, and `TreatWarningsAsErrors` makes every violation an error. Change a severity in the
+  ruleset, not with a scattered `#pragma`; a scoped suppression carries a comment saying why.
+- **Extension methods are C# 14 extension blocks** — `extension(IServiceCollection services) { … }`
+  — not `this`-parameter methods. The receiver is not a parameter, so it carries no `<param>` tag.
+- **Feature flags.** A command or query that should run only while a feature is on implements
+  `IFeatureGatedRequest` and declares its own check; `FeatureFlagBehavior` runs it before
+  validation, so a request for a feature that is off does not report the shape of its input.
+  Flags come from the `FeatureFlags` configuration section and are off unless configuration says
+  otherwise. A deployment that needs them live replaces `IFeatureFlags`.
+- **Observability.** Serilog provides structured logging, read from configuration. Traces and log
+  export are wired behind `OTEL_EXPORTER_OTLP_ENDPOINT`: set it and the service exports over OTLP,
+  leave it unset and the service logs to the console only. The local stack points it at an Aspire
+  dashboard on http://localhost:18888. A `LoggingBehavior` logs every request, its duration and the
+  error codes it returned — codes and types only, never a description, which can carry caller input.
+- **Migrations must be backward compatible.** The migration pass stops if the FIRST target fails
+  and continues past a later failure, exiting non-zero either way. So between a failure and its fix
+  the database can be part-migrated, with one application version serving it. Expand first,
+  contract in a later release: add a column, backfill, switch the reads, and only then drop the old
+  one. See `docs/adr/0006-migration-failure-policy.md`.
+- **Modules.** A module is a type implementing the instance interface `IModule`
+  (`SharedKernel.Api/Modules/`). It normally derives from `ModuleBase`, which supplies the defaults,
+  and carries the `[Module]` attribute that names it. The schema is derived as the name lower-cased.
+  The migration order is the shared default, `ModuleBase.DefaultMigrationOrder`. The host discovers
+  modules from its dependency manifest, over project libraries named `*.Modules.*`. To add a module,
+  the host declares a dependency on it and nothing else is edited; a module the host does not
+  reference is never found. A host that discovers no module refuses to serve. The migration pass
+  (`-- migrate`) is exempt and still runs.
+- **Test location.** A module keeps its tests inside its own folder, `src/Modules/<Module>/tests/`.
+  The host's tests, the shared kernel's tests and the architecture tests stay in the repository's
+  shared `tests/` folder.
 - **Tests.** TUnit with `TUnit.Assertions` (`await Assert.That(x).IsEqualTo(y)`). Integration
   tests use Testcontainers; Respawn resets state between them.
 
 ## Commands
 
 ```bash
-docker compose up -d --wait                                   # five dependencies, offset ports
+docker compose -f docker-compose.infrastructure.yml up -d --wait   # dependencies, their own project
+docker compose up -d --wait --build                                # the service, after the above
 dotnet build ModularMonolith.slnx                             # warnings are errors
 dotnet test --solution ModularMonolith.slnx                   # Microsoft.Testing.Platform
 dotnet format ModularMonolith.slnx --verify-no-changes        # what CI checks
-dotnet run --project src/Host/ModularMonolith.Host -- migrate # every module, every tenant
+dotnet run --project src/Host/ModularMonolith.Host -- migrate # every module, in order
+```
+
+Generating a module (writes the module, its tests, its solution-filter file and its entries in the
+solution and the host; exits 2 on a bad name, 3 on a name that collides):
+
+```bash
+.template/module/create-module.sh <Name> [--entity <EntityName>]
+```
+
+It runs on Linux, macOS and Windows. On Windows use Git Bash or WSL: the wrapper is a shell
+script, and it shells out only to tools all three platforms carry, plus the .NET SDK. The
+verification scripts beside it need a POSIX environment — they use `rsync`, `python3` and `chmod`
+semantics Git Bash does not reproduce — so run those under Linux, macOS or WSL.
+
+The scripts in `.template/module/verify/` check the generator itself: `verify-template-engine.sh`
+(instantiate the template with the real `dotnet new`), `verify-wrapper.sh` (name rules and
+collisions), `verify-wrapper-rollback.sh` (wiring and the rollback seams), `verify-migration.sh`,
+`verify-solution-filter.sh`, `verify-ci-job.sh`, `verify-parity.sh` (the Orders module is still the
+generator's output) and `verify-change-classifier.sh` (the automated build skips a job only when
+the change provably cannot reach it). Each builds in a scratch
+copy of the repository and never writes the tracked tree.
+
+```bash
+for s in .template/module/verify/verify*.sh; do bash "$s" || echo "FAILED: $s"; done
 ```
 
 Adding a migration to a module:

@@ -1,0 +1,865 @@
+{
+  "slug": "module-generator",
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Replace the module contract with an instance interface and a base class",
+      "layer": "wiring",
+      "deps": [],
+      "acs": [],
+      "dod": "The solution builds; `ModuleRegistry` no longer holds static mutable state",
+      "files_hint": [
+        "src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/"
+      ],
+      "file": "docs/features/module-generator/tasks/replace-the-module-contract-and-its-registry.md",
+      "status": "done"
+    },
+    {
+      "id": "T2",
+      "title": "Discover modules from the dependency manifest",
+      "layer": "wiring",
+      "deps": [
+        "T1"
+      ],
+      "acs": [
+        "AC-11"
+      ],
+      "dod": "A test asserts a referenced-but-unused module project is discovered",
+      "files_hint": [
+        "src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/",
+        "src/Host/ModularMonolith.Host/Program.cs",
+        "Directory.Packages.props"
+      ],
+      "file": "docs/features/module-generator/tasks/discover-modules-from-the-dependency-manifest.md",
+      "status": "done"
+    },
+    {
+      "id": "T3",
+      "title": "Refuse to serve traffic without a module, and exempt the migration pass",
+      "layer": "wiring",
+      "deps": [
+        "T2"
+      ],
+      "acs": [
+        "AC-10"
+      ],
+      "dod": "A test asserts serving refuses with no module and the message names what was searched",
+      "files_hint": [
+        "src/Host/ModularMonolith.Host/Program.cs",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/",
+        "src/Host/ModularMonolith.Host.Tests/"
+      ],
+      "file": "docs/features/module-generator/tasks/refuse-to-serve-without-a-module.md",
+      "status": "done"
+    },
+    {
+      "id": "T4",
+      "title": "Add the module boundary rules and the wiring-completeness rule",
+      "layer": "tests",
+      "deps": [
+        "T1"
+      ],
+      "acs": [
+        "AC-03"
+      ],
+      "dod": "Each rule has a test that fails against a deliberately broken fixture",
+      "files_hint": [
+        "tests/ModularMonolith.ArchitectureTests/"
+      ],
+      "file": "docs/features/module-generator/tasks/add-the-module-boundary-rules.md",
+      "status": "done"
+    },
+    {
+      "id": "T5",
+      "title": "Write the template's module skeleton \u2014 the five projects and their tests",
+      "layer": "app",
+      "deps": [
+        "T1"
+      ],
+      "acs": [
+        "AC-15"
+      ],
+      "dod": "Generating by hand from the template content produces projects that build once tokens are substituted",
+      "files_hint": [
+        ".template/module/content/"
+      ],
+      "file": "docs/features/module-generator/tasks/write-the-template-module-skeleton.md",
+      "status": "done"
+    },
+    {
+      "id": "T6",
+      "title": "Write the template's example vertical slice",
+      "layer": "domain",
+      "deps": [
+        "T5"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-04",
+        "AC-12"
+      ],
+      "dod": "The generated example builds and its unit tests pass",
+      "files_hint": [
+        ".template/module/content/"
+      ],
+      "file": "docs/features/module-generator/tasks/write-the-template-example-slice.md",
+      "status": "done"
+    },
+    {
+      "id": "T7",
+      "title": "Write the template manifest and its symbols",
+      "layer": "app",
+      "deps": [
+        "T5"
+      ],
+      "acs": [],
+      "dod": "`dotnet new` instantiates the template into a scratch directory",
+      "files_hint": [
+        ".template/module/.template.config/template.json"
+      ],
+      "file": "docs/features/module-generator/tasks/write-the-template-manifest.md",
+      "status": "done"
+    },
+    {
+      "id": "T8",
+      "title": "Write the wrapper's validation, collision check and generation",
+      "layer": "app",
+      "deps": [
+        "T7"
+      ],
+      "acs": [
+        "AC-05",
+        "AC-06"
+      ],
+      "dod": "A test runs the wrapper against each refusal case and asserts the working tree is byte-identical afterwards",
+      "files_hint": [
+        ".template/module/create-module.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/write-the-wrapper-validation-and-generation.md",
+      "status": "done"
+    },
+    {
+      "id": "T9",
+      "title": "Write the wrapper's wiring, verification and rollback",
+      "layer": "app",
+      "deps": [
+        "T8"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-07",
+        "AC-08"
+      ],
+      "dod": "A test simulates a wiring change that does not take and asserts the working tree is restored",
+      "files_hint": [
+        ".template/module/create-module.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/write-the-wrapper-wiring-and-rollback.md",
+      "status": "done"
+    },
+    {
+      "id": "T10",
+      "title": "Emit a solution filter for each generated module",
+      "layer": "app",
+      "deps": [
+        "T9"
+      ],
+      "acs": [
+        "AC-14"
+      ],
+      "dod": "Opening the generated filter builds the module and runs its tests",
+      "files_hint": [
+        ".template/module/create-module.sh",
+        "solution-filters/"
+      ],
+      "file": "docs/features/module-generator/tasks/emit-the-per-module-solution-filter.md",
+      "status": "done"
+    },
+    {
+      "id": "T11",
+      "title": "Produce the generated module's initial migration",
+      "layer": "migration",
+      "deps": [
+        "T6"
+      ],
+      "acs": [
+        "AC-13"
+      ],
+      "dod": "A generated module's migration applies and reverts cleanly against a container",
+      "files_hint": [
+        ".template/module/content/",
+        ".template/module/create-module.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/generate-the-example-modules-migration.md",
+      "status": "done"
+    },
+    {
+      "id": "T12",
+      "title": "Add the generate-and-build job to continuous integration",
+      "layer": "tests",
+      "deps": [
+        "T10",
+        "T11"
+      ],
+      "acs": [
+        "AC-09"
+      ],
+      "dod": "The job fails when the shared kernel changes in a way that breaks the template",
+      "files_hint": [
+        ".github/workflows/ci.yml"
+      ],
+      "file": "docs/features/module-generator/tasks/add-the-generate-and-build-ci-job.md",
+      "status": "done"
+    },
+    {
+      "id": "T13",
+      "title": "Correct the documents this change invalidates",
+      "layer": "docs",
+      "deps": [
+        "T3"
+      ],
+      "acs": [
+        "AC-16"
+      ],
+      "dod": "No document describes the explicit module array or the `Add<Module>Module` contract",
+      "files_hint": [
+        "CLAUDE.md",
+        "docs/architecture-map.md",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/"
+      ],
+      "file": "docs/features/module-generator/tasks/correct-the-documents-the-change-invalidates.md",
+      "status": "done"
+    },
+    {
+      "id": "T14",
+      "title": "Produce the Orders module with the generator",
+      "layer": "wiring",
+      "deps": [
+        "T4",
+        "T12",
+        "T13"
+      ],
+      "acs": [
+        "AC-17"
+      ],
+      "dod": "`src/Modules/Orders/` exists and was produced by the generator, not by hand",
+      "files_hint": [
+        "src/Modules/Orders/",
+        "ModularMonolith.slnx",
+        "src/Host/",
+        "solution-filters/"
+      ],
+      "file": "docs/features/module-generator/tasks/produce-the-orders-module-with-the-generator.md",
+      "status": "done"
+    },
+    {
+      "id": "R1",
+      "title": "Stop the module re-registering the mediator and the validators",
+      "layer": "wiring",
+      "deps": [],
+      "acs": [],
+      "dod": "A host-level test resolves exactly one `IValidator<PlaceOrderCommand>`, and a request with one validation failure reports it once",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/DependencyInjection.cs",
+        ".template/module/content/src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Application/DependencyInjection.cs",
+        "tests/ModularMonolith.Host.Tests/"
+      ],
+      "file": "docs/features/module-generator/tasks/stop-the-module-re-registering-shared-services.md",
+      "status": "done",
+      "source": "review-2026-11-28 findings C1"
+    },
+    {
+      "id": "R2",
+      "title": "Refuse a duplicate module name or schema, and name the assembly on a load failure",
+      "layer": "wiring",
+      "deps": [],
+      "acs": [],
+      "dod": "A fixture with two modules sharing a name fails with both type names in the message; a load failure names the assembly",
+      "files_hint": [
+        "src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/ModuleRegistry.cs",
+        "tests/ModularMonolith.SharedKernel.Tests/Modules/ModuleRegistryTests.cs"
+      ],
+      "file": "docs/features/module-generator/tasks/refuse-a-duplicate-module-name-or-schema.md",
+      "status": "done",
+      "source": "review-2026-11-28 findings C2, C7"
+    },
+    {
+      "id": "R3",
+      "title": "Call the generated module's example operation in a generated test",
+      "layer": "tests",
+      "deps": [
+        "R1"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-12"
+      ],
+      "dod": "A test posts to the example route and asserts the response, with no scheme and with one; removing `[AllowAnonymous]` makes the first test fail",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests/",
+        ".template/module/content/src/Modules/ModuleName/tests/ModularMonolith.Modules.ModuleName.ApiTests/"
+      ],
+      "file": "docs/features/module-generator/tasks/call-the-example-endpoint-in-a-generated-test.md",
+      "status": "done",
+      "source": "review-2026-11-28 findings S1"
+    },
+    {
+      "id": "R4",
+      "title": "Make the generated integration tests touch a real database",
+      "layer": "tests",
+      "deps": [
+        "R3"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-04"
+      ],
+      "dod": "A generated integration test writes a row through the handler and re-reads it from the module schema against a container; the suite is NON-red when no Docker daemon answers",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/",
+        ".template/module/content/src/Modules/ModuleName/tests/ModularMonolith.Modules.ModuleName.IntegrationTests/",
+        "Directory.Packages.props"
+      ],
+      "file": "docs/features/module-generator/tasks/make-the-generated-integration-tests-touch-a-database.md",
+      "status": "done",
+      "source": "review-2026-11-28 findings C3"
+    },
+    {
+      "id": "R5",
+      "title": "Replace the two tautological tests in the generated module",
+      "layer": "tests",
+      "deps": [
+        "R3"
+      ],
+      "acs": [],
+      "dod": "Neither test passes against an implementation that does the wrong thing",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests/",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests/",
+        ".template/module/content/src/Modules/ModuleName/tests/"
+      ],
+      "file": "docs/features/module-generator/tasks/replace-the-tautological-generated-tests.md",
+      "status": "done",
+      "source": "review-2026-11-28 findings C10"
+    },
+    {
+      "id": "R6",
+      "title": "Settle what the sample's domain event does",
+      "layer": "domain",
+      "deps": [],
+      "acs": [
+        "AC-04"
+      ],
+      "dod": "The sample either dispatches and clears its events, or says in the code and the README that dispatch is not built yet; the rules file agrees",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Order.cs",
+        "src/Modules/Orders/README.md",
+        ".claude/rules/system-design.md",
+        ".template/module/content/"
+      ],
+      "file": "docs/features/module-generator/tasks/settle-the-sample-domain-event.md",
+      "status": "done",
+      "source": "review-2026-11-28 findings C5"
+    },
+    {
+      "id": "R7",
+      "title": "Make the module-isolation rule read project references, not compiled ones",
+      "layer": "tests",
+      "deps": [],
+      "acs": [
+        "AC-03"
+      ],
+      "dod": "A module project with an unused forbidden project reference fails the rule",
+      "files_hint": [
+        "tests/ModularMonolith.ArchitectureTests/ModuleBoundaryTests.cs",
+        "tests/ModularMonolith.ArchitectureTests/ModuleBoundaryRules.cs"
+      ],
+      "file": "docs/features/module-generator/tasks/read-project-references-in-the-isolation-rule.md",
+      "status": "done",
+      "source": "review-2026-11-28 findings C4"
+    },
+    {
+      "id": "R8",
+      "title": "Test the feature gate, the logging behaviour and the flag source",
+      "layer": "tests",
+      "deps": [],
+      "acs": [],
+      "dod": "Four tests, each failing against an implementation that breaks the guarantee it covers",
+      "files_hint": [
+        "tests/ModularMonolith.SharedKernel.Tests/"
+      ],
+      "file": "docs/features/module-generator/tasks/test-the-new-shared-kernel-behaviours.md",
+      "status": "done",
+      "source": "review-2026-11-28 findings C6"
+    },
+    {
+      "id": "R9",
+      "title": "Harden the generator: name check, collisions, interrupt, reserved names, exit codes",
+      "layer": "app",
+      "deps": [],
+      "acs": [
+        "AC-05",
+        "AC-07",
+        "AC-08"
+      ],
+      "dod": "`verify-wrapper.sh` covers a newline-bearing name, a case-only collision in the solution and in the host, and a missing reserved-name source; an interrupted run leaves the tree as it was",
+      "files_hint": [
+        ".template/module/create-module.sh",
+        ".template/module/verify/verify-wrapper.sh",
+        "docs/features/module-generator/contracts/cli.md"
+      ],
+      "file": "docs/features/module-generator/tasks/harden-the-generators-own-safety.md",
+      "status": "done",
+      "source": "review-2026-11-28 findings G2, G3, G4, G7, G13"
+    },
+    {
+      "id": "R10",
+      "title": "Make blank-modules.sh refuse the tracked tree",
+      "layer": "app",
+      "deps": [],
+      "acs": [],
+      "dod": "Running it against the repository root exits non-zero and deletes nothing",
+      "files_hint": [
+        ".template/module/blank-modules.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/stop-blank-modules-touching-the-tracked-tree.md",
+      "status": "done",
+      "source": "review-2026-11-28 findings G8"
+    },
+    {
+      "id": "R11",
+      "title": "Emit the module's initial migration as part of generation",
+      "layer": "migration",
+      "deps": [
+        "R9"
+      ],
+      "acs": [
+        "AC-02"
+      ],
+      "dod": "A freshly generated module migrates with no further command; `verify-migration.sh` adds no migration of its own",
+      "files_hint": [
+        ".template/module/create-module.sh",
+        ".template/module/verify/verify-migration.sh",
+        ".template/module/content/src/Modules/ModuleName/README.md"
+      ],
+      "file": "docs/features/module-generator/tasks/emit-the-initial-migration-in-the-generator.md",
+      "status": "done",
+      "source": "review-2026-11-28 findings S2"
+    },
+    {
+      "id": "R12",
+      "title": "Close the rollback seams: the untested filter path and the assertion that cannot fail",
+      "layer": "tests",
+      "deps": [
+        "R9"
+      ],
+      "acs": [
+        "AC-07"
+      ],
+      "dod": "The filter seam is exercised, the tree is byte-identical after it, and the success assertion fails when handed a real success report",
+      "files_hint": [
+        ".template/module/create-module.sh",
+        ".template/module/verify/verify-wrapper-rollback.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/close-the-rollback-seams.md",
+      "status": "done",
+      "source": "review-2026-11-28 findings G6, G9"
+    },
+    {
+      "id": "R13",
+      "title": "Exercise AC-13's multi-module premise against a database",
+      "layer": "tests",
+      "deps": [
+        "R11"
+      ],
+      "acs": [
+        "AC-13"
+      ],
+      "dod": "The script proves per-schema history and core-first ordering with two modules present",
+      "files_hint": [
+        ".template/module/verify/verify-migration.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/prove-the-multi-module-migration-premise.md",
+      "status": "done",
+      "source": "review-2026-11-28 findings S8"
+    },
+    {
+      "id": "R14",
+      "title": "Make the automated build run the verification scripts and build the host",
+      "layer": "tests",
+      "deps": [
+        "R9",
+        "R10",
+        "R11",
+        "R12",
+        "R13"
+      ],
+      "acs": [
+        "AC-09"
+      ],
+      "dod": "Every verification script runs in the automated build; the job fails when the host cannot compile with the generated module, when discovery misses it, or when its formatting differs",
+      "files_hint": [
+        ".github/workflows/ci.yml",
+        ".template/module/ci-generate-and-build.sh",
+        ".template/module/verify/verify-ci-job.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/make-the-automated-build-exercise-the-guarantees.md",
+      "status": "done",
+      "source": "review-2026-11-28 findings G1, G5, G10"
+    },
+    {
+      "id": "R15",
+      "title": "Restore the repository's own style rules and narrow the test suppression list",
+      "layer": "app",
+      "deps": [],
+      "acs": [],
+      "dod": "File-scoped namespaces are enforced again, the suppression list matches its stated reason, and `dotnet format --verify-no-changes` is clean",
+      "files_hint": [
+        ".editorconfig",
+        "Directory.Build.props",
+        ".claude/rules/testing.md"
+      ],
+      "file": "docs/features/module-generator/tasks/restore-the-repositorys-style-rules.md",
+      "status": "done",
+      "source": "review-2026-11-28 findings C8, C9"
+    },
+    {
+      "id": "R16",
+      "title": "Correct the image build inputs",
+      "layer": "app",
+      "deps": [],
+      "acs": [],
+      "dod": "The container build sees the same severities as the automated build, and no module test project enters the context",
+      "files_hint": [
+        "Dockerfile",
+        ".dockerignore"
+      ],
+      "file": "docs/features/module-generator/tasks/correct-the-image-build-inputs.md",
+      "status": "done",
+      "source": "review-2026-11-28 findings G11, G12"
+    },
+    {
+      "id": "R17",
+      "title": "Correct the five documents that still describe a replaced contract",
+      "layer": "docs",
+      "deps": [
+        "R6",
+        "R7",
+        "R11"
+      ],
+      "acs": [
+        "AC-12",
+        "AC-16"
+      ],
+      "dod": "No document describes the replaced AC-12 contract, and the architecture map matches the code it describes",
+      "files_hint": [
+        "docs/features/module-generator/sad.md",
+        "docs/features/module-generator/spec.md",
+        "docs/architecture-map.md"
+      ],
+      "file": "docs/features/module-generator/tasks/correct-the-documents-that-describe-a-replaced-contract.md",
+      "status": "done",
+      "source": "review-2026-11-28 findings S3, S4, S5, S6, S7"
+    },
+    {
+      "id": "R18",
+      "title": "Reprove that the Orders module is still generator output",
+      "layer": "wiring",
+      "deps": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7",
+        "R8",
+        "R9",
+        "R10",
+        "R11",
+        "R12",
+        "R13",
+        "R14",
+        "R15",
+        "R16",
+        "R17"
+      ],
+      "acs": [
+        "AC-17"
+      ],
+      "dod": "The token-substituted template is byte-identical to the Orders module outside the migrations folder, and the full gate is clean",
+      "files_hint": [
+        "src/Modules/Orders/",
+        ".template/module/content/",
+        "shared/ModularMonolith.Contracts/"
+      ],
+      "file": "docs/features/module-generator/tasks/reprove-that-orders-is-generator-output.md",
+      "status": "done",
+      "source": "review-2026-11-28 findings AC-17 regression guard"
+    },
+    {
+      "id": "F1",
+      "title": "Prove AC-02 end to end in one test",
+      "layer": "tests",
+      "deps": [
+        "F6"
+      ],
+      "acs": [
+        "AC-02"
+      ],
+      "dod": "One test posts over HTTP and re-reads the stored row from the migrated schema",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/",
+        ".template/module/content/src/Modules/ModuleName/tests/"
+      ],
+      "file": "docs/features/module-generator/tasks/prove-ac-02-end-to-end-in-one-test.md",
+      "status": "done",
+      "source": "review-2026-11-29 findings N1"
+    },
+    {
+      "id": "F2",
+      "title": "Correct the remaining contract documents and the elapsed-time measure",
+      "layer": "docs",
+      "deps": [
+        "F5"
+      ],
+      "acs": [
+        "AC-04",
+        "AC-06",
+        "AC-07",
+        "AC-16"
+      ],
+      "dod": "No document describes a replaced contract, and the reported elapsed time excludes the migration build",
+      "files_hint": [
+        "docs/features/module-generator/data-model.md",
+        "docs/features/module-generator/contracts/cli.md",
+        ".template/module/create-module.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/correct-the-remaining-contract-documents.md",
+      "status": "done",
+      "source": "review-2026-11-29 findings N3, N4, N5"
+    },
+    {
+      "id": "F3",
+      "title": "Check the migration-pass exemption and the newline name",
+      "layer": "tests",
+      "deps": [],
+      "acs": [
+        "AC-05",
+        "AC-10"
+      ],
+      "dod": "Reverting either fix fails a check",
+      "files_hint": [
+        "tests/ModularMonolith.Host.Tests/",
+        ".template/module/verify/verify-wrapper.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/add-the-two-missing-checks.md",
+      "status": "done",
+      "source": "review-2026-11-29 findings N6, N7"
+    },
+    {
+      "id": "F4",
+      "title": "Make the two weak guards bite",
+      "layer": "tests",
+      "deps": [],
+      "acs": [],
+      "dod": "A module calling AddMediatR fails the guard, and deleting UseAuthorization fails the posture test",
+      "files_hint": [
+        "tests/ModularMonolith.Host.Tests/SharedRegistrationTests.cs",
+        "src/Modules/Orders/tests/",
+        ".template/module/content/"
+      ],
+      "file": "docs/features/module-generator/tasks/strengthen-the-two-weak-guards.md",
+      "status": "done",
+      "source": "review-2026-11-29 findings N15, N16"
+    },
+    {
+      "id": "F5",
+      "title": "Make the rollback trap honest, and the seam exercise a real failure",
+      "layer": "app",
+      "deps": [],
+      "acs": [
+        "AC-07"
+      ],
+      "dod": "A failure inside a function rolls back; a second interrupt during rollback does not report a broken checkout; the migration seam fails after a build",
+      "files_hint": [
+        ".template/module/create-module.sh",
+        ".template/module/verify/verify-wrapper-rollback.sh",
+        ".template/module/ci-generate-and-build.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/make-the-rollback-trap-honest.md",
+      "status": "done",
+      "source": "review-2026-11-29 findings N8, N9, N10, N11"
+    },
+    {
+      "id": "F6",
+      "title": "Make the database suite robust",
+      "layer": "tests",
+      "deps": [],
+      "acs": [],
+      "dod": "The suite cannot pass silently when the container fails to start for any reason other than a missing daemon",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests/",
+        ".template/module/content/",
+        ".github/workflows/ci.yml"
+      ],
+      "file": "docs/features/module-generator/tasks/make-the-database-suite-robust.md",
+      "status": "done",
+      "source": "review-2026-11-29 findings N13, N14, N21"
+    },
+    {
+      "id": "F7",
+      "title": "Correct the smaller C# defects",
+      "layer": "app",
+      "deps": [],
+      "acs": [
+        "AC-03"
+      ],
+      "dod": "Each message names the thing the reader needs; the duplicate case reports both paths",
+      "files_hint": [
+        "src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/ModuleRegistry.cs",
+        "tests/ModularMonolith.ArchitectureTests/"
+      ],
+      "file": "docs/features/module-generator/tasks/correct-the-smaller-csharp-defects.md",
+      "status": "done",
+      "source": "review-2026-11-29 findings N17, N18, N19, N22"
+    },
+    {
+      "id": "F8",
+      "title": "Tidy the remainder and say the sample is not idempotent",
+      "layer": "app",
+      "deps": [],
+      "acs": [
+        "AC-04"
+      ],
+      "dod": "No temporary directory survives a run, and an author copying the sample is warned rather than misled",
+      "files_hint": [
+        "tests/ModularMonolith.ArchitectureTests/ModuleReferenceReadingTests.cs",
+        ".template/module/create-module.sh",
+        ".template/module/.template.config/template.json",
+        "src/Modules/Orders/"
+      ],
+      "file": "docs/features/module-generator/tasks/tidy-the-remainder.md",
+      "status": "done",
+      "source": "review-2026-11-29 findings N12, N20, N23, N24"
+    },
+    {
+      "id": "G1",
+      "title": "Compose the end-to-end test the way the host composes",
+      "layer": "tests",
+      "deps": [],
+      "acs": [
+        "AC-02",
+        "AC-11"
+      ],
+      "dod": "Deleting mvc.AddApplicationPart fails a test",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/",
+        ".template/module/content/"
+      ],
+      "file": "docs/features/module-generator/tasks/compose-the-end-to-end-test-through-addmodules.md",
+      "status": "done",
+      "source": "review-2026-11-30 findings T2, S5"
+    },
+    {
+      "id": "G2",
+      "title": "Correct the rollback of the host's build output",
+      "layer": "app",
+      "deps": [],
+      "acs": [
+        "AC-07"
+      ],
+      "dod": "A failed removal reports exit 5; no stale manifest names the rolled-back module",
+      "files_hint": [
+        ".template/module/create-module.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/correct-the-rollback-of-host-build-output.md",
+      "status": "done",
+      "source": "review-2026-11-30 findings S1, S3"
+    },
+    {
+      "id": "G3",
+      "title": "Close the remaining Docker hole and correct the elapsed figure",
+      "layer": "tests",
+      "deps": [],
+      "acs": [
+        "AC-08"
+      ],
+      "dod": "A container that starts but never becomes ready fails rather than skipping; the elapsed figure excludes only package restore",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/OrdersDatabase.cs",
+        ".template/module/create-module.sh",
+        "docs/features/module-generator/contracts/cli.md"
+      ],
+      "file": "docs/features/module-generator/tasks/close-the-docker-hole-and-the-elapsed-scoping.md",
+      "status": "done",
+      "source": "review-2026-11-30 findings S4, S8"
+    },
+    {
+      "id": "G4",
+      "title": "Assert the three paths nothing proves",
+      "layer": "tests",
+      "deps": [
+        "G2"
+      ],
+      "acs": [
+        "AC-07",
+        "AC-10"
+      ],
+      "dod": "Each of the three paths fails a check when broken",
+      "files_hint": [
+        ".template/module/verify/verify-wrapper-rollback.sh",
+        "tests/ModularMonolith.Host.Tests/MigrationStartModeTests.cs"
+      ],
+      "file": "docs/features/module-generator/tasks/assert-the-three-untested-paths.md",
+      "status": "done",
+      "source": "review-2026-11-30 findings T4, S2, S7"
+    },
+    {
+      "id": "G5",
+      "title": "Correct the documents and bound the job again",
+      "layer": "docs",
+      "deps": [
+        "G3"
+      ],
+      "acs": [
+        "AC-09",
+        "AC-16"
+      ],
+      "dod": "No document carries the superseded figure, and a job that doubles in duration fails",
+      "files_hint": [
+        "docs/features/module-generator/sad.md",
+        ".template/module/.template.config/template.json",
+        ".github/workflows/ci.yml",
+        ".template/module/verify/verify-ci-job.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/correct-the-documents-and-bound-the-job.md",
+      "status": "done",
+      "source": "review-2026-11-30 findings T1, T3, T5, S6"
+    },
+    {
+      "id": "H1",
+      "title": "Fix the five findings of the fourth review",
+      "layer": "app",
+      "deps": [],
+      "acs": [
+        "AC-07",
+        "AC-08",
+        "AC-09",
+        "AC-16",
+        "AC-17"
+      ],
+      "dod": "Each of P1-P5 is fixed, and the host's bin restore is asserted",
+      "files_hint": [
+        ".template/module/create-module.sh",
+        ".template/module/verify/verify-wrapper-rollback.sh",
+        "docs/features/module-generator/spec.md",
+        ".github/workflows/ci.yml"
+      ],
+      "file": "docs/features/module-generator/tasks/fix-the-fourth-review-findings.md",
+      "status": "done",
+      "source": "review-2026-12-01 findings P1-P5"
+    }
+  ]
+}

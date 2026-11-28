@@ -1,9 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyModel" />
     <PackageReference Include="NSubstitute" />
     <PackageReference Include="TUnit" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\SharedKernel\ModularMonolith.SharedKernel.Infrastructure\ModularMonolith.SharedKernel.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\SharedKernel\ModularMonolith.SharedKernel.Api\ModularMonolith.SharedKernel.Api.csproj" />
   </ItemGroup>
 </Project>

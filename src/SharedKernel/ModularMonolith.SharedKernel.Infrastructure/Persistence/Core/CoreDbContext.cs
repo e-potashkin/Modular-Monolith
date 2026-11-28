@@ -3,9 +3,8 @@ using Microsoft.EntityFrameworkCore;
 namespace ModularMonolith.SharedKernel.Infrastructure.Persistence.Core;
 
 /// <summary>
-/// The platform tables that live inside every tenant database but belong to no single module:
-/// the outbox, and later the inbox and scheduled jobs. It is migrated first within a tenant,
-/// before any module.
+/// The platform tables that live in the `core` schema but belong to no single module: the
+/// outbox, and later the inbox and scheduled jobs. It is migrated first, before any module.
 /// </summary>
 /// <param name="options">The options for this context.</param>
 public sealed class CoreDbContext(DbContextOptions<CoreDbContext> options) : DbContext(options)

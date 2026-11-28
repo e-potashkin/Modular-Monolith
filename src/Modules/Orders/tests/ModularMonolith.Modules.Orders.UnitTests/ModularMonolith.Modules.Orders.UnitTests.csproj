@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="TUnit" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\ModularMonolith.Modules.Orders.Domain\ModularMonolith.Modules.Orders.Domain.csproj" />
+    <ProjectReference Include="..\..\ModularMonolith.Modules.Orders.Application\ModularMonolith.Modules.Orders.Application.csproj" />
+  </ItemGroup>
+</Project>

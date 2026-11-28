@@ -1,0 +1,78 @@
+// SAMPLE: delete this file when you build your own module.
+using System.Net;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using ModularMonolith.Contracts.Orders.Requests;
+using ModularMonolith.Contracts.Orders.Responses;
+using ModularMonolith.Modules.Orders.Api;
+using ModularMonolith.SharedKernel.Api.Controllers;
+using NSubstitute;
+
+using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
+
+namespace ModularMonolith.Modules.Orders.ApiTests;
+
+/// <summary>
+/// The example operation, called over HTTP. AC-12: it answers in a deployment that supplies no
+/// authentication scheme, because the sample opts out. AC-02: it answers to an authenticated
+/// caller. The base controller renders a validation failure in one place.
+/// </summary>
+public sealed class OrdersControllerTests
+{
+    private static PlaceOrderRequest Valid => new("reference-1", DateTimeOffset.UtcNow);
+
+    [Test]
+    public async Task The_operation_answers_when_no_authentication_scheme_is_configured()
+    {
+        // The skeleton supplies no scheme. Without the sample's [AllowAnonymous] the inherited
+        // [Authorize] has nothing to challenge with, so the request raises rather than answering.
+        await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
+
+        var response = await host.Client.PostAsJsonAsync("api/v1/orders", Valid);
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Created);
+    }
+
+    [Test]
+    public async Task The_operation_answers_an_authenticated_caller_with_the_new_identifier()
+    {
+        await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: true);
+
+        var response = await host.Client.PostAsJsonAsync("api/v1/orders", Valid);
+        var body = await response.Content.ReadFromJsonAsync<PlaceOrderResponse>();
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        await Assert.That(body!.Id).IsNotEqualTo(Guid.Empty);
+        host.Repository.Received(1).Add(Arg.Any<Aggregate>());
+    }
+
+    [Test]
+    public async Task A_request_that_fails_validation_is_rendered_as_a_validation_problem()
+    {
+        await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: true);
+
+        var response = await host.Client.PostAsJsonAsync(
+            "api/v1/orders",
+            new PlaceOrderRequest(string.Empty, DateTimeOffset.UtcNow));
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(problem!.Errors).IsNotEmpty();
+        host.Repository.DidNotReceive().Add(Arg.Any<Aggregate>());
+    }
+
+    [Test]
+    public async Task Controller_is_built_on_the_shared_base_controller()
+    {
+        await Assert.That(typeof(OrdersController).BaseType).IsEqualTo(typeof(ApiController));
+    }
+
+    [Test]
+    public async Task Base_controller_still_requires_an_authenticated_caller()
+    {
+        var onBase = typeof(ApiController).GetCustomAttributes(typeof(AuthorizeAttribute), inherit: true);
+
+        await Assert.That(onBase).IsNotEmpty();
+    }
+}

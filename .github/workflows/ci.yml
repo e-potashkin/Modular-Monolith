@@ -11,9 +11,53 @@ env:
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
 
 jobs:
+  # Which jobs this change needs. The rule is exclusion: every job runs unless the change provably
+  # cannot reach it, so a path the classifier has never seen runs everything.
+  # .template/module/verify/verify-change-classifier.sh covers the decisions.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+      generator: ${{ steps.classify.outputs.generator }}
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Classify the changed paths
+        id: classify
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          # An unresolvable range leaves the list empty, and the classifier then runs everything.
+          if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            git diff --name-only "$BASE_SHA" "$HEAD_SHA" > changed.txt
+          else
+            : > changed.txt
+          fi
+          echo "changed paths:"; sed 's/^/  /' changed.txt
+          bash .github/scripts/classify-changes.sh < changed.txt
+
+  # Seconds, no build: the Orders module must stay byte-identical to the template's output (AC-17).
+  # A module-only change is exactly when it can drift, so this never gets filtered out.
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v5
+      - name: Verify the module matches the template
+        run: bash .template/module/verify/verify-parity.sh
+
   build-and-test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
 
     steps:
       - uses: actions/checkout@v5
@@ -35,8 +79,20 @@ jobs:
 
       # Integration tests reach real dependencies through Testcontainers, which uses the
       # Docker daemon the runner already provides.
+      # REQUIRE_DATABASE forbids the module integration tests skipping themselves. The runner has
+      # a Docker daemon, so a container that will not start here is a failure, not a reason to
+      # pass quietly.
       - name: Test
+        env:
+          REQUIRE_DATABASE: "1"
         run: dotnet test --solution ModularMonolith.slnx --configuration Release
+
+      # The generator's database behaviour: a generated module's migration applies and reverts
+      # against a real server, two modules keep their history in their own schemas, and the
+      # platform migrates before both. This job already has a Docker daemon.
+      - name: Verify the generator's migrations
+        if: needs.changes.outputs.generator == 'true'
+        run: bash .template/module/verify/verify-migration.sh
 
       - name: Upload test results
         if: always()
@@ -46,3 +102,126 @@ jobs:
           path: TestResults/
           if-no-files-found: ignore
           retention-days: 7
+
+  # Generates a throwaway module in a scratch copy, builds the solution with it, proves the host
+  # would discover it, checks its formatting and runs the suites that need no database.
+  generate-and-build:
+    runs-on: ubuntu-latest
+    # Spec §6 targets ≤ 5 min for this job, measured by job duration in the build history. The
+    # timeout is the only bound enforced where that measurement happens, so it sits one minute
+    # above the target: close enough that a job breaching §6 fails here, far enough that a cold
+    # runner does not fail spuriously.
+    timeout-minutes: 6
+    needs: changes
+    if: needs.changes.outputs.generator == 'true'
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Generate, build and test a module
+        run: bash .template/module/ci-generate-and-build.sh
+
+  # The generator's own checks. Each builds in a scratch copy and never writes the tracked tree.
+  # They are the only thing standing behind name validation, collision refusal, rollback and the
+  # per-module solution filter, so they run on every change that can reach the generator.
+  verify-generator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: changes
+    if: needs.changes.outputs.generator == 'true'
+
+    strategy:
+      fail-fast: false
+      matrix:
+        script:
+          - verify-template-engine.sh
+          - verify-wrapper.sh
+          - verify-wrapper-rollback.sh
+          - verify-solution-filter.sh
+          - verify-ci-job.sh
+          - verify-change-classifier.sh
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Run ${{ matrix.script }}
+        run: bash .template/module/verify/${{ matrix.script }}
+
+  # The generator claims to run on Linux, macOS and Windows (spec §6). This is the job that
+  # checks it, because a claim the build does not test is a claim that drifts. It runs the
+  # generator and builds what it produced — not the verification scripts, which need a POSIX
+  # environment and say so.
+  #
+  # It generates a SECOND module beside Orders rather than blanking the checkout: blanking needs
+  # rsync and python3, which is exactly the POSIX dependency this job exists to stay clear of.
+  generator-cross-os:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    needs: changes
+    if: needs.changes.outputs.generator == 'true'
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      # `shell: bash` is Git Bash on the Windows runner, which is what the README tells a Windows
+      # author to use. The script must survive the checkout as LF — see `.gitattributes`, without
+      # which Git for Windows writes CRLF and bash refuses the shebang.
+      - name: Generate a module
+        shell: bash
+        run: bash .template/module/create-module.sh Portable --entity Item
+
+      - name: Build what it produced
+        shell: bash
+        run: dotnet build solution-filters/Portable.slnf --configuration Release
+
+      - name: Run the generated module's suites that need no database
+        shell: bash
+        run: |
+          set -euo pipefail
+          for suite in UnitTests ApiTests; do
+            dotnet test --project "src/Modules/Portable/tests/ModularMonolith.Modules.Portable.$suite/ModularMonolith.Modules.Portable.$suite.csproj" \
+              --configuration Release --no-build
+          done
+
+  # The one required check. A filtered-out job reports "skipped", and a skipped required check
+  # blocks a merge, so the branch protection points here instead of at the jobs above.
+  ci-ok:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: always()
+    needs: [changes, parity, build-and-test, generate-and-build, verify-generator, generator-cross-os]
+
+    steps:
+      - name: Every job either passed or was not needed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          set -euo pipefail
+          echo "job results: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) echo "a required job reported '$result'" >&2; exit 1 ;;
+            esac
+          done
+          echo "ci-ok"

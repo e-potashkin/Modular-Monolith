@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Respawn" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="TUnit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\ModularMonolith.Modules.ModuleName.Infrastructure\ModularMonolith.Modules.ModuleName.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\ModularMonolith.Modules.ModuleName.Api\ModularMonolith.Modules.ModuleName.Api.csproj" />
+  </ItemGroup>
+</Project>

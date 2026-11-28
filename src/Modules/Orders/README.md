@@ -1,0 +1,75 @@
+# Orders module
+
+The Orders module is one directory. Its five projects and its tests all live here.
+
+```
+src/Modules/Orders/
+  ModularMonolith.Modules.Orders.Domain          entities and domain events
+  ModularMonolith.Modules.Orders.Application     commands, queries, handlers
+  ModularMonolith.Modules.Orders.Infrastructure  the DbContext, migrations, repositories
+  ModularMonolith.Modules.Orders.Api             the module class and the controllers
+  ModularMonolith.Modules.Orders.Contracts       what other modules may use
+  tests/                                             this module's tests
+```
+
+## Where tests live
+
+1. A module keeps its tests inside its own `tests/` folder. Find them next to the code.
+2. The host's tests and the shared kernel's tests stay in the repository's shared `tests/` folder.
+3. The architecture tests also stay in the shared `tests/` folder.
+
+Each test project in `tests/` runs on its own: `dotnet test --project <path to the test project>`.
+
+## Migrations
+
+The generator created this module's `InitialCreate` migration, under
+`ModularMonolith.Modules.Orders.Infrastructure/Persistence/Migrations`. It creates the table for
+the example entity in the module's own schema, and the module's migration-history table lives in
+that same schema.
+
+Apply it, and every other module's, with:
+
+```bash
+dotnet run --project src/Host/ModularMonolith.Host -- migrate
+```
+
+Add a later migration yourself:
+
+```bash
+dotnet ef migrations add <Name> \
+  --project src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure \
+  --startup-project src/Host/ModularMonolith.Host \
+  --context OrdersDbContext \
+  --output-dir Persistence/Migrations
+```
+
+Migrations must be backward compatible: expand first, contract in a later release. See
+`docs/adr/0006-migration-failure-policy.md`.
+
+## The sample is not idempotent
+
+Two identical requests create two rows. The example's reference reads like a natural business key
+but carries no unique index, and nothing checks before inserting — the sample stays at its smallest
+so it shows the layers rather than every rule.
+
+A real command an external caller can retry must not copy that: give it a natural unique business
+key or check before executing, add the unique index in a migration, and test it by running the
+command twice and asserting one row. See `.claude/rules/system-design.md` and
+`.claude/rules/testing.md`.
+
+## The sample's domain event
+
+The example aggregate raises a domain event when it is placed. Nothing dispatches it yet: the
+shared kernel carries `IDomainEvent`, `AggregateRoot.Raise`, `DomainEventNotification` and
+`IDomainEventHandler`, and no publisher. The event accumulates on the tracked aggregate and no
+handler runs. Publishing it is a later roadmap step, so do not build a flow that depends on it.
+
+## Where this module's contracts live
+
+Two different contracts, two different places:
+
+- `ModularMonolith.Modules.Orders.Contracts` — the **module-to-module** boundary. Another
+  module may reference this; the boundary suite allows it.
+- `shared/ModularMonolith.Contracts/Orders/` — the **public wire contract**, the request and
+  response types this module's HTTP callers bind to, under `Requests/` and `Responses/`. It is the
+  only project that ships as a package. Use your own folder there, never another module's.

@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Checks .github/scripts/classify-changes.sh, which decides which CI jobs a change needs.
+#
+# It is exclusion-based on purpose, so the cases that matter most are the ones where a job must
+# NOT be skipped: a shared-kernel change with the template untouched is the failure US-05/AC-09
+# exists for, and an unrecognised path must run everything.
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+REPO="$(cd "$HERE/../../.." && pwd -P)"
+SCRIPT="$REPO/.github/scripts/classify-changes.sh"
+
+fail() { echo "verify-change-classifier.sh FAILED: $*" >&2; exit 1; }
+step() { echo "==> $*"; }
+
+[ -f "$SCRIPT" ] || fail "$SCRIPT does not exist"
+
+# expect <code> <generator> <path>...
+expect() {
+  local want_code="$1" want_gen="$2"; shift 2
+  local out code gen
+  out="$(bash "$SCRIPT" "$@")" || fail "the classifier exited non-zero for: $*"
+  code="$(printf '%s\n' "$out" | sed -n 's/^code=//p')"
+  gen="$(printf '%s\n' "$out" | sed -n 's/^generator=//p')"
+  [ "$code" = "$want_code" ] \
+    || fail "code=$code, expected $want_code for: $*"
+  [ "$gen" = "$want_gen" ] \
+    || fail "generator=$gen, expected $want_gen for: $*"
+  echo "    ok: code=$code generator=$gen <- $*"
+}
+
+step "A shared-kernel change runs the generator checks, though the template is untouched (AC-09)"
+expect true true src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/ModuleRegistry.cs
+
+step "A host change runs everything"
+expect true true src/Host/ModularMonolith.Host/Program.cs
+
+step "A template change runs everything"
+expect true true .template/module/content/src/Modules/ModuleName/README.md
+expect true true .template/module/create-module.sh
+
+step "A build-configuration change runs everything"
+expect true true Directory.Packages.props
+expect true true .editorconfig
+expect true true global.json
+expect true true StyleCop.ruleset
+
+step "A workflow change runs everything, because verify-ci-job.sh reads the workflow"
+expect true true .github/workflows/ci.yml
+expect true true .github/scripts/classify-changes.sh
+
+step "The shared wire contract runs everything"
+expect true true shared/ModularMonolith.Contracts/ModularMonolith.Contracts.csproj
+expect true true shared/ModularMonolith.Contracts/Orders/Requests/PlaceOrderRequest.cs
+
+step "The repository's own tests run everything"
+expect true true tests/ModularMonolith.ArchitectureTests/ModuleBoundaryTests.cs
+
+step "One module's own code builds and tests, but needs no generator check"
+expect true false src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Order.cs
+expect true false \
+  src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Order.cs \
+  src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests/PlaceOrderTests.cs
+
+step ".gitattributes is not prose: it is what keeps the scripts runnable on Windows"
+expect true true .gitattributes
+
+step "Prose and editor settings reach no build"
+expect false false README.md
+expect false false .gitignore
+expect false false CLAUDE.md
+expect false false docs/architecture-map.md
+expect false false .claude/rules/testing.md
+expect false false docs/adr/0001-one-deployable-several-modules.md .vscode/settings.json
+
+step "One unrecognised path in the set runs everything"
+expect true true README.md src/SharedKernel/Anything.cs
+expect true true docs/architecture-map.md Dockerfile
+expect true true src/Modules/Orders/Order.cs src/SharedKernel/Anything.cs
+
+step "A path the rules do not name runs everything, rather than silently skipping"
+expect true true some/new/top-level/thing.cs
+expect true true NuGet.config
+expect true true ModularMonolith.slnx
+
+step "No changed paths at all runs everything"
+expect true true ""
+printf '' | bash "$SCRIPT" | grep -q '^code=true$' || fail "empty stdin did not run everything"
+printf '' | bash "$SCRIPT" | grep -q '^generator=true$' || fail "empty stdin did not run the generator checks"
+echo "    ok: an unresolved set runs everything"
+
+step "Paths arrive on stdin as well as in arguments"
+printf 'src/Modules/Orders/Order.cs\n' | bash "$SCRIPT" | grep -q '^generator=false$' \
+  || fail "stdin form did not classify a module-only change"
+echo "    ok: stdin form agrees with the argument form"
+
+echo "verify-change-classifier.sh PASSED"

@@ -1,0 +1,107 @@
+name: modular-monolith-infra
+
+# The dependencies, as their own compose project so Docker lists them separately from the service
+# and they can outlive a rebuild of it:
+#   docker compose -f docker-compose.infrastructure.yml up -d --wait
+#
+# The network is named explicitly rather than taking the project-prefixed default, because the
+# service project joins it from outside and needs a name that does not move.
+#
+# Host ports are deliberately offset from the defaults (55432 instead of 5432, and so on) so this
+# stack can run beside other local stacks without fighting over a port. Container-internal ports
+# are unchanged; only the host side moves, and appsettings.Development.json matches the host side.
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: modular_monolith
+    ports:
+      - "55432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: app
+      RABBITMQ_DEFAULT_PASS: app
+    ports:
+      - "55672:5672"
+      - "55673:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    ports:
+      - "56379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mongo:
+    image: mongo:8
+    ports:
+      - "57017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    command: azurite --blobHost 0.0.0.0 --skipApiVersionCheck
+    ports:
+      - "50000:10000"
+    volumes:
+      - azurite-data:/data
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "10000"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Aspire dashboard: one container that receives OTLP and shows traces, structured logs and
+  # metrics in one pane, correlated without copying a trace id between tools. Storage is
+  # in-memory, so a restart discards it — it is a development aid, not a retention story.
+  #
+  # Ports: 18888 is the UI, 18889 OTLP over gRPC. Only the UI is published, bound to loopback:
+  # the service reaches OTLP over the compose network by container name. The dashboard serves
+  # anonymously with an unsecured OTLP endpoint, so it stays on the host that started it.
+  aspire-dashboard:
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:9.0
+    environment:
+      # Both surfaces have to be named. The ALLOW_ANONYMOUS shorthand alone unsecures OTLP only,
+      # and the UI still demands a token printed in the container logs.
+      DASHBOARD__FRONTEND__AUTHMODE: "Unsecured"
+      DASHBOARD__OTLP__AUTHMODE: "Unsecured"
+    ports:
+      - "127.0.0.1:18888:18888"
+    # No healthcheck: the image is distroless, with no shell and no wget or curl to probe with.
+    # Nothing depends on the dashboard being ready — telemetry export is fire-and-forget, and the
+    # service runs fine when the dashboard is down.
+
+networks:
+  default:
+    name: modular-monolith
+
+volumes:
+  postgres-data:
+  mongo-data:
+  azurite-data:

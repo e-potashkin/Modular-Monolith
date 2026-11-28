@@ -8,5 +8,6 @@
     <ProjectReference Include="..\..\src\SharedKernel\ModularMonolith.SharedKernel.Application\ModularMonolith.SharedKernel.Application.csproj" />
     <ProjectReference Include="..\..\src\SharedKernel\ModularMonolith.SharedKernel.Infrastructure\ModularMonolith.SharedKernel.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\SharedKernel\ModularMonolith.SharedKernel.Api\ModularMonolith.SharedKernel.Api.csproj" />
+    <ProjectReference Include="..\..\src\Host\ModularMonolith.Host\ModularMonolith.Host.csproj" />
   </ItemGroup>
 </Project>

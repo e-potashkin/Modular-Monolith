@@ -12,6 +12,11 @@
   <ItemGroup>
     <ProjectReference Include="..\..\SharedKernel\ModularMonolith.SharedKernel.Api\ModularMonolith.SharedKernel.Api.csproj" />
     <ProjectReference Include="..\..\SharedKernel\ModularMonolith.SharedKernel.Infrastructure\ModularMonolith.SharedKernel.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Orders\ModularMonolith.Modules.Orders.Domain\ModularMonolith.Modules.Orders.Domain.csproj" />
+    <ProjectReference Include="..\..\Modules\Orders\ModularMonolith.Modules.Orders.Application\ModularMonolith.Modules.Orders.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\Orders\ModularMonolith.Modules.Orders.Infrastructure\ModularMonolith.Modules.Orders.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Orders\ModularMonolith.Modules.Orders.Api\ModularMonolith.Modules.Orders.Api.csproj" />
+    <ProjectReference Include="..\..\Modules\Orders\ModularMonolith.Modules.Orders.Contracts\ModularMonolith.Modules.Orders.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

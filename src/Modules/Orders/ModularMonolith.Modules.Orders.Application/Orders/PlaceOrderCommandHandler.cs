@@ -1,0 +1,24 @@
+// SAMPLE: delete this file when you build your own module.
+using ErrorOr;
+using ModularMonolith.SharedKernel.Application.Messaging;
+using ModularMonolith.SharedKernel.Application.Persistence;
+using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
+
+namespace ModularMonolith.Modules.Orders.Application;
+
+/// <summary>Places the aggregate. It returns a result and does not validate: the validation behaviour already did.</summary>
+/// <param name="repository">Stores the aggregate.</param>
+/// <param name="unitOfWork">Commits the change.</param>
+public sealed class PlaceOrderCommandHandler(IRepository<Aggregate> repository, IUnitOfWork unitOfWork)
+    : ICommandHandler<PlaceOrderCommand, Guid>
+{
+    /// <inheritdoc />
+    public async Task<ErrorOr<Guid>> Handle(PlaceOrderCommand request, CancellationToken cancellationToken)
+    {
+        var aggregate = Aggregate.Place(request.Reference, request.PlacedOn);
+        repository.Add(aggregate);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return aggregate.Id;
+    }
+}

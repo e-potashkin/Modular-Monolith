@@ -3,61 +3,128 @@
 A reusable .NET skeleton for building services as a modular monolith: one deployable
 application, several independent modules, strict boundaries between them.
 
-> **Status:** design stage. The specification is being written; no code yet.
+> **Status:** the skeleton boots, migrates and serves, and one module — `Orders` — exists,
+> produced by the generator rather than written by hand. Multi-module messaging is the next step
+> and is not built; see [docs/roadmap.md](docs/roadmap.md).
 
 ## What this is
 
-A starting point for a new service. It provides the cross-cutting plumbing — persistence,
-messaging, caching, background jobs, auditing, multitenancy, testing — so a new project
-begins with module boundaries already in place instead of adding them later.
+A starting point for a new service. It provides the plumbing a module needs — persistence with
+its own schema and migrations, the CQRS pipeline, health checks, structured logging and traces,
+and a generator that creates a wired module in one command — so a new project begins with module
+boundaries already in place instead of adding them later.
+
+## Start here
+
+```bash
+docker compose -f docker-compose.infrastructure.yml up -d --wait   # the dependencies
+dotnet run --project src/Host/ModularMonolith.Host -- migrate      # apply every module's schema
+dotnet run --project src/Host/ModularMonolith.Host                 # serve
+```
+
+Create a module:
+
+```bash
+.template/module/create-module.sh Billing
+```
+
+It writes the module, its tests and its solution filter, adds it to the solution and makes the
+host depend on it, then verifies both changes and undoes everything if either did not take.
+
+It runs on Linux, macOS and Windows. On Windows use **Git Bash or WSL**: the wrapper is a shell
+script, and it needs only a shell and the .NET SDK. The verification scripts beside it need a
+POSIX environment, so run those under Linux, macOS or WSL.
 
 ## Shape
 
 ```
 src/
-  Host/                     the API host; also runs migrations as a start mode
+  Host/                     the HTTP host; also the migration runner (`-- migrate`)
   SharedKernel/
-    *.Api                   module discovery, controllers, background tasks
-    *.Application           CQRS abstractions, pipeline behaviours, caching, export
-    *.Domain                entities, domain events, abstractions
-    *.Infrastructure        persistence, repositories, messaging, options
-    *.TestUtilities         shared test fixtures and fakes
+    *.Domain                entities, domain events, abstractions — depends on nothing
+    *.Application           CQRS contracts, pipeline behaviours, feature flags
+    *.Infrastructure        persistence, health checks, migration targets
+    *.Api                   module discovery, base controller, telemetry, start modes
+    *.TestUtilities         shared fixtures
   Modules/
     <Module>/
-      *.Api                 controllers and module registration
+      *.Domain              aggregates, domain events
       *.Application         commands, queries, handlers, validators
-      *.Domain              aggregates, value objects, domain events
-      *.Infrastructure      DbContext, migrations, repositories
-      *.Contracts           what other modules may depend on
-      tests/
+      *.Infrastructure      DbContext, entity configurations, migrations, repositories
+      *.Api                 controllers and the module's registration
+      *.Contracts           what another module may reference
+      tests/                the module's own tests
+shared/
+  ModularMonolith.Contracts the public wire contract, one folder per module; the only package
 tests/
   ArchitectureTests         the boundary rules, enforced
+  Host.Tests                the skeleton smoke test
+.template/module/           the generator: template, wrapper and its verify scripts
+solution-filters/           one filter per module, written by the generator
 ```
+
+Note the two different contracts. A module's own `*.Contracts` is the **module-to-module**
+boundary, which the boundary suite lets a sibling module reference. `shared/ModularMonolith.Contracts`
+is the **public wire contract** its HTTP callers bind to.
 
 ## Principles
 
 1. A module owns its schema. One PostgreSQL schema per module, plus a `core` schema for
    platform tables.
 2. A module owns its migrations. They live in the module, not in a central project, and each
-   module keeps its own migrations-history table.
+   context keeps its migrations-history table in its own schema.
 3. A module never reads another module's tables. Cross-module data moves through a contract
    or an integration event.
 4. No cross-schema foreign keys. Referential integrity between modules is the application's job.
-5. Architecture tests enforce these rules, so the boundary cannot erode quietly.
 
-## Tenancy
+**What a test actually enforces.** `ArchitectureTests` checks that every project under
+`src/Modules/` is a declared dependency of the host, that a module's domain references neither the
+mediator nor the ORM, and that no module reaches into another module's internals. Each rule also
+has a test that fails against a deliberately broken fixture, so it is proven to bite rather than
+passing vacuously. Rules 1, 2 and 4 remain conventions that nothing checks —
+[CLAUDE.md](CLAUDE.md) says which.
 
-Database per tenant. A tenant registry resolves the connection per request, and the migration
-runner applies every module's migrations to every tenant database, core schema first.
+Continuous integration regenerates a throwaway module on every change and builds it, so a change
+to the shared kernel that breaks the template fails the build that caused it.
+
+## What this deliberately leaves out
+
+**Tenancy.** There is no tenant registry, no per-request tenant and no per-tenant connection. A
+service that needs multi-tenancy brings it as a package and picks its own isolation model —
+database per tenant, schema per tenant, or a discriminator — rather than inheriting one from a
+template. A complete implementation of database-per-tenant, with an isolation test against real
+databases, is preserved on the branch `feature/tenant-aware-persistence` as the reference a
+package would be built from. Reasoning:
+[ADR-0011](docs/adr/0011-tenancy-is-not-part-of-the-skeleton.md).
+
+**An authentication scheme and an authorization policy.** Those are decisions of the service; the
+host leaves the pipeline position where a deployment adds its own. The shared `ApiController` does
+carry `[Authorize]`, so an endpoint built on it is closed by default. Until a deployment supplies
+a scheme, such an endpoint fails loudly — there is nothing to challenge with — which is
+deliberate. The one exception is the generated example endpoint, which opts out so a fresh module
+is callable, and which the author deletes with the rest of the sample.
+
+**Asynchronous messaging.** RabbitMQ is a health-checked dependency and MassTransit is pinned, but
+no broker code is written: integration events, the outbox and an idempotent consumer are the next
+roadmap step.
+
+**Caching.** Redis is a health-checked dependency only.
 
 ## Stack
 
-.NET 11, PostgreSQL, RabbitMQ, Redis, MongoDB and blob storage, with container-backed
-integration tests.
+.NET 11, PostgreSQL, RabbitMQ, Redis, MongoDB and blob storage, with container-backed integration
+tests. Serilog for structured logging; traces and log export over OTLP when
+`OTEL_EXPORTER_OTLP_ENDPOINT` is set, which the local stack points at an Aspire dashboard on
+http://localhost:18888.
 
 ## Documents
 
-- [docs/idea-brief.md](docs/idea-brief.md) — the problem, the accepted decisions and the open questions.
+- [CLAUDE.md](CLAUDE.md) — the working conventions, and which of them a test enforces.
+- [.claude/rules/](.claude/rules/) — the detailed, path-scoped rules behind those conventions.
+- [docs/roadmap.md](docs/roadmap.md) — the steps, what is built and what is next.
+- [docs/architecture-map.md](docs/architecture-map.md) — the architecture the pipeline reads.
+- [docs/adr/](docs/adr/) — the reasoning behind the irreversible choices.
+- [docs/idea-brief.md](docs/idea-brief.md) — the problem and the open questions.
 
 ## Licence
 

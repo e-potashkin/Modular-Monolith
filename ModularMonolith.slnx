@@ -1,6 +1,22 @@
 <Solution>
+  <Folder Name="/shared/">
+    <Project Path="shared/ModularMonolith.Contracts/ModularMonolith.Contracts.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Host/ModularMonolith.Host/ModularMonolith.Host.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Orders/">
+    <Project Path="src/Modules/Orders/ModularMonolith.Modules.Orders.Api/ModularMonolith.Modules.Orders.Api.csproj" />
+    <Project Path="src/Modules/Orders/ModularMonolith.Modules.Orders.Application/ModularMonolith.Modules.Orders.Application.csproj" />
+    <Project Path="src/Modules/Orders/ModularMonolith.Modules.Orders.Contracts/ModularMonolith.Modules.Orders.Contracts.csproj" />
+    <Project Path="src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/ModularMonolith.Modules.Orders.Domain.csproj" />
+    <Project Path="src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/ModularMonolith.Modules.Orders.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Orders/tests/">
+    <Project Path="src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests/ModularMonolith.Modules.Orders.ApiTests.csproj" />
+    <Project Path="src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/ModularMonolith.Modules.Orders.IntegrationTests.csproj" />
+    <Project Path="src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests/ModularMonolith.Modules.Orders.UnitTests.csproj" />
   </Folder>
   <Folder Name="/src/SharedKernel/">
     <Project Path="src/SharedKernel/ModularMonolith.SharedKernel.Domain/ModularMonolith.SharedKernel.Domain.csproj" />

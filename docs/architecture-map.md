@@ -46,9 +46,9 @@ C4Container
     Container(mod_a, "Orders", "C# library set", "Aggregate, commands, domain events, outbox")
     Container(mod_b, "Inventory", "C# library set", "Queries, stock projection, caching")
     Container(bus, "Message broker", "RabbitMQ", "Integration events between modules")
-    ContainerDb(pg, "Tenant databases", "PostgreSQL", "One database per tenant, one schema per module")
+    ContainerDb(pg, "Application database", "PostgreSQL", "One schema per module, plus core")
     ContainerDb(redis, "Cache", "Redis", "Distributed cache and locks")
-    ContainerDb(mongo, "Settings store", "MongoDB", "Per-tenant configuration")
+    ContainerDb(mongo, "Settings store", "MongoDB", "Configuration documents")
     ContainerDb(blob, "Blob storage", "Object storage", "Exported files")
     Rel(client, host, "HTTP")
     Rel(host, mod_a, "Registers and routes to")
@@ -65,38 +65,42 @@ C4Container
 
 ## Module inventory
 
-Target layout. Nothing below exists yet; the scaffold stage creates it.
+The skeleton, the generator and one generated module, `Orders`, exist. The row marked *planned* is
+a roadmap step, not code: nothing under that path is written yet.
 
 | Module | Path | Layers | Wired at | Responsibility |
 |---|---|---|---|---|
 | Host | `src/Host/ModularMonolith.Host` | api | `Program.cs` | HTTP host, module registration, `migrate` start mode |
 | SharedKernel | `src/SharedKernel/ModularMonolith.SharedKernel.{Domain,Application,Infrastructure,Api,TestUtilities}` | domain / app / infra / api | `DependencyInjection.cs` per layer | Cross-cutting concerns every module builds on |
-| Orders | `src/Modules/Orders` | domain / app / infra / api / contracts | `OrdersModule.cs` | Write-side example — order aggregate, domain events, outbox |
-| Inventory | `src/Modules/Inventory` | domain / app / infra / api / contracts | `InventoryModule.cs` | Read-side example — stock projected from Orders' integration events |
+| Orders | `src/Modules/Orders` | domain / app / infra / api / contracts | `OrdersModule.cs` | Write-side example — order aggregate; it raises a domain event, which nothing dispatches yet |
+| Inventory *(planned)* | `src/Modules/Inventory` | domain / app / infra / api / contracts | `InventoryModule.cs` | Read-side example — stock projected from Orders' integration events. Needs the broker and the outbox dispatcher, neither of which is built |
 | Architecture tests | `tests/ModularMonolith.ArchitectureTests` | tests | — | Enforces the boundary rules below |
 
 ## Conventions (the rules a new feature must match)
 
-No source exists yet, so these name the file that will carry each convention rather than citing a
-line. The scaffold stage materializes them; from then on they are citable.
+The source exists now: the skeleton, the generator and one generated module, `Orders`. The paths
+below are real. `reflects_commit` in the frontmatter still predates all of it — regenerating this
+map is `survey`'s job, not a hand edit.
 
-- **Module wiring / registration:** each module exposes one `Add<Module>Module(...)` extension; the host calls one per module — `src/Modules/<M>/…Api/<M>Module.cs`
+- **Module wiring / registration:** each module is a type implementing the instance `IModule`, normally deriving from `ModuleBase` and marked `[Module]`; the host discovers modules from its dependency manifest (project libraries named `*.Modules.*`), so declaring the dependency is the only edit and there is no per-module call — `src/SharedKernel/…Api/Modules/`, `src/Modules/<M>/…Api/<M>Module.cs`. Note: `reflects_commit` predates this contract; regenerating the map is `survey`'s job
 - **Error handling:** handlers return `ErrorOr<T>`; no exceptions for expected failures. One base controller maps error type to status code, puts `code` in the `ProblemDetails` extensions, copies error metadata through, and folds validation errors into `ValidationProblemDetails` — `src/SharedKernel/…Api/Controllers/ApiController.cs`
 - **IDs:** GUID version 7, generated in the application with `Guid.CreateVersion7()`, never database-generated — `src/SharedKernel/…Domain/Abstractions/`
-- **Persistence / DB access:** one `DbContext` per module, created **per unit of work and discarded** — never pooled, because a recycled context can carry state across a tenant boundary. Each tenant has one connection pool, built and sized by the service rather than by the registry, and shared by all that tenant's module contexts → [ADR-0007](./adr/0007-per-tenant-data-source-not-context-pooling.md). Repository plus unit of work over the context — `src/Modules/<M>/…Infrastructure/Persistence/`
-- **Migrations:** EF Core, owned by the module, in the module's Infrastructure project. One schema per module plus a `core` schema; each context's migrations-history table sits in its own schema under EF Core's default name. A shared entity mapped by more than one context is excluded from all but the owning context's migrations with `ExcludeFromMigrations` — `src/Modules/<M>/…Infrastructure/Migrations/`
+- **Persistence / DB access:** one `DbContext` per module, registered scoped and **never pooled**, because a recycled context can carry state from one unit of work into the next. Repository plus unit of work over the context — `src/Modules/<M>/…Infrastructure/Persistence/`
+- **Migrations:** EF Core, owned by the module, in the module's Infrastructure project. One schema per module plus a `core` schema; each context's migrations-history table sits in its own schema under EF Core's default name. A shared entity mapped by more than one context is excluded from all but the owning context's migrations with `ExcludeFromMigrations` — `src/Modules/<M>/…Infrastructure/Persistence/Migrations/`
 - **Tests:** TUnit with TUnit.Assertions; unit tests beside the module, integration tests against real dependencies via Testcontainers, database state reset by Respawn — `src/Modules/<M>/tests/`
-- **Inter-module communication:** never a direct table read. Either a module contract (a synchronous in-process call through `…Contracts`) or an integration event over the broker — `src/Modules/<M>/…Contracts/`
-- **Boundary rules, enforced:** no cross-module table mapping, no cross-schema foreign keys, no project reference from one module's internals to another's — `tests/ModularMonolith.ArchitectureTests/`
+- **Inter-module communication:** never a direct table read. Either a module contract (a synchronous in-process call through `…Contracts`) or an integration event over the broker — `src/Modules/<M>/…Contracts/`. The broker half is not built yet; the outbox table exists in `core`, the messaging does not. Do not confuse a module's `…Contracts` with `shared/ModularMonolith.Contracts`, which is the public HTTP wire contract and the only packable project
+- **Style:** StyleCop through `StyleCop.ruleset` at the repository root, with `TreatWarningsAsErrors`, so a violation fails the build. Extension methods are C# 14 extension blocks — `StyleCop.ruleset`, `Directory.Build.props`
+- **Observability:** Serilog from the `Serilog` configuration section; traces and log export over OTLP behind `OTEL_EXPORTER_OTLP_ENDPOINT`, unset meaning console only — `src/SharedKernel/…Api/Observability/Telemetry.cs`
+- **Boundary rules, enforced:** the suite runs three rules over every module present — every project under `src/Modules/` is a declared dependency of the host; a module's domain references neither the mediator nor the ORM; no module declares a project reference to another module's internals, though its `…Contracts` is open. Each fails against a deliberately broken fixture — `tests/ModularMonolith.ArchitectureTests/`
+- **Boundary rules, convention only:** one schema per module, module-owned migrations, no cross-schema foreign keys, `ExcludeFromMigrations` for a shared entity, and a module's presentation layer using only its own folder in the shared wire contract. Nothing checks these yet; `CLAUDE.md` says which is which
 
 ## Datastores
 
 | Store | Engine | Accessed via | Notes |
 |---|---|---|---|
-| Tenant databases | PostgreSQL | EF Core / Npgsql | One database per tenant; one schema per module plus `core` |
-| Tenant registry | PostgreSQL | EF Core | Lists tenants and their connection strings. Lives in its own **admin** database, not in a tenant database — the service cannot enumerate tenants from inside the databases it is trying to enumerate. Migrated once, before any tenant. |
+| Application database | PostgreSQL | EF Core / Npgsql | One schema per module, plus `core` |
 | Cache and locks | Redis | StackExchange.Redis | Distributed cache; distributed locks |
-| Settings store | MongoDB | MongoDB driver | Per-tenant configuration documents |
+| Settings store | MongoDB | MongoDB driver | Configuration documents |
 | File storage | Object storage | Blob client | Exported files; Azurite in tests |
 | Message broker | RabbitMQ | MassTransit 8.x | Integration events between modules |
 
@@ -106,9 +110,9 @@ line. The scaffold stage materializes them; from then on they are citable.
 
 ## Where things live / closest precedents
 
-- A new module → `src/Modules/<Name>/` with the five projects and a `tests/` folder, modelled on Orders for write-side work or Inventory for read-side work.
+- A new module → `src/Modules/<Name>/` with the five projects and a `tests/` folder, generated with `.template/module/create-module.sh`, modelled on Orders.
 - A new cross-cutting capability → the matching `SharedKernel` layer, exposed as an interface from `…Application` or `…Domain` and implemented in `…Infrastructure`.
-- A new migration → the owning module's `Infrastructure/Migrations`, added with `dotnet ef migrations add <Name> --project src/Modules/<M>/…Infrastructure --startup-project src/Host/ModularMonolith.Host --context <M>DbContext`.
+- A new migration → the owning module's `Infrastructure/Persistence/Migrations`, added with `dotnet ef migrations add <Name> --project src/Modules/<M>/…Infrastructure --startup-project src/Host/ModularMonolith.Host --context <M>DbContext --output-dir Persistence/Migrations`. A generated module already has its `InitialCreate`; the generator creates it.
 
 ## Constraints & known tech-debt
 
@@ -118,7 +122,7 @@ line. The scaffold stage materializes them; from then on they are citable.
 - **The `dotnet test` invocation needs the `--solution` switch**, because the repository opts into Microsoft.Testing.Platform in `global.json`. The older `dotnet test <solution>` form fails.
 - **Local infrastructure uses offset host ports** (55432, 55672, 56379, 57017, 50000) so the stack does not collide with another local stack on the default ports.
 - **The Inventory stock projection is eventually consistent**, so it cannot by itself prevent overselling. Where that invariant is enforced is open decision D5 in [roadmap](./roadmap.md); the example must answer it explicitly rather than leave the impression that a projection is a constraint.
-- **Migrations must be backward compatible.** The failure policy leaves the estate mixed between a partial failure and its fix, so a migration that drops or renames a column breaks the tenants that have not migrated → [ADR-0006](./adr/0006-migration-failure-policy.md).
+- **Migrations must be backward compatible.** The failure policy can leave the database part-migrated between a failure and its fix, so a migration that drops or renames a column breaks the version still running → [ADR-0006](./adr/0006-migration-failure-policy.md).
 - **No cross-schema foreign keys** means referential integrity between modules is the application's responsibility.
 - **Five external systems** means integration runs start five containers; expect a slow suite.
 

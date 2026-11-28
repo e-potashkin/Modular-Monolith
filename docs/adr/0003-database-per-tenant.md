@@ -1,5 +1,5 @@
 ---
-status: Accepted
+status: Superseded
 owner: "Eugene Potashkin"
 reviewers: []
 updated_at: "2026-11-27"
@@ -9,7 +9,7 @@ ticket: ""
 
 # 0003 — Give each tenant its own database
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0011](./0011-tenancy-is-not-part-of-the-skeleton.md) on 2026-11-27
 - **Date:** 2026-11-27
 - **Deciders:** Eugene Potashkin
 

@@ -6,6 +6,18 @@ updated_at: "2026-11-27"
 feature_size: "L"
 ---
 
+> **This feature is not part of the skeleton.** On 2026-11-27 tenancy was taken out: it reaches a
+> service as a package rather than as copied scaffolding, and the tenant registry belongs to
+> whatever provisions tenants rather than to a service that only reads it
+> — [ADR-0011](../../adr/0011-tenancy-is-not-part-of-the-skeleton.md).
+>
+> The implementation is complete and green on the branch `feature/tenant-aware-persistence`, along
+> with a later version of this specification, five further ADRs, an independent review and a survey
+> of how the field handles tenancy. That branch is the reference a multi-tenancy package would be
+> built from. What follows is the specification as it stood on this line of development; read the
+> branch's copy for the current one.
+
+
 # Spec — tenant-aware-persistence
 
 > **Glossary:** [CONTEXT](./CONTEXT.md)

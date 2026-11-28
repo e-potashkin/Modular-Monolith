@@ -1,0 +1,89 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Modular Monolith",
+  "classifications": [
+    "Modular Monolith",
+    "Module"
+  ],
+  "identity": "ModularMonolith.Module.Template",
+  "name": "Modular Monolith module",
+  "shortName": "mm-module",
+  "description": "A module with one example vertical slice, five projects and three test projects.",
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "sourceName": "ModuleName",
+  "preferNameDirectory": false,
+  "sources": [
+    {
+      "source": "./content/",
+      "target": "./",
+      "modifiers": [
+        {
+          "exclude": [
+            ".template.config/**"
+          ]
+        }
+      ]
+    }
+  ],
+  "symbols": {
+    "entity": {
+      "type": "parameter",
+      "datatype": "text",
+      "description": "The example entity name. Defaults to the module name without one trailing 's'."
+    },
+    "entityFromName": {
+      "type": "derived",
+      "datatype": "text",
+      "valueSource": "name",
+      "valueTransform": "dropTrailingS"
+    },
+    "EntityName": {
+      "type": "generated",
+      "generator": "coalesce",
+      "parameters": {
+        "sourceVariableName": "entity",
+        "defaultValue": "",
+        "fallbackVariableName": "entityFromName"
+      },
+      "replaces": "EntityName",
+      "fileRename": "EntityName"
+    },
+    "EntityTableName": {
+      "type": "derived",
+      "datatype": "text",
+      "valueSource": "EntityName",
+      "valueTransform": "pluralTableName",
+      "replaces": "EntityTableName"
+    },
+    "ModuleSchemaName": {
+      "type": "derived",
+      "datatype": "text",
+      "valueSource": "name",
+      "valueTransform": "lowerCase",
+      "replaces": "modulename"
+    }
+  },
+  "forms": {
+    "pluralTableName": {
+      "identifier": "chain",
+      "steps": [
+        "lowerCase",
+        "appendS"
+      ]
+    },
+    "appendS": {
+      "identifier": "replace",
+      "pattern": "^(.*[^s])$",
+      "replacement": "$1s"
+    },
+    "dropTrailingS": {
+      "identifier": "replace",
+      "pattern": "s$",
+      "replacement": ""
+    }
+  },
+  "postActions": []
+}

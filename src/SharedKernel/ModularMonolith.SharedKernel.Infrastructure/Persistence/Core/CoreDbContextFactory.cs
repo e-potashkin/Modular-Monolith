@@ -10,7 +10,7 @@ public sealed class CoreDbContextFactory : IDesignTimeDbContextFactory<CoreDbCon
     public CoreDbContext CreateDbContext(string[] args)
     {
         var builder = new DbContextOptionsBuilder<CoreDbContext>();
-        TenantDbContextFactory<CoreDbContext>.ConfigureOptions(
+        ModuleDataAccess.ConfigureOptions(
             builder,
             DesignTimeConnection.Placeholder,
             Schemas.Core);

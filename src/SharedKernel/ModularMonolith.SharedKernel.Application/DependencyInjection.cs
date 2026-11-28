@@ -1,39 +1,50 @@
 using System.Reflection;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using ModularMonolith.SharedKernel.Application.Behaviors;
+using ModularMonolith.SharedKernel.Application.Configuration;
 
 namespace ModularMonolith.SharedKernel.Application;
 
 /// <summary>Registers the application-layer services every module shares.</summary>
 public static class DependencyInjection
 {
-    /// <summary>
-    /// Registers the mediator, its pipeline behaviours and the validators found in the given
-    /// assemblies. Each module passes its own application assembly.
-    /// </summary>
-    /// <param name="services">The service collection to add to.</param>
-    /// <param name="moduleAssemblies">The module application assemblies to scan.</param>
-    /// <returns>The same service collection, for chaining.</returns>
-    public static IServiceCollection AddSharedApplication(
-        this IServiceCollection services,
-        params Assembly[] moduleAssemblies)
+    extension(IServiceCollection services)
     {
-        ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(moduleAssemblies);
-
-        var assemblies = moduleAssemblies.Length == 0
-            ? [typeof(DependencyInjection).Assembly]
-            : moduleAssemblies;
-
-        services.AddMediatR(configuration =>
+        /// <summary>
+        /// Registers the mediator, its pipeline behaviours and the validators found in the given
+        /// assemblies. Each module passes its own application assembly.
+        /// </summary>
+        /// <param name="moduleAssemblies">The module application assemblies to scan.</param>
+        /// <returns>The same service collection, for chaining.</returns>
+        public IServiceCollection AddSharedApplication(params Assembly[] moduleAssemblies)
         {
-            configuration.RegisterServicesFromAssemblies(assemblies);
-            configuration.AddOpenBehavior(typeof(ValidationBehavior<,>));
-        });
+            ArgumentNullException.ThrowIfNull(services);
+            ArgumentNullException.ThrowIfNull(moduleAssemblies);
 
-        services.AddValidatorsFromAssemblies(assemblies, includeInternalTypes: true);
+            var assemblies = moduleAssemblies.Length == 0
+                ? [typeof(DependencyInjection).Assembly]
+                : moduleAssemblies;
 
-        return services;
+            services.AddMediatR(configuration =>
+            {
+                configuration.RegisterServicesFromAssemblies(assemblies);
+
+                // Order matters. Logging is outermost, so a request rejected further in is still
+                // logged as handled with its errors. The feature gate comes before validation:
+                // a request for a feature that is off should not report the shape of its input.
+                configuration.AddOpenBehavior(typeof(LoggingBehavior<,>));
+                configuration.AddOpenBehavior(typeof(FeatureFlagBehavior<,>));
+                configuration.AddOpenBehavior(typeof(ValidationBehavior<,>));
+            });
+
+            services.AddValidatorsFromAssemblies(assemblies, includeInternalTypes: true);
+
+            // Flags come from configuration unless a deployment registers its own source first.
+            services.TryAddSingleton<IFeatureFlags, ConfigurationFeatureFlags>();
+
+            return services;
+        }
     }
 }

@@ -1,53 +1,31 @@
-using Microsoft.Extensions.Diagnostics.HealthChecks;
+using ModularMonolith.Host;
+using ModularMonolith.SharedKernel.Api.Hosting;
 using ModularMonolith.SharedKernel.Api.Modules;
-using ModularMonolith.SharedKernel.Application;
-using ModularMonolith.SharedKernel.Infrastructure;
+using ModularMonolith.SharedKernel.Api.Observability;
 using ModularMonolith.SharedKernel.Infrastructure.HealthChecks;
-using ModularMonolith.SharedKernel.Infrastructure.Migrations;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Modules live in src/Modules and are passed explicitly; nothing registers itself by accident.
-// The array is empty until the first example module exists.
-System.Reflection.Assembly[] moduleAssemblies = [];
+// Serilog for structured logs, and traces over OTLP when an endpoint is configured.
+builder.AddTelemetry("ModularMonolith");
 
-builder.Services.AddSharedApplication(moduleAssemblies);
-builder.Services.AddSharedInfrastructure(builder.Configuration);
-builder.Services.AddModules(builder.Configuration, moduleAssemblies);
-builder.Services.AddInfrastructureHealthChecks(builder.Configuration);
+// Modules are discovered from the dependency manifest: every project library named *.Modules.*.
+var moduleAssemblies = ModuleDiscovery.DiscoverAssemblies();
 
-builder.Services.AddAuthentication();
-builder.Services.AddAuthorization();
+builder.Services.AddHostServices(builder.Configuration, moduleAssemblies);
 
 var app = builder.Build();
 
-// `dotnet run -- migrate` applies every module's migrations to every tenant database and exits.
-// It is a start mode of this host rather than a separate project, so the runner reuses the host's
-// configuration, logging and tenant registry. In Kubernetes it runs as a Job before the rollout.
-if (args.Contains("migrate", StringComparer.OrdinalIgnoreCase))
+// `dotnet run -- migrate` applies every module's migrations and exits, instead of serving. The
+// pass itself lives in MigrationStartMode so this file stays a composition root.
+if (MigrationStartMode.IsRequested(args))
 {
-    var runner = app.Services.GetRequiredService<MigrationRunner>();
-    var result = await runner.RunAsync().ConfigureAwait(false);
-
-    foreach (var failure in result.Failed)
-    {
-        app.Logger.LogError(
-            "Tenant {TenantId} did not migrate: {Target} failed. {Message}",
-            failure.TenantId,
-            failure.Target,
-            failure.Message);
-    }
-
-    app.Logger.LogInformation(
-        "Migration pass complete. Succeeded: {Succeeded}. Failed: {Failed}.",
-        result.Succeeded.Count,
-        result.Failed.Count);
-
-    // A pass with any failed tenant exits non-zero so the deployment fails loudly, even though
-    // the healthy tenants were migrated.
-    Environment.ExitCode = result.IsComplete ? 0 : 1;
+    Environment.ExitCode = await MigrationStartMode.RunAsync(app).ConfigureAwait(false);
     return;
 }
+
+// Serving needs at least one module; the migration pass above is exempt.
+ModuleRegistry.EnsureAnyModuleRegistered(app.Services);
 
 app.UseAuthentication();
 app.UseAuthorization();
