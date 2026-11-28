@@ -12,42 +12,41 @@ namespace ModularMonolith.SharedKernel.Api.Modules;
 /// </summary>
 public static class ModuleRegistry
 {
-    /// <summary>
-    /// Finds every module in the given assemblies, registers its services, registers each module
-    /// as a singleton <see cref="IModule"/>, and adds its controllers to the MVC pipeline as an
-    /// application part.
-    /// </summary>
-    /// <param name="services">The service collection to add to.</param>
-    /// <param name="configuration">The application configuration.</param>
-    /// <param name="moduleAssemblies">The assemblies to search for modules.</param>
-    /// <returns>The same service collection, for chaining.</returns>
-    /// <exception cref="InvalidOperationException">A module type cannot be instantiated.</exception>
-    public static IServiceCollection AddModules(
-        this IServiceCollection services,
-        IConfiguration configuration,
-        params Assembly[] moduleAssemblies)
+    extension(IServiceCollection services)
     {
-        ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(moduleAssemblies);
-
-        var modules = moduleAssemblies
-            .SelectMany(assembly => assembly.GetExportedTypes())
-            .Where(type => type is { IsClass: true, IsAbstract: false } && typeof(IModule).IsAssignableFrom(type))
-            .Select(Instantiate)
-            .OrderBy(module => module.Name, StringComparer.Ordinal)
-            .ToList();
-
-        services.AddSingleton(new SearchedAssemblies([.. moduleAssemblies.Select(assembly => assembly.GetName().Name ?? assembly.FullName ?? "unknown")]));
-
-        var mvc = services.AddControllers();
-        foreach (var module in modules)
+        /// <summary>
+        /// Finds every module in the given assemblies, registers its services, registers each module
+        /// as a singleton <see cref="IModule"/>, and adds its controllers to the MVC pipeline as an
+        /// application part.
+        /// </summary>
+        /// <param name="configuration">The application configuration.</param>
+        /// <param name="moduleAssemblies">The assemblies to search for modules.</param>
+        /// <returns>The same service collection, for chaining.</returns>
+        /// <exception cref="InvalidOperationException">A module type cannot be instantiated.</exception>
+        public IServiceCollection AddModules(IConfiguration configuration, params Assembly[] moduleAssemblies)
         {
-            module.RegisterServices(services, configuration);
-            services.AddSingleton(module);
-            mvc.AddApplicationPart(module.PresentationAssembly);
-        }
+            ArgumentNullException.ThrowIfNull(services);
+            ArgumentNullException.ThrowIfNull(moduleAssemblies);
 
-        return services;
+            var modules = moduleAssemblies
+                .SelectMany(assembly => assembly.GetExportedTypes())
+                .Where(type => type is { IsClass: true, IsAbstract: false } && typeof(IModule).IsAssignableFrom(type))
+                .Select(Instantiate)
+                .OrderBy(module => module.Name, StringComparer.Ordinal)
+                .ToList();
+
+            services.AddSingleton(new SearchedAssemblies([.. moduleAssemblies.Select(assembly => assembly.GetName().Name ?? assembly.FullName ?? "unknown")]));
+
+            var mvc = services.AddControllers();
+            foreach (var module in modules)
+            {
+                module.RegisterServices(services, configuration);
+                services.AddSingleton(module);
+                mvc.AddApplicationPart(module.PresentationAssembly);
+            }
+
+            return services;
+        }
     }
 
     /// <summary>

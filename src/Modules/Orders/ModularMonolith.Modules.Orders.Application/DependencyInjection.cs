@@ -6,13 +6,15 @@ namespace ModularMonolith.Modules.Orders.Application;
 /// <summary>Registers the Orders module's application layer.</summary>
 public static class DependencyInjection
 {
-    /// <summary>Registers the mediator and the validators found in this assembly.</summary>
-    /// <param name="services">The service collection to add to.</param>
-    /// <returns>The same service collection, for chaining.</returns>
-    public static IServiceCollection AddApplication(this IServiceCollection services)
+    extension(IServiceCollection services)
     {
-        ArgumentNullException.ThrowIfNull(services);
+        /// <summary>Registers the mediator and the validators found in this assembly.</summary>
+        /// <returns>The same service collection, for chaining.</returns>
+        public IServiceCollection AddApplication()
+        {
+            ArgumentNullException.ThrowIfNull(services);
 
-        return services.AddSharedApplication(typeof(DependencyInjection).Assembly);
+            return services.AddSharedApplication(typeof(DependencyInjection).Assembly);
+        }
     }
 }

@@ -24,23 +24,20 @@ if (MigrationStartMode.IsRequested(args))
     return;
 }
 
-// Serve.
+// Serving needs at least one module; the migration pass above is exempt.
+ModuleRegistry.EnsureAnyModuleRegistered(app.Services);
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+// Liveness: the process is up. Readiness: every external dependency answers.
+app.MapHealthChecks("/health", new() { Predicate = _ => false }).AllowAnonymous();
+app.MapHealthChecks("/health/ready", new()
 {
-    // Serving needs at least one module; the migration pass above is exempt.
-    ModuleRegistry.EnsureAnyModuleRegistered(app.Services);
+    Predicate = check => check.Tags.Contains(InfrastructureHealthChecks.ReadyTag),
+}).AllowAnonymous();
 
-    app.UseAuthentication();
-    app.UseAuthorization();
-
-    // Liveness: the process is up. Readiness: every external dependency answers.
-    app.MapHealthChecks("/health", new() { Predicate = _ => false }).AllowAnonymous();
-    app.MapHealthChecks("/health/ready", new()
-    {
-        Predicate = check => check.Tags.Contains(InfrastructureHealthChecks.ReadyTag),
-    }).AllowAnonymous();
-
-    app.MapControllers();
-}
+app.MapControllers();
 
 await app.RunAsync().ConfigureAwait(false);
 

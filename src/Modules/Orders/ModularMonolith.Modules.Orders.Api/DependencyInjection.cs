@@ -5,13 +5,15 @@ namespace ModularMonolith.Modules.Orders.Api;
 /// <summary>Registers the Orders module's presentation layer.</summary>
 public static class DependencyInjection
 {
-    /// <summary>Registers what the module's controllers need. The module's controllers reach the pipeline as an application part.</summary>
-    /// <param name="services">The service collection to add to.</param>
-    /// <returns>The same service collection, for chaining.</returns>
-    public static IServiceCollection AddApi(this IServiceCollection services)
+    extension(IServiceCollection services)
     {
-        ArgumentNullException.ThrowIfNull(services);
+        /// <summary>Registers what the module's controllers need. The module's controllers reach the pipeline as an application part.</summary>
+        /// <returns>The same service collection, for chaining.</returns>
+        public IServiceCollection AddApi()
+        {
+            ArgumentNullException.ThrowIfNull(services);
 
-        return services;
+            return services;
+        }
     }
 }

@@ -9,27 +9,27 @@ namespace ModularMonolith.SharedKernel.Infrastructure;
 /// <summary>Registers the infrastructure every module shares.</summary>
 public static class DependencyInjection
 {
-    /// <summary>
-    /// Registers the core schema and the migration runner. A module declares its own persistence
-    /// the same way, in two lines: <c>AddModuleDataAccess&lt;TContext&gt;(schema)</c> and
-    /// <c>AddMigrationTarget&lt;TContext&gt;(name, order)</c>.
-    /// </summary>
-    /// <param name="services">The service collection to add to.</param>
-    /// <param name="configuration">The application configuration.</param>
-    /// <returns>The same service collection, for chaining.</returns>
-    public static IServiceCollection AddSharedInfrastructure(
-        this IServiceCollection services,
-        IConfiguration configuration)
+    extension(IServiceCollection services)
     {
-        ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(configuration);
+        /// <summary>
+        /// Registers the core schema and the migration runner. A module declares its own persistence
+        /// the same way, in two lines: <c>AddModuleDataAccess&lt;TContext&gt;(schema)</c> and
+        /// <c>AddMigrationTarget&lt;TContext&gt;(name, order)</c>.
+        /// </summary>
+        /// <param name="configuration">The application configuration.</param>
+        /// <returns>The same service collection, for chaining.</returns>
+        public IServiceCollection AddSharedInfrastructure(IConfiguration configuration)
+        {
+            ArgumentNullException.ThrowIfNull(services);
+            ArgumentNullException.ThrowIfNull(configuration);
 
-        // The core schema lives in the same database and is migrated before any module.
-        services.AddModuleDataAccess<CoreDbContext>(Schemas.Core);
-        services.AddMigrationTarget<CoreDbContext>(Schemas.Core, order: 0);
+            // The core schema lives in the same database and is migrated before any module.
+            services.AddModuleDataAccess<CoreDbContext>(Schemas.Core);
+            services.AddMigrationTarget<CoreDbContext>(Schemas.Core, order: 0);
 
-        services.AddSingleton<MigrationRunner>();
+            services.AddSingleton<MigrationRunner>();
 
-        return services;
+            return services;
+        }
     }
 }

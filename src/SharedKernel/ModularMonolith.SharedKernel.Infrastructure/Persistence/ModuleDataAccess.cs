@@ -11,36 +11,36 @@ public static class ModuleDataAccess
     /// <summary>The configuration key holding the database connection string.</summary>
     public const string ConnectionName = "Postgres";
 
-    /// <summary>
-    /// Registers <typeparamref name="TContext"/> as a scoped context on the single configured
-    /// connection, with its migrations-history table in the module's own schema under EF Core's
-    /// default name. Two contexts in one database, each with its history table in its own schema,
-    /// track their migrations independently (ADR-0004).
-    /// </summary>
-    /// <typeparam name="TContext">The module's context.</typeparam>
-    /// <param name="services">The service collection to add to.</param>
-    /// <param name="schema">The module's schema, which also holds its history table.</param>
-    /// <returns>The same service collection, for chaining.</returns>
-    public static IServiceCollection AddModuleDataAccess<TContext>(
-        this IServiceCollection services,
-        string schema)
-        where TContext : DbContext
+    extension(IServiceCollection services)
     {
-        ArgumentNullException.ThrowIfNull(services);
-        ArgumentException.ThrowIfNullOrWhiteSpace(schema);
-
-        // AddDbContext registers the context scoped by default; that is deliberate.
-        services.AddDbContext<TContext>((provider, options) =>
+        /// <summary>
+        /// Registers <typeparamref name="TContext"/> as a scoped context on the single configured
+        /// connection, with its migrations-history table in the module's own schema under EF Core's
+        /// default name. Two contexts in one database, each with its history table in its own schema,
+        /// track their migrations independently (ADR-0004).
+        /// </summary>
+        /// <typeparam name="TContext">The module's context.</typeparam>
+        /// <param name="schema">The module's schema, which also holds its history table.</param>
+        /// <returns>The same service collection, for chaining.</returns>
+        public IServiceCollection AddModuleDataAccess<TContext>(string schema)
+            where TContext : DbContext
         {
-            var connectionString = provider.GetRequiredService<IConfiguration>()
-                .GetConnectionString(ConnectionName)
-                ?? throw new InvalidOperationException(
-                    $"No '{ConnectionName}' connection string is configured.");
+            ArgumentNullException.ThrowIfNull(services);
+            ArgumentException.ThrowIfNullOrWhiteSpace(schema);
 
-            ConfigureOptions(options, connectionString, schema);
-        });
+            // AddDbContext registers the context scoped by default; that is deliberate.
+            services.AddDbContext<TContext>((provider, options) =>
+            {
+                var connectionString = provider.GetRequiredService<IConfiguration>()
+                    .GetConnectionString(ConnectionName)
+                    ?? throw new InvalidOperationException(
+                        $"No '{ConnectionName}' connection string is configured.");
 
-        return services;
+                ConfigureOptions(options, connectionString, schema);
+            });
+
+            return services;
+        }
     }
 
     /// <summary>

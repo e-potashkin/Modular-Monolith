@@ -6,7 +6,7 @@ The skeleton ships **no authentication scheme and no authorization policy**, del
 
 What it *does* decide is the default posture. The shared `ApiController` carries `[Authorize]`, so every endpoint built on it requires an authenticated caller and a generated module opts out of nothing. Adding `[AllowAnonymous]`, or a controller on bare `ControllerBase`, is a deliberate decision that needs a human behind it — not something to add to make a test pass.
 
-A deployment that supplies no authentication scheme gets a service whose endpoints cannot be satisfied. That is the safe direction to fail. The host registers a placeholder scheme that authenticates nobody, purely so the refusal is a 401 rather than a 500: with no scheme at all, `[Authorize]` has nothing to challenge with and throws. A deployment replaces it.
+A deployment that supplies no authentication scheme gets a service whose endpoints cannot be satisfied. That is the safe direction to fail, and it fails loudly: with no scheme registered, `[Authorize]` has nothing to challenge with, so the request raises rather than returning a 401. That is deliberate. The exception names what is missing, where a 401 would read as a rejected token rather than an unconfigured service, and a placeholder scheme would be the skeleton choosing the one thing it says it does not choose.
 
 The one exception is the **generated example endpoint**, which carries `[AllowAnonymous]` so a freshly generated module is callable before a scheme exists. The attribute sits on the sample and is deleted with it; a real endpoint inherits the closed default.
 

@@ -6,34 +6,33 @@ namespace ModularMonolith.SharedKernel.Infrastructure.Migrations;
 /// <summary>Registers migration targets.</summary>
 public static class MigrationTargetExtensions
 {
-    /// <summary>
-    /// Registers a context so the migration runner applies it to the service's database. The
-    /// context must also be registered, normally with <c>AddModuleDataAccess</c>.
-    /// </summary>
-    /// <typeparam name="TContext">The context to migrate.</typeparam>
-    /// <param name="services">The service collection to add to.</param>
-    /// <param name="name">The target's name, normally the module's name.</param>
-    /// <param name="order">Ascending; the core schema is 0, modules are 1 or more.</param>
-    /// <returns>The same service collection, for chaining.</returns>
-    public static IServiceCollection AddMigrationTarget<TContext>(
-        this IServiceCollection services,
-        string name,
-        int order)
-        where TContext : DbContext
+    extension(IServiceCollection services)
     {
-        ArgumentNullException.ThrowIfNull(services);
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        /// <summary>
+        /// Registers a context so the migration runner applies it to the service's database. The
+        /// context must also be registered, normally with <c>AddModuleDataAccess</c>.
+        /// </summary>
+        /// <typeparam name="TContext">The context to migrate.</typeparam>
+        /// <param name="name">The target's name, normally the module's name.</param>
+        /// <param name="order">Ascending; the core schema is 0, modules are 1 or more.</param>
+        /// <returns>The same service collection, for chaining.</returns>
+        public IServiceCollection AddMigrationTarget<TContext>(string name, int order)
+            where TContext : DbContext
+        {
+            ArgumentNullException.ThrowIfNull(services);
+            ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
-        services.AddSingleton(new MigrationTarget(
-            name,
-            order,
-            static async (provider, cancellationToken) =>
-            {
-                await using var scope = provider.CreateAsyncScope();
-                var context = scope.ServiceProvider.GetRequiredService<TContext>();
-                await context.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
-            }));
+            services.AddSingleton(new MigrationTarget(
+                name,
+                order,
+                static async (provider, cancellationToken) =>
+                {
+                    await using var scope = provider.CreateAsyncScope();
+                    var context = scope.ServiceProvider.GetRequiredService<TContext>();
+                    await context.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+                }));
 
-        return services;
+            return services;
+        }
     }
 }
