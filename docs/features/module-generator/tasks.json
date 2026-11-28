@@ -375,7 +375,7 @@
         "tests/ModularMonolith.ArchitectureTests/ModuleBoundaryRules.cs"
       ],
       "file": "docs/features/module-generator/tasks/read-project-references-in-the-isolation-rule.md",
-      "status": "todo",
+      "status": "done",
       "source": "review-2026-11-28 findings C4"
     },
     {

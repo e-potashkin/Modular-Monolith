@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Xml.Linq;
 using NetArchTest.Rules;
 
 namespace ModularMonolith.ArchitectureTests;
@@ -67,6 +68,36 @@ public static class ModuleBoundaryRules
         }
 
         return violations;
+    }
+
+    /// <summary>
+    /// What every module project under the given directory *declares* it references, read from the
+    /// csproj files. A module's own test projects are not module projects and are left out, as they
+    /// are for the wiring rule.
+    /// </summary>
+    /// <param name="modulesDirectory">The <c>src/Modules</c> directory.</param>
+    /// <returns>Project name to the names of the projects it references.</returns>
+    public static IReadOnlyDictionary<string, IReadOnlyCollection<string>> ProjectDependencies(string modulesDirectory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(modulesDirectory);
+
+        if (!Directory.Exists(modulesDirectory))
+        {
+            return new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal);
+        }
+
+        var testsSegment = $"{Path.DirectorySeparatorChar}tests{Path.DirectorySeparatorChar}";
+
+        return Directory.GetFiles(modulesDirectory, "*.csproj", SearchOption.AllDirectories)
+            .Where(path => !path.Contains(testsSegment, StringComparison.Ordinal))
+            .ToDictionary(
+                path => Path.GetFileNameWithoutExtension(path),
+                path => (IReadOnlyCollection<string>)[.. XDocument.Load(path)
+                    .Descendants("ProjectReference")
+                    .Select(element => (string?)element.Attribute("Include") ?? string.Empty)
+                    .Where(include => include.Length > 0)
+                    .Select(include => Path.GetFileNameWithoutExtension(FileNameOf(include)))],
+                StringComparer.Ordinal);
     }
 
     private static string FileNameOf(string path) => path.Replace('\\', '/').Split('/')[^1];

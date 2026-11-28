@@ -143,9 +143,11 @@ public sealed class ModuleBoundaryTests
     [Test]
     public async Task Isolation_holds_for_every_discovered_module()
     {
-        var dependencies = DiscoveredModuleAssemblies().ToDictionary(
-            a => a.GetName().Name!,
-            a => (IReadOnlyCollection<string>)[.. a.GetReferencedAssemblies().Select(r => r.Name!)]);
+        // Read from the csproj files, not from GetReferencedAssemblies: the compiler keeps only
+        // the references a project actually uses, so a forbidden reference added but not yet used
+        // would never appear. ADR-0002 names that blind spot.
+        var dependencies = ModuleBoundaryRules.ProjectDependencies(
+            Path.Combine(RepositoryRoot(), "src", "Modules"));
 
         var violations = ModuleBoundaryRules.CheckIsolation(dependencies);
 
