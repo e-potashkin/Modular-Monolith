@@ -39,9 +39,10 @@ feature only.
 - **Order lifecycle** — the states an order moves through: **placed** on creation, then
   **confirmed** or **cancelled**. Each move is a named method on the order that raises a domain
   event. There is no path back out of confirmed or cancelled.
-- **Guard predicate** — a method on the order that answers whether a move is allowed —
-  `CanConfirm()`, `CanCancel()`. The rule lives on the aggregate; the handler asks the predicate
-  and returns the matching error. A guard never throws.
+- **Guard predicate** — a method on the order that answers whether a move is allowed:
+  `IsValidTransition(OrderStatus target)`. The rule lives on the aggregate as one table of
+  permitted moves; the handler asks the predicate and returns the matching error from the module's
+  error catalog. A guard never throws.
 - **Caller reference** — the calling service's own reference for an order, supplied with the
   request. It is unique across all orders, which is what makes placing an order safe to retry.
 - **Retry-safe** — a repeated request carrying the same caller reference and the same contents
