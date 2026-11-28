@@ -1,11 +1,16 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using ModularMonolith.SharedKernel.Api.HealthChecks;
 using ModularMonolith.SharedKernel.Api.Hosting;
 using ModularMonolith.SharedKernel.Api.Modules;
+using ModularMonolith.SharedKernel.Api.Observability;
 using ModularMonolith.SharedKernel.Application;
 using ModularMonolith.SharedKernel.Infrastructure;
 using ModularMonolith.SharedKernel.Infrastructure.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Serilog for structured logs, and traces over OTLP when an endpoint is configured.
+builder.AddTelemetry("ModularMonolith");
 
 // Modules are discovered from the dependency manifest: every project library named *.Modules.*.
 var moduleAssemblies = ModuleDiscovery.DiscoverAssemblies();
@@ -14,6 +19,11 @@ builder.Services.AddSharedApplication([.. moduleAssemblies]);
 builder.Services.AddSharedInfrastructure(builder.Configuration);
 builder.Services.AddModules(builder.Configuration, [.. moduleAssemblies]);
 builder.Services.AddInfrastructureHealthChecks(builder.Configuration);
+
+// Readiness must not pass while the host is still starting, or an instance joins the
+// load balancer before it can serve.
+builder.Services.AddHealthChecks()
+    .AddCheck<ApplicationStartedHealthCheck>("started", tags: [InfrastructureHealthChecks.ReadyTag]);
 
 builder.Services.AddAuthentication();
 builder.Services.AddAuthorization();

@@ -71,6 +71,23 @@ services:
       timeout: 3s
       retries: 10
 
+  # Aspire dashboard: one container that receives OTLP and shows traces, structured logs and
+  # metrics in one pane, correlated without copying a trace id between tools. Storage is
+  # in-memory, so a restart discards it — it is a development aid, not a retention story.
+  #
+  # Ports: 18888 is the UI, 18889 OTLP over gRPC. Only the UI is published, bound to loopback:
+  # the service reaches OTLP over the compose network by container name. The dashboard serves
+  # anonymously with an unsecured OTLP endpoint, so it stays on the host that started it.
+  aspire-dashboard:
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:9.0
+    environment:
+      ASPIRE_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
+    ports:
+      - "127.0.0.1:18888:18888"
+    # No healthcheck: the image is distroless, with no shell and no wget or curl to probe with.
+    # Nothing depends on the dashboard being ready — telemetry export is fire-and-forget, and the
+    # service runs fine when the dashboard is down.
+
 volumes:
   postgres-data:
   mongo-data:

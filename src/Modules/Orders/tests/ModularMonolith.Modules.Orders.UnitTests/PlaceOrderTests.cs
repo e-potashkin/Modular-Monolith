@@ -1,6 +1,7 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using ModularMonolith.Modules.Orders.Application;
 using ModularMonolith.SharedKernel.Application.Persistence;
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
@@ -69,6 +70,7 @@ public sealed class PlaceOrderTests
         var repository = new FakeRepository();
         var unitOfWork = new FakeUnitOfWork();
         var provider = new ServiceCollection()
+            .AddLogging()
             .AddApplication()
             .AddSingleton<IRepository<Aggregate>>(repository)
             .AddSingleton<IUnitOfWork>(unitOfWork)

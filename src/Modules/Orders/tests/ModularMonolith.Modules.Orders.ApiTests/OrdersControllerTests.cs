@@ -15,15 +15,22 @@ public sealed class OrdersControllerTests
     }
 
     [Test]
-    public async Task Controller_does_not_opt_out_of_authorization()
+    public async Task Example_controller_opts_out_of_authorization_so_it_is_callable()
     {
-        var onType = typeof(OrdersController).GetCustomAttributes<AllowAnonymousAttribute>(inherit: true);
-        var onActions = typeof(OrdersController)
-            .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-            .SelectMany(m => m.GetCustomAttributes<AllowAnonymousAttribute>(inherit: true));
+        // The skeleton supplies no authentication scheme, so an inherited [Authorize] would make
+        // the sample uncallable. The opt-out is the sample's, not the base controller's: it goes
+        // when the sample does, and a real endpoint inherits the closed default.
+        var onType = typeof(OrdersController).GetCustomAttributes<AllowAnonymousAttribute>(inherit: false);
 
-        await Assert.That(onType.Any()).IsFalse();
-        await Assert.That(onActions.Any()).IsFalse();
+        await Assert.That(onType.Any()).IsTrue();
+    }
+
+    [Test]
+    public async Task Base_controller_still_requires_an_authenticated_caller()
+    {
+        var onBase = typeof(ApiController).GetCustomAttributes<AuthorizeAttribute>(inherit: true);
+
+        await Assert.That(onBase.Any()).IsTrue();
     }
 
     [Test]

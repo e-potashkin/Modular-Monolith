@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ModularMonolith.Modules.Orders.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(OrdersDbContext))]
-[Migration("20261128044854_InitialCreate")]
-partial class _20261128044854_InitialCreate
+[Migration("20261128051316_InitialCreate")]
+partial class _20261128051316_InitialCreate
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)

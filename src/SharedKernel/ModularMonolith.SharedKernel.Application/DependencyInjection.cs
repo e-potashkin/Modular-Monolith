@@ -29,6 +29,10 @@ public static class DependencyInjection
         services.AddMediatR(configuration =>
         {
             configuration.RegisterServicesFromAssemblies(assemblies);
+
+            // Order matters: logging wraps validation, so a request rejected by validation
+            // is still logged as handled, with its errors.
+            configuration.AddOpenBehavior(typeof(LoggingBehavior<,>));
             configuration.AddOpenBehavior(typeof(ValidationBehavior<,>));
         });
 

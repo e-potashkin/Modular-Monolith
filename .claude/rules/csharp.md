@@ -25,6 +25,11 @@ paths:
 - Use named arguments when constructing a DTO with more than one parameter of the same type.
 - Include a `CancellationToken` in every async method and pass it on.
 - Keep the build clean: `TreatWarningsAsErrors` is on, so every warning is an error.
+- Use the `[LoggerMessage]` source generator for logs on a per-request or per-event path. Put the
+  messages in a sibling file `<TypeName>.LogMessages.cs` holding `internal static partial class
+  <TypeName>LogMessages`, **not** in a partial of the consumer: the consumer is often an open
+  generic, and the generator then duplicates the generated code per closed type. A shared
+  `<Area>LogMessages` is only for messages several types in the same layer use.
 
 ## Code style
 

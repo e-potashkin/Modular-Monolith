@@ -78,7 +78,14 @@ file is the thing to correct.
 - **No authentication scheme or authorization policy is chosen here**, and for the same reason: a
   scheme and a policy are decisions of the service. The host leaves the pipeline position where a
   deployment adds its own. The shared `ApiController` carries `[Authorize]`, so every module
-  endpoint requires an authenticated caller; a module opts out of nothing.
+  endpoint requires an authenticated caller. The one opt-out is the generated example endpoint,
+  which is `[AllowAnonymous]` so a fresh module is callable before a scheme exists; it is deleted
+  with the rest of the sample.
+- **Observability.** Serilog provides structured logging, read from configuration. Traces and log
+  export are wired behind `OTEL_EXPORTER_OTLP_ENDPOINT`: set it and the service exports over OTLP,
+  leave it unset and the service logs to the console only. The local stack points it at an Aspire
+  dashboard on http://localhost:18888. A `LoggingBehavior` logs every request, its duration and the
+  error codes it returned — codes and types only, never a description, which can carry caller input.
 - **Migrations must be backward compatible.** The migration pass stops if the FIRST target fails
   and continues past a later failure, exiting non-zero either way. So between a failure and its fix
   the database can be part-migrated, with one application version serving it. Expand first,

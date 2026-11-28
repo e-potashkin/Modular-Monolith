@@ -1,6 +1,7 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using ModularMonolith.Modules.ModuleName.Application;
 using ModularMonolith.SharedKernel.Application.Persistence;
 using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.EntityName;
@@ -69,6 +70,7 @@ public sealed class PlaceEntityNameTests
         var repository = new FakeRepository();
         var unitOfWork = new FakeUnitOfWork();
         var provider = new ServiceCollection()
+            .AddLogging()
             .AddApplication()
             .AddSingleton<IRepository<Aggregate>>(repository)
             .AddSingleton<IUnitOfWork>(unitOfWork)

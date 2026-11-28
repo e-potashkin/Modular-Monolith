@@ -251,13 +251,18 @@ so a service with no module yet can still migrate the platform's own tables
 **Then** the module is found and its operations answer, without the author having added it to any
 list of modules kept by hand
 
-### AC-12 (US-02) — authorization, the generated example is closed by default
+### AC-12 (US-02) — the generated example is callable, and says why
 
-**Given** a generated module's example operation, in a deployment that has supplied an
+**Given** a generated module's example operation, in a deployment that has supplied no
 authentication scheme
-**When** a caller without a valid identity invokes it
-**Then** the caller is denied, because the generated example is built on the shared base
-controller that requires an authenticated caller, and the generated module does not opt out
+**When** a caller invokes it
+**Then** the operation answers, because the example opts out of authorization explicitly, and the
+opt-out carries a comment saying it belongs to the sample and goes when the sample does
+
+> Superseded the original AC-12, which required the example to be closed by default. The skeleton
+> supplies no authentication scheme, so an inherited `[Authorize]` made the generated endpoint
+> uncallable — it failed with a 500, because there is no scheme to challenge with. The shared base
+> controller still carries `[Authorize]`; only the sample opts out.
 
 ### AC-13 (US-07) — cross-context
 
