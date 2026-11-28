@@ -158,13 +158,58 @@ jobs:
       - name: Run ${{ matrix.script }}
         run: bash .template/module/verify/${{ matrix.script }}
 
+  # The generator claims to run on Linux, macOS and Windows (spec §6). This is the job that
+  # checks it, because a claim the build does not test is a claim that drifts. It runs the
+  # generator and builds what it produced — not the verification scripts, which need a POSIX
+  # environment and say so.
+  #
+  # It generates a SECOND module beside Orders rather than blanking the checkout: blanking needs
+  # rsync and python3, which is exactly the POSIX dependency this job exists to stay clear of.
+  generator-cross-os:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    needs: changes
+    if: needs.changes.outputs.generator == 'true'
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      # `shell: bash` is Git Bash on the Windows runner, which is what the README tells a Windows
+      # author to use. The script must survive the checkout as LF — see .gitattributes.
+      - name: Generate a module
+        shell: bash
+        run: bash .template/module/create-module.sh Portable --entity Item
+
+      - name: Build what it produced
+        shell: bash
+        run: dotnet build solution-filters/Portable.slnf --configuration Release
+
+      - name: Run the generated module's suites that need no database
+        shell: bash
+        run: |
+          set -euo pipefail
+          for suite in UnitTests ApiTests; do
+            dotnet test --project "src/Modules/Portable/tests/ModularMonolith.Modules.Portable.$suite/ModularMonolith.Modules.Portable.$suite.csproj" \
+              --configuration Release --no-build
+          done
+
   # The one required check. A filtered-out job reports "skipped", and a skipped required check
   # blocks a merge, so the branch protection points here instead of at the jobs above.
   ci-ok:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     if: always()
-    needs: [changes, parity, build-and-test, generate-and-build, verify-generator]
+    needs: [changes, parity, build-and-test, generate-and-build, verify-generator, generator-cross-os]
 
     steps:
       - name: Every job either passed or was not needed

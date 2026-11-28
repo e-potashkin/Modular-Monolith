@@ -1,0 +1,15 @@
+# Normalise line endings in the repository, and let each platform use its own in the working tree.
+* text=auto
+
+# Except shell scripts, which stay LF everywhere. Git for Windows checks out CRLF by default, and
+# bash refuses a script whose shebang line ends with a carriage return — the generator would not
+# run at all on a Windows checkout without this.
+*.sh text eol=lf
+
+# Solution and project files, which the .NET tools rewrite; keeping them LF avoids a whole-file
+# diff the first time a tool on another platform touches one.
+*.slnx text eol=lf
+*.slnf text eol=lf
+*.csproj text eol=lf
+*.props text eol=lf
+*.targets text eol=lf

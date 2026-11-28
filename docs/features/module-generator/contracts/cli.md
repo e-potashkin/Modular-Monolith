@@ -63,7 +63,7 @@ schema is the name lower-cased.
 | `0` | The module was created and wired in | Contains the new module | AC-01 |
 | `2` | The name broke a rule; the rule is named | Unchanged — nothing was written | AC-05 |
 | `3` | The name collided; the colliding site is named | Unchanged — nothing was written | AC-06 |
-| `4` | A step did not take effect; the step is named | Restored — the module folder, the solution entry, the host dependency, the solution filter, the module's folder in the shared wire contract and the host's package assets are all undone | AC-07 |
+| `4` | A step did not take effect; the step is named | Restored — the module folder, the solution entry, the host dependency, the solution filter, the module's folder in the shared wire contract and the host's own `obj/` and `bin/` are all undone | AC-07 |
 | `5` | The same, but the rollback could not finish | **Partly restored.** The message names what is still there; restore those paths by hand (`git checkout`) | AC-07 |
 
 A non-zero exit never reports success. Codes 2 and 3 stop before anything is written; code 4 stops
@@ -71,11 +71,16 @@ after writing and leaves the checkout as it was. Code 5 is the one case that lea
 author, which is why it is a code of its own: a caller reading only the exit status can tell a
 restored checkout from one that needs a hand.
 
-**What "restored" covers.** Tracked source, plus the host's `obj/` — whose package assets are
-regenerated from a project file that references the new module, and would otherwise name projects
-the rollback has deleted. It does not cover other projects' build output: creating the migration
-builds the host, so MSBuild rewrites `bin/` and `obj/` across the dependency graph. That output is
-derived and the next build rewrites it.
+**What "restored" covers.** Tracked source, plus the host's own `obj/` and `bin/`. Both are
+recorded before anything is written and put back as they were: `obj/` holds the package assets,
+regenerated from a project file that references the new module, and `bin/` holds the dependency
+manifest that module discovery reads. Neither is tracked, so a rollback that destroyed them could
+not be undone with `git checkout` — which is why a run that fails before it builds anything still
+leaves them exactly as the author left them.
+
+It does not cover *other* projects' build output: creating the migration builds the host, so
+MSBuild rewrites `bin/` and `obj/` across the dependency graph. That output is derived, and the
+next build rewrites it.
 
 ## Output on success
 

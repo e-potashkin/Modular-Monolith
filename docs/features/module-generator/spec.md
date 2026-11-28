@@ -311,6 +311,7 @@ generator's output had to be corrected is fixed in the generator as well
 | Generated module build cleanliness | 0 warnings and 0 formatting differences | the build and formatting steps of the automated build |
 | Added duration of the automated build | ≤ 5 min for the generate-and-build job | job duration in the build history |
 | Wiring completeness | 100% of generated modules are discovered and routed at startup | the generate-and-build job asserts the module is registered |
+| Operating systems the generator runs on | Linux, macOS and Windows — the last through Git Bash or WSL, since the wrapper is a shell script | the generator-cross-os job generates a module and builds it on Windows and macOS |
 
 > The generate-and-build target was 3 minutes until 2026-11-29. The review of 2026-11-28 required
 > that job to do strictly more — build the whole solution so a host that cannot compile with the
@@ -326,6 +327,18 @@ generator's output had to be corrected is fixed in the generator as well
 > excludes package restore and nothing else. Measured twice on 2026-11-30 against a scratch copy —
 > 12 s and 10 s elapsed, with 1 s and 2 s of package restore — so the target holds with the build
 > inside the figure.
+
+> **What runs where.** The generator shells out only to tools present on all three platforms —
+> `basename`, `cp`, `dirname`, `find`, `grep`, `mkdir`, `mktemp`, `rm`, `sed`, `sort`, `touch`,
+> `tr` and `dotnet` — so it needs a shell and the .NET SDK and nothing else. On Windows that shell
+> is Git Bash or WSL; the wrapper is not a PowerShell script, and making it one, or replacing it
+> with a `dotnet tool`, is a roadmap decision rather than part of this feature.
+>
+> The verification scripts under `.template/module/verify/` are a different matter: they use
+> `rsync`, `realpath` and `chmod` semantics that Git Bash does not reproduce, and they are the
+> developer's and the automated build's checks rather than the generator's interface. They require
+> a POSIX environment — Linux, macOS, or WSL on Windows. A case that cannot hold in the
+> environment running it reports that it was skipped rather than failing.
 
 ## 6.1 Security / privacy
 
