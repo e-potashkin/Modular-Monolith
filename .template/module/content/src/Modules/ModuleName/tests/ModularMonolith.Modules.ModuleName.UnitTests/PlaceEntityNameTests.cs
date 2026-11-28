@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ModularMonolith.Modules.ModuleName.Application;
+using ModularMonolith.SharedKernel.Application;
 using ModularMonolith.SharedKernel.Application.Persistence;
 using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.EntityName;
 using Placed = global::ModularMonolith.Modules.ModuleName.Domain.EntityNamePlaced;
@@ -71,6 +72,11 @@ public sealed class PlaceEntityNameTests
         var unitOfWork = new FakeUnitOfWork();
         var provider = new ServiceCollection()
             .AddLogging()
+
+            // The host registers the mediator, its behaviours and the validators for every module
+            // assembly it discovers; the module registers only what it owns. Compose both here, so
+            // the pipeline under test is the one that runs in the host.
+            .AddSharedApplication(typeof(PlaceEntityNameCommand).Assembly)
             .AddApplication()
             .AddSingleton<IRepository<Aggregate>>(repository)
             .AddSingleton<IUnitOfWork>(unitOfWork)

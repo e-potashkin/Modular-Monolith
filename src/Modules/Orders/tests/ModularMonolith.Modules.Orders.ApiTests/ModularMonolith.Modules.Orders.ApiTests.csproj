@@ -6,5 +6,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\ModularMonolith.Modules.Orders.Api\ModularMonolith.Modules.Orders.Api.csproj" />
+    <ProjectReference Include="..\..\ModularMonolith.Modules.Orders.Infrastructure\ModularMonolith.Modules.Orders.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

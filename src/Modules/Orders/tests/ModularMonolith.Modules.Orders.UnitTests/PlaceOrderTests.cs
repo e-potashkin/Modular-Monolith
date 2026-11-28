@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ModularMonolith.Modules.Orders.Application;
+using ModularMonolith.SharedKernel.Application;
 using ModularMonolith.SharedKernel.Application.Persistence;
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
 using Placed = global::ModularMonolith.Modules.Orders.Domain.OrderPlaced;
@@ -71,6 +72,11 @@ public sealed class PlaceOrderTests
         var unitOfWork = new FakeUnitOfWork();
         var provider = new ServiceCollection()
             .AddLogging()
+
+            // The host registers the mediator, its behaviours and the validators for every module
+            // assembly it discovers; the module registers only what it owns. Compose both here, so
+            // the pipeline under test is the one that runs in the host.
+            .AddSharedApplication(typeof(PlaceOrderCommand).Assembly)
             .AddApplication()
             .AddSingleton<IRepository<Aggregate>>(repository)
             .AddSingleton<IUnitOfWork>(unitOfWork)

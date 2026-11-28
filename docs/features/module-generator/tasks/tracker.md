@@ -26,7 +26,7 @@
 | R2 | Refuse a duplicate module name or schema, and name the assembly on a load failure | wiring | Eugene Potashkin | S | — | done | COMMIT |
 | R3 | Call the generated module's example operation in a generated test | tests | Eugene Potashkin | M | R1 | done | COMMIT |
 | R4 | Make the generated integration tests touch a real database | tests | Eugene Potashkin | M | R3 | done | COMMIT |
-| R5 | Replace the two tautological tests in the generated module | tests | Eugene Potashkin | S | R3 | todo | — |
+| R5 | Replace the two tautological tests in the generated module | tests | Eugene Potashkin | S | R3 | done | COMMIT |
 | R6 | Settle what the sample's domain event does | domain | Eugene Potashkin | S | — | todo | — |
 | R7 | Make the module-isolation rule read project references, not compiled ones | tests | Eugene Potashkin | S | — | done | COMMIT |
 | R8 | Test the feature gate, the logging behaviour and the flag source | tests | Eugene Potashkin | S | — | done | COMMIT |
