@@ -22,7 +22,7 @@
 | T12 | Add the generate-and-build job to continuous integration | tests | Eugene Potashkin | M | T10, T11 | done | COMMIT |
 | T13 | Correct the documents this change invalidates | docs | Eugene Potashkin | S | T3 | done | COMMIT |
 | T14 | Produce the Orders module with the generator | wiring | Eugene Potashkin | M | T4, T12, T13 | done | COMMIT |
-| R1 | Stop the module re-registering the mediator and the validators | wiring | Eugene Potashkin | S | — | todo | — |
+| R1 | Stop the module re-registering the mediator and the validators | wiring | Eugene Potashkin | S | — | done | COMMIT |
 | R2 | Refuse a duplicate module name or schema, and name the assembly on a load failure | wiring | Eugene Potashkin | S | — | todo | — |
 | R3 | Call the generated module's example operation in a generated test | tests | Eugene Potashkin | M | R1 | todo | — |
 | R4 | Make the generated integration tests touch a real database | tests | Eugene Potashkin | M | R3 | todo | — |
