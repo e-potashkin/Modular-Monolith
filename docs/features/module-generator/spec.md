@@ -318,9 +318,14 @@ generator's output had to be corrected is fixed in the generator as well
 > generated module's formatting, which this table already claimed (G10) — and the generator itself
 > now creates the module's initial migration (S2), which restores packages and builds the host. The
 > job measured 229 s after those landed. The target is now 5 minutes, which agrees with the
-> cold-runner row above rather than contradicting it. The generator's own 30-second target is
-> unchanged: the command reports the migration's restore-and-build time separately, so the figure
-> that target is measured by still excludes it.
+> cold-runner row above rather than contradicting it.
+>
+> The generator's own 30-second target is unchanged, but what the figure contains changed with it.
+> The command reports the package-restore time separately, and nothing else: the build creating
+> the migration needs is the generator's own work and stays inside the elapsed figure, because §6
+> excludes package restore and nothing else. Measured twice on 2026-11-30 against a scratch copy —
+> 12 s and 10 s elapsed, with 1 s and 2 s of package restore — so the target holds with the build
+> inside the figure.
 
 ## 6.1 Security / privacy
 

@@ -122,7 +122,7 @@ generate() {
 # Wiring, verification and rollback (exit 4). The rollback restores byte-for-byte copies of the two
 # changed files and removes only the ONE recorded module folder; it never deletes by pattern.
 BACKUP_DIR=""; MODULE_DIR=""; FILTER_FILE=""; SHARED_DIR=""; FILTER_DIR_EXISTED=""
-HOST_OUT=""; HOST_OBJ_EXISTED=""
+HOST_OUT=""; HOST_OUT_SAVED=()
 FILTER_DIR="$REPO/solution-filters"
 LAYERS=(Domain Application Infrastructure Api Contracts)
 TESTS=(UnitTests IntegrationTests ApiTests)
@@ -136,12 +136,17 @@ record() { # before acting: pristine copies of what the wiring will change, and 
   # without undoing those leaves a `dotnet build --no-restore` resolving against an assets file
   # that names projects the rollback has deleted.
   HOST_OUT="$(dirname "$HOST_CSPROJ")"
-  if [ -d "$HOST_OUT/obj" ]; then
-    HOST_OBJ_EXISTED=yes
-    cp -R "$HOST_OUT/obj" "$BACKUP_DIR/host-obj"
-  else
-    HOST_OBJ_EXISTED=no
-  fi
+  # Both, because both are removed on rollback and neither is tracked: "restore it by hand with
+  # git checkout" cannot bring back build output. A run that fails before anything is built must
+  # still leave a developer's existing output exactly as it was.
+  HOST_OUT_SAVED=()
+  local out
+  for out in obj bin; do
+    if [ -d "$HOST_OUT/$out" ]; then
+      cp -R "$HOST_OUT/$out" "$BACKUP_DIR/host-$out"
+      HOST_OUT_SAVED+=("$out")
+    fi
+  done
   [ -d "$FILTER_DIR" ] && FILTER_DIR_EXISTED=yes || FILTER_DIR_EXISTED=no
   MODULE_DIR="$MODULES_DIR/$NAME"
   FILTER_FILE="$FILTER_DIR/$NAME.slnf"
@@ -170,16 +175,20 @@ rollback() { # site-message
     [ ! -e "$SHARED_DIR" ] || failed+=("shared/ModularMonolith.Contracts/$NAME")
   fi
   if [ -n "$HOST_OUT" ]; then
-    # bin as well as obj: the host deps.json names the module assemblies and sits beside them in
-    # bin, and that manifest is what discovery reads. Read back before restoring — without it a
-    # surviving directory would receive the backup INSIDE itself, the copy would succeed, and the
-    # run would claim a restored checkout.
-    rm -rf "$HOST_OUT/obj" "$HOST_OUT/bin" || true
-    if [ -e "$HOST_OUT/obj" ] || [ -e "$HOST_OUT/bin" ]; then
-      failed+=("src/Host/ModularMonolith.Host/obj and bin")
-    elif [ "$HOST_OBJ_EXISTED" = yes ]; then
-      cp -R "$BACKUP_DIR/host-obj" "$HOST_OUT/obj" || failed+=("src/Host/ModularMonolith.Host/obj")
-    fi
+    # Both: the host deps.json in bin names the module assemblies and is what discovery reads,
+    # and obj carries the package assets. Remove, then read back before restoring — without the
+    # read-back a surviving directory would receive the backup INSIDE itself, the copy would
+    # succeed, and the run would claim a restored checkout.
+    local out
+    for out in obj bin; do
+      rm -rf "$HOST_OUT/$out" || true
+      if [ -e "$HOST_OUT/$out" ]; then
+        failed+=("src/Host/ModularMonolith.Host/$out")
+      elif [[ " ${HOST_OUT_SAVED[*]-} " == *" $out "* ]]; then
+        cp -R "$BACKUP_DIR/host-$out" "$HOST_OUT/$out" \
+          || failed+=("src/Host/ModularMonolith.Host/$out")
+      fi
+    done
 
     # The restored project file keeps its original timestamp and the outputs just removed were
     # newer, so touch it: otherwise MSBuild can judge the host up to date and skip the rebuild.
@@ -187,7 +196,8 @@ rollback() { # site-message
   fi
   if [ ${#failed[@]} -gt 0 ]; then
     echo "create-module: $1" >&2
-    echo "create-module: the rollback could not undo: ${failed[*]}. Restore them by hand (git checkout)." >&2
+    echo "create-module: the rollback could not undo: ${failed[*]}. Restore the tracked ones by hand" >&2
+    echo "create-module: (git checkout); any bin or obj named above is build output, which a clean build rewrites." >&2
     # Not 4: a caller reading only the exit code must be able to tell a restored checkout from one
     # that still needs a hand.
     exit 5

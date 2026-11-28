@@ -137,8 +137,9 @@ expect_rollback() { # seam_value changed_site_regex
   printf 'keep me\n' >"$W/src/Modules/NotesForMe.txt"
   # The base copy is pruned of every bin and obj, so without this the host's build output never
   # pre-exists and only the rollback's REMOVE path runs — its restore path would have no test.
-  mkdir -p "$W/src/Host/ModularMonolith.Host/obj"
+  mkdir -p "$W/src/Host/ModularMonolith.Host/obj" "$W/src/Host/ModularMonolith.Host/bin"
   printf 'pre-existing\n' >"$W/src/Host/ModularMonolith.Host/obj/marker.txt"
+  printf 'pre-existing\n' >"$W/src/Host/ModularMonolith.Host/bin/marker.txt"
   before="$(snapshot)"
   set +e
   OUT="$(cd "$W" && CREATE_MODULE_FORCE_FAIL="$seam" bash .template/module/create-module.sh Orders 2>&1)"; CODE=$?
@@ -156,8 +157,13 @@ expect_rollback() { # seam_value changed_site_regex
     fail "seam=$seam: the tracked tree is not byte-identical to its pre-run snapshot"; }
   ! host_assets_mention_module Orders \
     || fail "seam=$seam: the host's project.assets.json still names the rolled-back module, so a later --no-restore build resolves against projects that are gone"
-  [ "$(cat "$W/src/Host/ModularMonolith.Host/obj/marker.txt" 2>/dev/null)" = "pre-existing" ] \
-    || fail "seam=$seam: the host's build output was not restored to what it was before the run"
+  # Both, and on every seam: three of the four fail before anything is built, so build output the
+  # run never wrote must still be exactly as the author left it. Neither is tracked, so a rollback
+  # that destroys it cannot be undone with git.
+  for out in obj bin; do
+    [ "$(cat "$W/src/Host/ModularMonolith.Host/$out/marker.txt" 2>/dev/null)" = "pre-existing" ] \
+      || fail "seam=$seam: the host's $out was not restored to what it was before the run"
+  done
   [ ! -e "$W/src/Host/ModularMonolith.Host/obj/host-obj" ] \
     || fail "seam=$seam: the backup was copied INSIDE the surviving directory instead of replacing it"
   echo "    ok: seam=$seam -> exit 4, named, restored, byte-identical, decoys intact"
@@ -174,12 +180,24 @@ expect_rollback migration 'migration'
 
 step "Exit 5: a rollback that cannot finish says so, and names what is still there"
 # Exit 5 exists so a caller reading only the status can tell a restored checkout from one that
-# needs a hand. Here the solution file is made unwritable, so the restore of it fails.
+# needs a hand. The solution file is made unwritable, so the rollback's restore of it fails.
+#
+# The seam is the read-only file itself, not CREATE_MODULE_FORCE_FAIL: the unwritable solution
+# makes the wiring step fail first, and the rollback that follows is the one under test.
+if [ "$(id -u)" = 0 ]; then
+  echo "    skipped: running as root, where chmod a-w does not stop a write"
+else
 fresh
 dotnet new uninstall "$W/.template/module" >/dev/null 2>&1 || true
 chmod a-w "$W/ModularMonolith.slnx"
+# The premise: the file really is unwritable for this user. Without it the case would silently
+# prove nothing, because the rollback would simply succeed.
+if (: >>"$W/ModularMonolith.slnx") 2>/dev/null; then
+  chmod u+w "$W/ModularMonolith.slnx"
+  fail "the solution file is still writable after chmod a-w, so this case cannot test exit 5"
+fi
 set +e
-OUT="$(cd "$W" && CREATE_MODULE_FORCE_FAIL=host bash .template/module/create-module.sh Orders 2>&1)"; CODE=$?
+OUT="$(cd "$W" && bash .template/module/create-module.sh Orders 2>&1)"; CODE=$?
 set -e
 chmod u+w "$W/ModularMonolith.slnx"
 [ "$CODE" = 5 ] || fail "a rollback that could not restore the solution exited $CODE, expected 5. Output: $OUT"
@@ -187,5 +205,6 @@ contains 'could not undo' || fail "exit 5 does not say the rollback could not un
 contains 'ModularMonolith.slnx' || fail "exit 5 does not name the path that is still there. Output: $OUT"
 contains 'by hand' || fail "exit 5 does not tell the author the clean-up is theirs. Output: $OUT"
 echo "    ok: exit 5 -> named the path, told the author it is theirs"
+fi
 
 echo "verify-wrapper-rollback.sh PASSED"

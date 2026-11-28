@@ -14,7 +14,6 @@ using ModularMonolith.Modules.ModuleName.Api;
 using ModularMonolith.Modules.ModuleName.Application;
 using ModularMonolith.SharedKernel.Api.Modules;
 using ModularMonolith.SharedKernel.Application;
-using ModularMonolith.SharedKernel.Infrastructure;
 
 using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.EntityName;
 

@@ -129,7 +129,7 @@ minutes = int(t.group(1))
 # measured, so it must sit just above the target: too low and a cold runner fails spuriously, too
 # high and a regression that doubles the job's duration goes unnoticed.
 if minutes < 5: err("timeout-minutes is %d, below the five-minute target in spec section 6" % minutes)
-if minutes > 8: err("timeout-minutes is %d, too loose to bound the five-minute target in spec section 6" % minutes)
+if minutes > 6: err("timeout-minutes is %d, too loose to bound the five-minute target in spec section 6" % minutes)
 # Every job that can be filtered out must sit behind one gate job that always reports, or a
 # skipped job leaves a required check pending and the pull request cannot merge.
 gate = blocks.get("ci-ok")

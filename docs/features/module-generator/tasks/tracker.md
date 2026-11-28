@@ -83,3 +83,9 @@ The rows G1–G5 carry the 13 findings of
 [review-2026-11-30.md](../_review/review-2026-11-30.md). Three of them are defects in the F-task
 fixes, so this round reviews the fixes rather than the findings.
 
+## Fourth-review follow-up — 2026-12-01
+
+| # | Task | Layer | Owner | Estimate | Blocked by | Status | Step |
+|---|---|---|---|---|---|---|---|
+| H1 | Fix the five findings of the fourth review | app | Eugene Potashkin | S | — | done | COMMIT |
+

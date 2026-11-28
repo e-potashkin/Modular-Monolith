@@ -108,10 +108,10 @@ jobs:
   generate-and-build:
     runs-on: ubuntu-latest
     # Spec §6 targets ≤ 5 min for this job, measured by job duration in the build history. The
-    # timeout is the only bound that is enforced where that measurement happens, so it sits just
-    # above the target: a regression that doubles the job's duration fails here rather than
-    # passing unnoticed under a twenty-minute ceiling.
-    timeout-minutes: 8
+    # timeout is the only bound enforced where that measurement happens, so it sits one minute
+    # above the target: close enough that a job breaching §6 fails here, far enough that a cold
+    # runner does not fail spuriously.
+    timeout-minutes: 6
     needs: changes
     if: needs.changes.outputs.generator == 'true'
 
