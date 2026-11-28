@@ -290,13 +290,15 @@ sequenceDiagram
     participant Host as API host
     participant Module as Generated module
     participant Store as Application database
-    Note over Test,Host: the skeleton supplies no authentication scheme, so the test supplies one
-    Test->>Host: start, with an authentication scheme registered
+    Note over Test,Host: the skeleton supplies no authentication scheme; the test supplies one where it needs a caller's identity
+    Test->>Host: start, with and without an authentication scheme
     Host->>Module: discover and register
     Host->>Store: apply the module's migrations
-    alt the caller has no valid identity
+    alt no authentication scheme is configured
         Caller->>Host: invoke the example operation
-        Host-->>Caller: deny, because the shared base controller requires an authenticated caller
+        Host->>Module: route to the module's handler, because the sample opts out of authorization
+        Module-->>Host: a result rather than an exception
+        Host-->>Caller: confirm
     else the caller is authenticated
         Caller->>Host: invoke the example operation
         Host->>Module: route to the module's handler
@@ -343,8 +345,8 @@ sequenceDiagram
 
 ### Coverage
 
-Every §4 user story maps to at least one flow, and every §5 acceptance criterion to a flow, a
-branch, or an explicit non-runtime reason.
+Every §4 user story, and every §5 acceptance criterion, maps to a flow, a branch, or an explicit
+non-runtime reason.
 
 | User story | Flow |
 |---|---|
@@ -413,7 +415,7 @@ deliberately exempt, so the migration job in a deployment is unaffected by the r
 | Boundary enforcement | One repository-wide suite scanning every module present | ADR-0004 |
 | Startup validation | A host that discovers no module refuses to serve; the migration pass is exempt | ADR-0005 |
 | Error handling | Handlers return `ErrorOr<T>`; the shared base controller maps error type to response | `CLAUDE.md`, `ApiController` |
-| Authorization | The shared base controller requires an authenticated caller; a generated module does not opt out, and the skeleton supplies no scheme | `ApiController` (`CLAUDE.md` says the skeleton has no authorization at all, which reads as a contradiction; correcting that sentence is part of spec AC-16) |
+| Authorization | The shared base controller requires an authenticated caller, and the skeleton supplies no scheme. The generated example is the one opt-out: it carries `[AllowAnonymous]` so a fresh module is callable before a scheme exists, with a comment saying it goes when the sample does | `ApiController`, `OrdersController`; spec §5 AC-12 |
 | ID strategy | GUID version 7 generated in the application | `CLAUDE.md` |
 | Generated-code marking | Every file of the generated example opens with a comment naming it a sample to delete | here |
 | Rollback | The wrapper verifies each change it makes to an existing file, and on failure undoes those changes and deletes everything it created — the module folder and the solution filter | §4 choice 4 |

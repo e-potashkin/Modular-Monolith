@@ -9,8 +9,8 @@ files_hint: ["docs/features/module-generator/sad.md", "docs/features/module-gene
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 source: "review-2026-11-28 findings S3, S4, S5, S6, S7"
 ---
 

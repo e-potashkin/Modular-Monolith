@@ -558,7 +558,7 @@
         "docs/architecture-map.md"
       ],
       "file": "docs/features/module-generator/tasks/correct-the-documents-that-describe-a-replaced-contract.md",
-      "status": "todo",
+      "status": "done",
       "source": "review-2026-11-28 findings S3, S4, S5, S6, S7"
     },
     {

@@ -321,8 +321,10 @@ generator's output had to be corrected is fixed in the generator as well
 - **AuthZ/AuthN impact:** no new runtime boundary, and this feature adds neither an
   authentication scheme nor a policy — the skeleton deliberately has none, and a deployment
   supplies its own. The generated example is built on the shared base controller, which requires
-  an authenticated caller; the generated module does not opt out, so it cannot silently widen
-  access. The generator itself has no runtime presence.
+  an authenticated caller, and the example is the one deliberate opt-out: it carries
+  `[AllowAnonymous]` so a freshly generated module is callable before a scheme exists. The
+  attribute sits on the sample, carries a comment saying so, and is deleted with it; a real
+  endpoint inherits the closed default. See AC-12. The generator itself has no runtime presence.
 - **Abuse cases:**
   - A module name crafted to escape the module folder and write elsewhere in the filesystem: the
     generator accepts only a single capitalised word and refuses anything else before writing.
@@ -336,7 +338,8 @@ generator's output had to be corrected is fixed in the generator as well
     boundary tests scan every module present, so removing a module's own tests does not remove the
     rules.
 - **Security review:** N/A — no new authorization boundary, no personal data, no new network
-  surface. The generated example adds one operation that is closed by default.
+  surface. The generated example adds one operation that is open by design, marked as a sample and
+  deleted with it; everything built on the shared base controller inherits the closed default.
 
 ## 7. Metrics / KPIs
 

@@ -65,14 +65,15 @@ C4Container
 
 ## Module inventory
 
-Target layout. Nothing below exists yet; the scaffold stage creates it.
+The skeleton, the generator and one generated module, `Orders`, exist. The row marked *planned* is
+a roadmap step, not code: nothing under that path is written yet.
 
 | Module | Path | Layers | Wired at | Responsibility |
 |---|---|---|---|---|
 | Host | `src/Host/ModularMonolith.Host` | api | `Program.cs` | HTTP host, module registration, `migrate` start mode |
 | SharedKernel | `src/SharedKernel/ModularMonolith.SharedKernel.{Domain,Application,Infrastructure,Api,TestUtilities}` | domain / app / infra / api | `DependencyInjection.cs` per layer | Cross-cutting concerns every module builds on |
-| Orders | `src/Modules/Orders` | domain / app / infra / api / contracts | `OrdersModule.cs` | Write-side example — order aggregate, domain events, outbox |
-| Inventory | `src/Modules/Inventory` | domain / app / infra / api / contracts | `InventoryModule.cs` | Read-side example — stock projected from Orders' integration events |
+| Orders | `src/Modules/Orders` | domain / app / infra / api / contracts | `OrdersModule.cs` | Write-side example — order aggregate; it raises a domain event, which nothing dispatches yet |
+| Inventory *(planned)* | `src/Modules/Inventory` | domain / app / infra / api / contracts | `InventoryModule.cs` | Read-side example — stock projected from Orders' integration events. Needs the broker and the outbox dispatcher, neither of which is built |
 | Architecture tests | `tests/ModularMonolith.ArchitectureTests` | tests | — | Enforces the boundary rules below |
 
 ## Conventions (the rules a new feature must match)
@@ -85,12 +86,13 @@ map is `survey`'s job, not a hand edit.
 - **Error handling:** handlers return `ErrorOr<T>`; no exceptions for expected failures. One base controller maps error type to status code, puts `code` in the `ProblemDetails` extensions, copies error metadata through, and folds validation errors into `ValidationProblemDetails` — `src/SharedKernel/…Api/Controllers/ApiController.cs`
 - **IDs:** GUID version 7, generated in the application with `Guid.CreateVersion7()`, never database-generated — `src/SharedKernel/…Domain/Abstractions/`
 - **Persistence / DB access:** one `DbContext` per module, registered scoped and **never pooled**, because a recycled context can carry state from one unit of work into the next. Repository plus unit of work over the context — `src/Modules/<M>/…Infrastructure/Persistence/`
-- **Migrations:** EF Core, owned by the module, in the module's Infrastructure project. One schema per module plus a `core` schema; each context's migrations-history table sits in its own schema under EF Core's default name. A shared entity mapped by more than one context is excluded from all but the owning context's migrations with `ExcludeFromMigrations` — `src/Modules/<M>/…Infrastructure/Migrations/`
+- **Migrations:** EF Core, owned by the module, in the module's Infrastructure project. One schema per module plus a `core` schema; each context's migrations-history table sits in its own schema under EF Core's default name. A shared entity mapped by more than one context is excluded from all but the owning context's migrations with `ExcludeFromMigrations` — `src/Modules/<M>/…Infrastructure/Persistence/Migrations/`
 - **Tests:** TUnit with TUnit.Assertions; unit tests beside the module, integration tests against real dependencies via Testcontainers, database state reset by Respawn — `src/Modules/<M>/tests/`
 - **Inter-module communication:** never a direct table read. Either a module contract (a synchronous in-process call through `…Contracts`) or an integration event over the broker — `src/Modules/<M>/…Contracts/`. The broker half is not built yet; the outbox table exists in `core`, the messaging does not. Do not confuse a module's `…Contracts` with `shared/ModularMonolith.Contracts`, which is the public HTTP wire contract and the only packable project
 - **Style:** StyleCop through `StyleCop.ruleset` at the repository root, with `TreatWarningsAsErrors`, so a violation fails the build. Extension methods are C# 14 extension blocks — `StyleCop.ruleset`, `Directory.Build.props`
 - **Observability:** Serilog from the `Serilog` configuration section; traces and log export over OTLP behind `OTEL_EXPORTER_OTLP_ENDPOINT`, unset meaning console only — `src/SharedKernel/…Api/Observability/Telemetry.cs`
-- **Boundary rules, enforced:** no cross-module table mapping, no cross-schema foreign keys, no project reference from one module's internals to another's — `tests/ModularMonolith.ArchitectureTests/`
+- **Boundary rules, enforced:** the suite runs three rules over every module present — every project under `src/Modules/` is a declared dependency of the host; a module's domain references neither the mediator nor the ORM; no module declares a project reference to another module's internals, though its `…Contracts` is open. Each fails against a deliberately broken fixture — `tests/ModularMonolith.ArchitectureTests/`
+- **Boundary rules, convention only:** one schema per module, module-owned migrations, no cross-schema foreign keys, `ExcludeFromMigrations` for a shared entity, and a module's presentation layer using only its own folder in the shared wire contract. Nothing checks these yet; `CLAUDE.md` says which is which
 
 ## Datastores
 
@@ -108,9 +110,9 @@ map is `survey`'s job, not a hand edit.
 
 ## Where things live / closest precedents
 
-- A new module → `src/Modules/<Name>/` with the five projects and a `tests/` folder, modelled on Orders for write-side work or Inventory for read-side work.
+- A new module → `src/Modules/<Name>/` with the five projects and a `tests/` folder, generated with `.template/module/create-module.sh`, modelled on Orders.
 - A new cross-cutting capability → the matching `SharedKernel` layer, exposed as an interface from `…Application` or `…Domain` and implemented in `…Infrastructure`.
-- A new migration → the owning module's `Infrastructure/Migrations`, added with `dotnet ef migrations add <Name> --project src/Modules/<M>/…Infrastructure --startup-project src/Host/ModularMonolith.Host --context <M>DbContext`.
+- A new migration → the owning module's `Infrastructure/Persistence/Migrations`, added with `dotnet ef migrations add <Name> --project src/Modules/<M>/…Infrastructure --startup-project src/Host/ModularMonolith.Host --context <M>DbContext --output-dir Persistence/Migrations`. A generated module already has its `InitialCreate`; the generator creates it.
 
 ## Constraints & known tech-debt
 
