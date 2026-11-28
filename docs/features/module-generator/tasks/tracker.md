@@ -29,7 +29,7 @@
 | R5 | Replace the two tautological tests in the generated module | tests | Eugene Potashkin | S | R3 | todo | — |
 | R6 | Settle what the sample's domain event does | domain | Eugene Potashkin | S | — | todo | — |
 | R7 | Make the module-isolation rule read project references, not compiled ones | tests | Eugene Potashkin | S | — | done | COMMIT |
-| R8 | Test the feature gate, the logging behaviour and the flag source | tests | Eugene Potashkin | S | — | todo | — |
+| R8 | Test the feature gate, the logging behaviour and the flag source | tests | Eugene Potashkin | S | — | done | COMMIT |
 | R9 | Harden the generator: name check, collisions, interrupt, reserved names, exit codes | app | Eugene Potashkin | M | — | todo | — |
 | R10 | Make blank-modules.sh refuse the tracked tree | app | Eugene Potashkin | S | — | todo | — |
 | R11 | Emit the module's initial migration as part of generation | migration | Eugene Potashkin | M | R9 | todo | — |

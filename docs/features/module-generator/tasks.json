@@ -389,7 +389,7 @@
         "tests/ModularMonolith.SharedKernel.Tests/"
       ],
       "file": "docs/features/module-generator/tasks/test-the-new-shared-kernel-behaviours.md",
-      "status": "todo",
+      "status": "done",
       "source": "review-2026-11-28 findings C6"
     },
     {
