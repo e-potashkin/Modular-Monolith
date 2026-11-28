@@ -27,9 +27,9 @@ exercised by something that would fail if it broke).
 | # | Step | Source | Size | Status |
 |---|---|---|:---:|---|
 | 1 | Bootable skeleton — solution, build configuration, API host, local infrastructure, continuous integration and the architecture-test harness | idea-brief.md §5 Out of scope | M | built |
-| 2 | Per-module persistence — one `DbContext` per module against one database, `core` schema, module-owned migrations with each history table in its own schema, `migrate` start mode and its failure policy | idea-brief.md §2 Problem | M | built, not proven — no module uses it yet |
-| 3 | Module generator — one command creates a wired, building, migrating module, and produces the Orders module itself → [`docs/features/module-generator/`](./features/module-generator/) | idea-brief.md §5 Out of scope | M | building |
-| 4 | Orders module, write side — aggregate, domain events, repository, validation, own schema, own migrations, endpoints | idea-brief.md §7 Recommendation | L | idea |
+| 2 | Per-module persistence — one `DbContext` per module against one database, `core` schema, module-owned migrations with each history table in its own schema, `migrate` start mode and its failure policy | idea-brief.md §2 Problem | M | proven — Orders uses it, and `verify-migration.sh` applies and reverts two modules' migrations against a real server, asserting a history table per schema |
+| 3 | Module generator — one command creates a wired, building, migrating module, and produces the Orders module itself → [`docs/features/module-generator/`](./features/module-generator/) | idea-brief.md §5 Out of scope | M | proven — eight verification scripts and five continuous-integration jobs, including the generator on Windows and macOS |
+| 4 | Orders module, write side — aggregate, domain events, repository, validation, own schema, own migrations, endpoints | idea-brief.md §7 Recommendation | L | idea — the module exists, generated in step 3 with one example slice; this step replaces that sample with a real write side |
 | 5 | Asynchronous module boundary — integration events, outbox, broker, idempotent consumer | idea-brief.md §7 Recommendation | L | idea |
 | 6 | Cross-cutting toolkit — decide the feature set and the fidelity of each | idea-brief.md §5 Out of scope | S | idea |
 | 7 | Use-case template — command, query, handler and validator inside an existing module | idea-brief.md §5 Out of scope | S | idea |
@@ -106,6 +106,13 @@ Resolved during the scaffold stage — kept here as history, not as open work:
 - Target framework `net11.0`, accepted knowing it shares an end-of-support date with the current long-term release → [`docs/idea-brief.md`](./idea-brief.md)
 - Migrations-history tables use EF Core's default name, scoped per module schema → [`docs/adr/0004-module-owned-migrations.md`](./adr/0004-module-owned-migrations.md)
 - The migration pass stops if the first target fails and continues past a later one, exiting non-zero either way → [`docs/adr/0006-migration-failure-policy.md`](./adr/0006-migration-failure-policy.md)
+- A module is a type implementing an instance `IModule`, normally deriving from `ModuleBase`, rather than a static registration call → [`module-generator/adr/0001`](./features/module-generator/adr/0001-instance-module-contract-with-a-base-class.md)
+- The host discovers modules from its dependency manifest, so declaring the dependency is the only edit and no list is kept by hand → [`module-generator/adr/0002`](./features/module-generator/adr/0002-discover-modules-from-the-dependency-manifest.md)
+- A module's schema and its migration order are derived from its name, so neither is written into a shared file → [`module-generator/adr/0003`](./features/module-generator/adr/0003-derive-the-schema-and-migration-order-from-the-name.md)
+- One boundary suite scans every module present, rather than tests generated into each module → [`module-generator/adr/0004`](./features/module-generator/adr/0004-one-boundary-suite-scanning-every-module.md)
+- A host that discovers no module refuses to serve; the migration pass is exempt → [`module-generator/adr/0005`](./features/module-generator/adr/0005-refuse-to-serve-without-a-module.md)
+- The generator runs on Linux, macOS and Windows — the last through Git Bash or WSL; the verification scripts beside it need a POSIX environment → [`module-generator/spec.md`](./features/module-generator/spec.md) §6
+- The automated build skips a job only when the change provably cannot reach it, and one always-running `ci-ok` job is the single required check → `.github/scripts/classify-changes.sh`
 
 ## Dependency graph
 
@@ -140,3 +147,8 @@ Step 9 holds no wave: it has no size and no shape until step 6 sharpens it.
 |---|---|---|
 | 1 | 2026-11-27 | `4acf68f` scaffold: materialize skeleton |
 | 2 | 2026-11-27 | `db74c53` take tenancy out of the skeleton — the step as it now stands |
+| 3 | *in review* | [pull request #1](https://github.com/e-potashkin/Modular-Monolith/pull/1) — the merge commit goes here when it lands |
+
+Step 3's row in the steps table above reads `proven` because this document ships with the change
+that proves it: both become true of `main` at the same moment. Until that merge, the status
+describes the branch.
