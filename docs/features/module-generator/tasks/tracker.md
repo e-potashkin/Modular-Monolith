@@ -77,7 +77,7 @@ is reviewed again.
 | G2 | Correct the rollback of the host's build output | app | Eugene Potashkin | S | — | done | COMMIT |
 | G3 | Close the remaining Docker hole and correct the elapsed figure | tests | Eugene Potashkin | S | — | done | COMMIT |
 | G4 | Assert the three paths nothing proves | tests | Eugene Potashkin | M | G2 | done | COMMIT |
-| G5 | Correct the documents and bound the job again | docs | Eugene Potashkin | S | G3 | todo | — |
+| G5 | Correct the documents and bound the job again | docs | Eugene Potashkin | S | G3 | done | COMMIT |
 
 The rows G1–G5 carry the 13 findings of
 [review-2026-11-30.md](../_review/review-2026-11-30.md). Three of them are defects in the F-task

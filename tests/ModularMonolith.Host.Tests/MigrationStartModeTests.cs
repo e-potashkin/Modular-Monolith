@@ -62,8 +62,7 @@ public sealed class MigrationStartModeTests
 
         await Assert.That(migrateBranch).IsGreaterThanOrEqualTo(0).Because("the migrate branch was not found in Program.cs");
         await Assert.That(servingGuard).IsGreaterThanOrEqualTo(0).Because("the serving guard was not found in Program.cs");
-        await Assert.That(migrateBranch).IsLessThan(servingGuard)
-            .Because("the migration pass must return before the guard, or a host with no module cannot migrate");
+        await Assert.That(migrateBranch).IsLessThan(servingGuard).Because("the migration pass must return before the guard, or a host with no module cannot migrate");
 
         // And the branch must actually return, rather than falling through into the guard.
         var branch = program[migrateBranch..servingGuard];

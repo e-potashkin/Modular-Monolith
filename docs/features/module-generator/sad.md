@@ -70,11 +70,12 @@ gains a module; nothing about the generator is present at runtime. What *is* pre
 the change it depends on: the host discovers its modules instead of being handed a list, and
 refuses to serve traffic when it finds none.
 
-<!-- brownfield: `docs/architecture-map.md` is stale (reflects a8f4c65, HEAD is 5a27a2e) and its
-     conventions section still describes an `Add<Module>Module` registration contract that was
-     never built. The layout was read directly instead: five SharedKernel projects, one host, three
-     test projects, an empty `src/Modules/`, and the module contract in
-     `SharedKernel.Api/Modules/`. Correcting the map is in this feature's scope (spec AC-16). -->
+<!-- brownfield: when this document was written `docs/architecture-map.md` was stale (reflecting
+     a8f4c65) and its conventions section described an `Add<Module>Module` registration contract
+     that was never built, so the layout was read directly instead. That map has since been
+     corrected under spec AC-16: it now describes the instance `IModule` and discovery from the
+     dependency manifest. Its `reflects_commit` still predates this work — regenerating it is
+     `survey`'s job, not a hand edit. -->
 
 **External systems (in / out):**
 
@@ -278,7 +279,7 @@ sequenceDiagram
         Build-->>CI: green
         CI->>Scratch: discard
     end
-    Note over CI,Build: budgeted at three minutes; no database container is started
+    Note over CI,Build: budgeted at five minutes; no database container is started
 ```
 
 ### Flow 4 — calling a generated module's example operation
@@ -443,9 +444,13 @@ ADR files live under `docs/features/module-generator/adr/NNNN-<title>.md`.
 
 **QG-2. Resistance to drift**
 - **When:** a skeleton maintainer changes the shared code a generated module depends on.
-- **Then:** the automated build generates a throwaway module, builds it and runs the suites that
-  need no external dependency, adding ≤ 3 min to the build, and fails that change if the module
-  no longer fits.
+- **Then:** the automated build generates a throwaway module, builds the solution with it, proves
+  the host would discover it, checks its formatting and runs the suites that need no external
+  dependency, adding ≤ 5 min to the build, and fails that change if the module no longer fits.
+
+  > The budget was three minutes until 2026-11-29, when the review required the job to build the
+  > whole solution and assert discovery, and the generator began creating the module's initial
+  > migration. See spec §6, which carries the same figure and the same reason.
 - **How verify:** the generate-and-build job, measured by job duration in the build history.
 
 **QG-2b. Cost of a first module on a cold machine**
@@ -480,9 +485,10 @@ ADR files live under `docs/features/module-generator/adr/NNNN-<title>.md`.
 **Accepted debt (acceptable now, plan to fix later):**
 - The use-case template is roadmap step 7 and not built here, so a module author writes the second
   and later commands by hand, copying the generated example.
-- `docs/architecture-map.md` is stale and its conventions section describes a registration
-  contract that was never built. Correcting it is in this feature's scope (spec AC-16), but the
-  map is not regenerated — `survey` is the stage that does that.
+- `docs/architecture-map.md` had a conventions section describing a registration contract that
+  was never built. It was corrected under spec AC-16 and now describes the contract the code uses.
+  What remains is that its `reflects_commit` predates this work: the map is not regenerated here,
+  because `survey` is the stage that does that.
 
 ## 12. Glossary
 

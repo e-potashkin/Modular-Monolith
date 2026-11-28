@@ -123,7 +123,13 @@ if re.search(r"^    services:", body, re.M): err("job '%s' declares services:" %
 if "actions/checkout" not in body: err("job '%s' does not check out the repository" % cands[0])
 if script not in body: err("job '%s' does not invoke %s" % (cands[0], script))
 t = re.search(r"timeout-minutes:\s*(\d+)", body)
-if t and int(t.group(1)) < 3: err("timeout-minutes is below the three-minute budget")
+if not t: err("job '%s' declares no timeout-minutes, so nothing bounds its duration" % cands[0])
+minutes = int(t.group(1))
+# Spec §6 targets <= 5 min for this job. The timeout is the only bound enforced where that is
+# measured, so it must sit just above the target: too low and a cold runner fails spuriously, too
+# high and a regression that doubles the job's duration goes unnoticed.
+if minutes < 5: err("timeout-minutes is %d, below the five-minute target in spec section 6" % minutes)
+if minutes > 8: err("timeout-minutes is %d, too loose to bound the five-minute target in spec section 6" % minutes)
 # Every job that can be filtered out must sit behind one gate job that always reports, or a
 # skipped job leaves a required check pending and the pull request cannot merge.
 gate = blocks.get("ci-ok")

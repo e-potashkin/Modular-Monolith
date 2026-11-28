@@ -22,8 +22,7 @@
       "modifiers": [
         {
           "exclude": [
-            ".template.config/**",
-            "README.md"
+            ".template.config/**"
           ]
         }
       ]

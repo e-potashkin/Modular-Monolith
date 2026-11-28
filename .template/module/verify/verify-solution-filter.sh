@@ -49,7 +49,16 @@ DECOY_BODY='{"solution":{"path":"../ModularMonolith.slnx","projects":["src/Host/
 printf '%s\n' "$DECOY_BODY" >"$BASE/solution-filters/Something.slnf"
 
 fresh() { rm -rf "$W"; cp -R "$BASE" "$W"; dotnet new uninstall "$W/.template/module" >/dev/null 2>&1 || true; }
-snapshot() { (cd "$W" && { find . -type d | sort; find . -type f -print0 | sort -z | xargs -0 shasum; }); }
+# Tracked source only. Generating a module creates its initial migration, which builds the host, so
+# MSBuild writes bin/ and obj/ across the dependency graph; and the rollback deliberately clears
+# the host's own build output, because its dependency manifest would otherwise name the module that
+# was just removed. None of that is the tracked tree, and the next build rewrites it.
+snapshot() {
+  (cd "$W" && {
+    find . -type d -not -path '*/bin*' -not -path '*/obj*' | sort
+    find . -type f -not -path '*/bin/*' -not -path '*/obj/*' -print0 | sort -z | xargs -0 shasum
+  })
+}
 
 OUT=""; CODE=0
 run() { set +e; OUT="$(cd "$W" && bash .template/module/create-module.sh "$@" 2>&1)"; CODE=$?; set -e; }

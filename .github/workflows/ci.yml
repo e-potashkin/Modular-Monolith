@@ -107,7 +107,11 @@ jobs:
   # would discover it, checks its formatting and runs the suites that need no database.
   generate-and-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Spec §6 targets ≤ 5 min for this job, measured by job duration in the build history. The
+    # timeout is the only bound that is enforced where that measurement happens, so it sits just
+    # above the target: a regression that doubles the job's duration fails here rather than
+    # passing unnoticed under a twenty-minute ceiling.
+    timeout-minutes: 8
     needs: changes
     if: needs.changes.outputs.generator == 'true'
 

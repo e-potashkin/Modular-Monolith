@@ -8,8 +8,8 @@ acs: ["AC-09", "AC-16"]
 files_hint: ["docs/features/module-generator/sad.md", ".template/module/.template.config/template.json", ".github/workflows/ci.yml", ".template/module/verify/verify-ci-job.sh"]
 owner: "Eugene Potashkin"
 estimate: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 source: "review-2026-11-30 findings T1, T3, T5, S6"
 ---
 
