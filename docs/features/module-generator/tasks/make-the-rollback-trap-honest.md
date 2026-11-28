@@ -8,8 +8,8 @@ acs: ["AC-07"]
 files_hint: [".template/module/create-module.sh", ".template/module/verify/verify-wrapper-rollback.sh", ".template/module/ci-generate-and-build.sh"]
 owner: "Eugene Potashkin"
 estimate: "M"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 source: "review-2026-11-29 findings N8, N9, N10, N11"
 ---
 

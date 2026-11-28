@@ -636,7 +636,7 @@
         ".template/module/create-module.sh"
       ],
       "file": "docs/features/module-generator/tasks/correct-the-remaining-contract-documents.md",
-      "status": "todo",
+      "status": "done",
       "source": "review-2026-11-29 findings N3, N4, N5"
     },
     {
@@ -688,7 +688,7 @@
         ".template/module/ci-generate-and-build.sh"
       ],
       "file": "docs/features/module-generator/tasks/make-the-rollback-trap-honest.md",
-      "status": "todo",
+      "status": "done",
       "source": "review-2026-11-29 findings N8, N9, N10, N11"
     },
     {
@@ -722,7 +722,7 @@
         "tests/ModularMonolith.ArchitectureTests/"
       ],
       "file": "docs/features/module-generator/tasks/correct-the-smaller-csharp-defects.md",
-      "status": "todo",
+      "status": "done",
       "source": "review-2026-11-29 findings N17, N18, N19, N22"
     },
     {

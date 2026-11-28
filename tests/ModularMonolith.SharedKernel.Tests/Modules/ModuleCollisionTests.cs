@@ -32,6 +32,9 @@ public sealed class ModuleCollisionTests
 
         await Assert.That(exception!.Message).Contains(nameof(FirstOrders));
         await Assert.That(exception!.Message).Contains(nameof(ShoutingOrders));
+
+        // Each module's own spelling, so the author can search for the one that is wrong.
+        await Assert.That(exception!.Message).Contains("'ORDERS'");
     }
 
     [Test]

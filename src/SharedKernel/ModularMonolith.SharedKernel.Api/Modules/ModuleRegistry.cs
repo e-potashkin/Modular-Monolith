@@ -105,7 +105,12 @@ public static class ModuleRegistry
         {
             return reader(assembly);
         }
-        catch (Exception exception) when (exception is not InvalidOperationException)
+        catch (Exception exception) when (exception
+            is ReflectionTypeLoadException
+            or TypeLoadException
+            or FileNotFoundException
+            or FileLoadException
+            or BadImageFormatException)
         {
             throw new InvalidOperationException(
                 $"The types of module assembly '{assembly.GetName().Name}' could not be read. "
@@ -130,11 +135,19 @@ public static class ModuleRegistry
             return;
         }
 
-        var types = string.Join(", ", collision.Select(module => module.GetType().Name).Order(StringComparer.Ordinal));
+        // Each module's OWN spelling, not the group key: the key is whichever came first, so a
+        // clash between "Orders" and "ORDERS" would name only one of them and the author would
+        // search for a string that is not in the offending file.
+        var claimants = string.Join(
+            ", ",
+            collision
+                .Select(module => $"{module.GetType().Name} ('{selector(module)}')")
+                .Order(StringComparer.Ordinal));
+
         throw new InvalidOperationException(
-            $"More than one module claims the {what} '{collision.Key}': {types}. A module owns its "
-            + "schema, and a module's schema is its name lower-cased, so two modules cannot share "
-            + "either. Rename one of them.");
+            $"More than one module claims the {what} '{collision.Key}': {claimants}. A module owns "
+            + "its schema, and a module's schema is its name lower-cased, so two modules cannot "
+            + "share either. Rename one of them.");
     }
 
     private sealed record SearchedAssemblies(IReadOnlyList<string> Names);

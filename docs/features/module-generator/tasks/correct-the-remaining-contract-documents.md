@@ -8,8 +8,8 @@ acs: ["AC-04", "AC-06", "AC-07", "AC-16"]
 files_hint: ["docs/features/module-generator/data-model.md", "docs/features/module-generator/contracts/cli.md", ".template/module/create-module.sh"]
 owner: "Eugene Potashkin"
 estimate: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 source: "review-2026-11-29 findings N3, N4, N5"
 ---
 

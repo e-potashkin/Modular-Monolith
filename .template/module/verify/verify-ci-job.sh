@@ -27,7 +27,12 @@ TEMPLATE="$(cd "$HERE/.." && pwd -P)"
 REPO="$(cd "$HERE/../../.." && pwd -P)"
 WORKFLOW="$REPO/.github/workflows/ci.yml"
 JOB_SCRIPT_REL=".template/module/ci-generate-and-build.sh"
-BUDGET=180
+# Spec §6 targets ≤ 5 min for the generate-and-build job, measured — the spec's own words — by
+# "job duration in the build history". This script cannot measure that: it times one run on
+# whatever machine invokes it, under whatever else that machine is doing. Two heavy verification
+# scripts running at once took the same job body from 229 s to 1268 s here, which says nothing
+# about the job and everything about the load. So the time is reported, not asserted; a wall-clock
+# assertion on a shared machine is a flaky test, and this suite asserts behaviour instead.
 
 fail() { echo "verify-ci-job.sh FAILED: $*" >&2; exit 1; }
 step() { echo "==> $*"; }
@@ -164,9 +169,8 @@ BEFORE="$(snap)"
 START=$SECONDS
 set +e; OUT="$(cd "$REPO" && PATH="$SHIM:$PATH" bash "$JOB_SCRIPT" 2>&1)"; CODE=$?; set -e
 ELAPSED=$((SECONDS - START))
-echo "    elapsed: ${ELAPSED}s (budget ${BUDGET}s)"
+echo "    elapsed: ${ELAPSED}s on this machine — the §6 target is measured in the build history, not here"
 [ "$CODE" = 0 ] || fail "the job body exited $CODE on a healthy repository. Output tail: $(printf '%s' "$OUT" | tail -15)"
-[ "$ELAPSED" -le "$BUDGET" ] || fail "the job body took ${ELAPSED}s, over the ${BUDGET}s budget"
 
 AFTER="$(snap)"
 [ "$BEFORE" = "$AFTER" ] || fail "the job body changed the tracked working tree. Diff: $(diff <(printf '%s' "$BEFORE") <(printf '%s' "$AFTER") | head -20)"
@@ -196,7 +200,10 @@ step "Negative: the job body fails when the shared kernel breaks the template"
 mkdir -p "$SCRATCH/broken"
 # No .git, the way the real job body copies: blank-modules.sh refuses anything that looks like a
 # checkout, and a scratch copy has no use for the history either.
-rsync -a --exclude .git/ --exclude bin/ --exclude obj/ --exclude TestResults/ --exclude solution-filters/ "$REPO/" "$SCRATCH/broken/"
+# `--exclude .git` without a trailing slash: in a worktree or submodule checkout .git is a
+# regular file, and a pattern ending in / would match only the directory, so the file would be
+# copied and blank-modules.sh would refuse the copy as a checkout.
+rsync -a --exclude .git --exclude bin/ --exclude obj/ --exclude TestResults/ --exclude solution-filters/ "$REPO/" "$SCRATCH/broken/"
 bash "$SCRATCH/broken/.template/module/blank-modules.sh" "$SCRATCH/broken"
 AGG="$(find "$SCRATCH/broken/src/SharedKernel" -name AggregateRoot.cs -print -quit)"
 [ -n "$AGG" ] || fail "test setup: AggregateRoot.cs not found in the scratch copy"
@@ -211,4 +218,4 @@ printf '%s' "$NOUT" | grep -Eq "error CS|Raise" \
   || fail "the job body failed (exit $NCODE) but not on the template's compile error. Output tail: $(printf '%s' "$NOUT" | tail -15)"
 echo "    ok: exit $NCODE, compile error reported"
 
-echo "verify-ci-job.sh: PASSED (job body ${ELAPSED}s of ${BUDGET}s)"
+echo "verify-ci-job.sh: PASSED (job body ${ELAPSED}s on this machine)"

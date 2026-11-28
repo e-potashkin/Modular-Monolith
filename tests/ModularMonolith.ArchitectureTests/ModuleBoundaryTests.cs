@@ -7,7 +7,8 @@ namespace ModularMonolith.ArchitectureTests;
 
 /// <summary>
 /// The repository-wide module boundary suite (ADR-0004). Each rule is proven against a deliberately
-/// broken fixture, so it cannot pass vacuously while src/Modules is empty.
+/// broken fixture — those fixture tests are what make the rules bite, because the tests that scan
+/// the repository pass vacuously when src/Modules holds nothing to inspect.
 /// </summary>
 public sealed class ModuleBoundaryTests
 {
@@ -141,7 +142,7 @@ public sealed class ModuleBoundaryTests
     }
 
     [Test]
-    public async Task Isolation_holds_for_every_discovered_module()
+    public async Task Isolation_holds_for_every_module_project_on_disk()
     {
         // Read from the csproj files, not from GetReferencedAssemblies: the compiler keeps only
         // the references a project actually uses, so a forbidden reference added but not yet used

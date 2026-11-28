@@ -8,8 +8,8 @@ acs: ["AC-03"]
 files_hint: ["src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/ModuleRegistry.cs", "tests/ModularMonolith.ArchitectureTests/"]
 owner: "Eugene Potashkin"
 estimate: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 source: "review-2026-11-29 findings N17, N18, N19, N22"
 ---
 

@@ -43,7 +43,25 @@ bash "$TEMPLATE/blank-modules.sh" "$BASE"  # the tracked tree has a real module 
 cp "$TEMPLATE/create-module.sh" "$BASE/.template/module/create-module.sh"
 
 fresh() { rm -rf "$W"; cp -R "$BASE" "$W"; }
-snapshot() { (cd "$W" && { find . -type d | sort; find . -type f -print0 | sort -z | xargs -0 shasum; }); }
+# Tracked source only. Creating the module's initial migration builds the host, and MSBuild writes
+# bin/ and obj/ for every project in the dependency graph — restoring all of that is neither
+# possible nor what "the checkout is as it was" means. Build output is derived: the next build
+# rewrites it. The ONE piece that is not safely derived is the host's own obj/, whose
+# project.assets.json is regenerated from a csproj that references the new module; the rollback
+# restores that, and the assertion below covers it explicitly.
+snapshot() {
+  (cd "$W" && {
+    find . -type d -not -path '*/bin*' -not -path '*/obj*' | sort
+    find . -type f -not -path '*/bin/*' -not -path '*/obj/*' -print0 | sort -z | xargs -0 shasum
+  })
+}
+
+# The host's package assets must not survive a rollback naming projects it has deleted.
+host_assets_mention_module() {
+  local assets="$W/src/Host/ModularMonolith.Host/obj/project.assets.json"
+  [ -f "$assets" ] || return 1
+  grep -q "ModularMonolith.Modules.$1" "$assets"
+}
 # Source files only. Generating a module creates its initial migration, which builds the host, so
 # bin and obj appear; they are build output, not files the generator handed the author, and the
 # success report does not list them.
@@ -94,6 +112,12 @@ while IFS= read -r f; do
   printf '%s' "$OUT" | grep -Fq -- "$f" || fail "the output does not list the created file $f"
 done <<<"$created"
 printf '%s' "$OUT" | grep -Fq -- "$SLNX_REL" || fail "the output does not list the changed file $SLNX_REL"
+# The migration's restore-and-build time is reported apart from the elapsed time, because the §6
+# target excludes package restore and is measured by the elapsed figure.
+printf '%s' "$OUT" | grep -Eq '^Elapsed: [0-9]+s \(plus [0-9]+s restoring and building to create the migration\)$' \
+  || fail "the elapsed line does not report the migration's build time separately. Output: $OUT"
+printf '%s' "$OUT" | grep -Fq 'Next step: apply the migrations' \
+  || fail "the output does not tell the author how to apply the migrations"
 printf '%s' "$OUT" | grep -Fq -- "$HOST_REL" || fail "the output does not list the changed file $HOST_REL"
 contains '[0-9]+(\.[0-9]+)?[[:space:]]*(ms|s|sec|seconds)([^a-z]|$)' || fail "the output does not state the elapsed time. Output: $OUT"
 echo "    ok: $(printf '%s\n' "$created" | wc -l | tr -d ' ') created files, 2 changed files, elapsed time"
@@ -124,7 +148,9 @@ expect_rollback() { # seam_value changed_site_regex
   [ -f "$W/src/Modules/.gitkeep" ] || fail "seam=$seam: the rollback deleted src/Modules/.gitkeep (deleted by pattern)"
   [ -f "$W/src/Modules/NotesForMe.txt" ] || fail "seam=$seam: the rollback deleted src/Modules/NotesForMe.txt (deleted by pattern)"
   [ "$before" = "$after" ] || { diff <(printf '%s\n' "$before") <(printf '%s\n' "$after") >&2 || true
-    fail "seam=$seam: the tree is not byte-identical to its pre-run snapshot"; }
+    fail "seam=$seam: the tracked tree is not byte-identical to its pre-run snapshot"; }
+  ! host_assets_mention_module Orders \
+    || fail "seam=$seam: the host's project.assets.json still names the rolled-back module, so a later --no-restore build resolves against projects that are gone"
   echo "    ok: seam=$seam -> exit 4, named, restored, byte-identical, decoys intact"
 }
 

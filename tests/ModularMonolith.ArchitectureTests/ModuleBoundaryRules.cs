@@ -87,9 +87,30 @@ public static class ModuleBoundaryRules
         }
 
         var testsSegment = $"{Path.DirectorySeparatorChar}tests{Path.DirectorySeparatorChar}";
+        var binSegment = $"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}";
+        var objSegment = $"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}";
 
-        return Directory.GetFiles(modulesDirectory, "*.csproj", SearchOption.AllDirectories)
-            .Where(path => !path.Contains(testsSegment, StringComparison.Ordinal))
+        var projects = Directory.GetFiles(modulesDirectory, "*.csproj", SearchOption.AllDirectories)
+            .Where(path => !path.Contains(testsSegment, StringComparison.Ordinal)
+                && !path.Contains(binSegment, StringComparison.Ordinal)
+                && !path.Contains(objSegment, StringComparison.Ordinal))
+            .ToList();
+
+        // Two project files of one name would otherwise throw a bare "an item with the same key has
+        // already been added", and the suite would report a crash where it should report the paths.
+        var duplicate = projects
+            .GroupBy(Path.GetFileNameWithoutExtension, StringComparer.Ordinal)
+            .FirstOrDefault(group => group.Count() > 1);
+
+        if (duplicate is not null)
+        {
+            throw new InvalidOperationException(
+                $"Two module projects are named '{duplicate.Key}': "
+                + string.Join(" and ", duplicate.Order(StringComparer.Ordinal))
+                + ". A module project's name must be unique under src/Modules.");
+        }
+
+        return projects
             .ToDictionary(
                 path => Path.GetFileNameWithoutExtension(path),
                 path => (IReadOnlyCollection<string>)[.. XDocument.Load(path)

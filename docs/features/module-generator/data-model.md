@@ -60,9 +60,12 @@ exactly. This is EF Core's default when no naming convention is configured, and 
 already works this way; the generator reproduces it rather than introducing a second convention.
 
 **Domain event.** Placing an order raises `OrderPlaced`, carrying the identifier and the time.
-The example raises it from the aggregate and lets the unit of work dispatch it, which is the
-pattern the outbox will consume at roadmap step 5. Nothing is written to the outbox by the
-example itself — that machinery does not exist yet.
+The example raises it from the aggregate, which is where the rule lives. **Nothing dispatches it
+yet:** the shared kernel carries `IDomainEvent`, `AggregateRoot.Raise`, `DomainEventNotification`
+and `IDomainEventHandler`, and no publisher, so the event accumulates on the tracked aggregate and
+no handler runs. The intended design — the unit of work dispatching after `SaveChanges`, feeding
+the outbox at roadmap step 5 — is a later step, and the sample says so where an author meets it.
+Nothing is written to the outbox by the example either; that machinery does not exist.
 
 **Not included, deliberately:** no audit columns, because the repository has no audit-column
 pattern and the outbox's timestamps are domain fields rather than audit metadata; no soft-delete

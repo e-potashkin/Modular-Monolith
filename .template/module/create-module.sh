@@ -5,7 +5,10 @@
 # 4 something failed and the checkout was restored, 5 something failed and the rollback could not
 # finish, so the checkout needs restoring by hand.
 # Exits 2 and 3 happen before anything is written. See docs/features/module-generator/contracts/cli.md.
-set -euo pipefail
+# -E (errtrace) matters: without it bash does not run an ERR trap for a command that fails inside
+# a shell function, and every step below runs inside one. The trap installed in main would be a
+# safety net that never catches anything.
+set -Eeuo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 SLNX="$REPO/ModularMonolith.slnx"
@@ -118,7 +121,8 @@ generate() {
 
 # Wiring, verification and rollback (exit 4). The rollback restores byte-for-byte copies of the two
 # changed files and removes only the ONE recorded module folder; it never deletes by pattern.
-BACKUP_DIR=""; MODULE_DIR=""; FILTER_FILE=""; SHARED_DIR=""; FILTER_DIR_EXISTED=""; MIGRATION_DIR=""
+BACKUP_DIR=""; MODULE_DIR=""; FILTER_FILE=""; SHARED_DIR=""; FILTER_DIR_EXISTED=""
+HOST_OBJ=""; HOST_OBJ_EXISTED=""
 FILTER_DIR="$REPO/solution-filters"
 LAYERS=(Domain Application Infrastructure Api Contracts)
 TESTS=(UnitTests IntegrationTests ApiTests)
@@ -127,6 +131,17 @@ record() { # before acting: pristine copies of what the wiring will change, and 
   BACKUP_DIR="$(mktemp -d)"
   cp -p "$SLNX" "$BACKUP_DIR/ModularMonolith.slnx"
   cp -p "$HOST_CSPROJ" "$BACKUP_DIR/host.csproj"
+  # Creating the migration restores and builds the host, which rewrites its project.assets.json and
+  # the generated nuget props from a csproj that references the new module. Undoing the csproj
+  # without undoing those leaves a `dotnet build --no-restore` resolving against an assets file
+  # that names projects the rollback has deleted.
+  HOST_OBJ="$(dirname "$HOST_CSPROJ")/obj"
+  if [ -d "$HOST_OBJ" ]; then
+    HOST_OBJ_EXISTED=yes
+    cp -R "$HOST_OBJ" "$BACKUP_DIR/host-obj"
+  else
+    HOST_OBJ_EXISTED=no
+  fi
   [ -d "$FILTER_DIR" ] && FILTER_DIR_EXISTED=yes || FILTER_DIR_EXISTED=no
   MODULE_DIR="$MODULES_DIR/$NAME"
   FILTER_FILE="$FILTER_DIR/$NAME.slnf"
@@ -134,6 +149,11 @@ record() { # before acting: pristine copies of what the wiring will change, and 
 }
 
 rollback() { # site-message
+  # Disarm first. The trap that called this is still armed, so a second interrupt — or a failing
+  # command inside this function, now that -E is set — would re-enter rollback, find the backup
+  # already gone, and exit 5 telling the author to restore a checkout that is whole.
+  trap - INT TERM ERR
+
   local failed=()
   cp -p "$BACKUP_DIR/ModularMonolith.slnx" "$SLNX" || failed+=("ModularMonolith.slnx")
   cp -p "$BACKUP_DIR/host.csproj" "$HOST_CSPROJ" || failed+=("src/Host/ModularMonolith.Host/ModularMonolith.Host.csproj")
@@ -148,6 +168,12 @@ rollback() { # site-message
   if [ -n "$SHARED_DIR" ]; then
     rm -rf "$SHARED_DIR" || true
     [ ! -e "$SHARED_DIR" ] || failed+=("shared/ModularMonolith.Contracts/$NAME")
+  fi
+  if [ -n "$HOST_OBJ" ]; then
+    rm -rf "$HOST_OBJ" || true
+    if [ "$HOST_OBJ_EXISTED" = yes ]; then
+      cp -R "$BACKUP_DIR/host-obj" "$HOST_OBJ" || failed+=("src/Host/ModularMonolith.Host/obj")
+    fi
   fi
   if [ ${#failed[@]} -gt 0 ]; then
     echo "create-module: $1" >&2
@@ -214,15 +240,29 @@ wire_and_verify() {
   verify_host || rollback "the host change did not take (host project has no reference to the module's Api project)."
 }
 
+run_ef_migrations_add() { # infrastructure-project-dir
+  # Test seam: CREATE_MODULE_FORCE_FAIL=migration fails HERE, after the restores and the build, so
+  # the rollback is exercised on a tree that has really been written to and built — which is what a
+  # genuine migration failure looks like.
+  [ "${CREATE_MODULE_FORCE_FAIL:-}" != migration ] || return 1
+
+  dotnet ef migrations add InitialCreate \
+    --project "$1/ModularMonolith.Modules.$NAME.Infrastructure.csproj" \
+    --startup-project "$HOST_CSPROJ" \
+    --context "${NAME}DbContext" \
+    --output-dir Persistence/Migrations
+}
+
+MIGRATION_SECONDS=0
+
 create_migration() {
   # A module with no migration never gets its schema or its table from the migration pass, so
   # AC-02 — "its migrations have been applied" — cannot hold until someone runs this by hand. The
   # generator runs it, and the files land inside the module folder, which the rollback removes.
-  # Test seam: CREATE_MODULE_FORCE_FAIL=migration skips the real command and fails.
-  [ "${CREATE_MODULE_FORCE_FAIL:-}" != migration ] || return 1
-
   local infra="$MODULE_DIR/ModularMonolith.Modules.$NAME.Infrastructure"
-  local log; log="$(mktemp)"
+  local log started
+  log="$(mktemp)"
+  started=$SECONDS
 
   # The EF tools build the startup project, which now references the new module, so its package
   # assets must exist first. On failure the tool's own output is shown: it carries the compile
@@ -230,16 +270,14 @@ create_migration() {
   if ! (cd "$REPO" && dotnet restore "$HOST_CSPROJ" >"$log" 2>&1) \
     || ! (cd "$REPO" && dotnet tool restore >>"$log" 2>&1) \
     || ! (cd "$REPO" && dotnet build "$HOST_CSPROJ" --no-restore >>"$log" 2>&1) \
-    || ! (cd "$REPO" && dotnet ef migrations add InitialCreate \
-      --project "$infra/ModularMonolith.Modules.$NAME.Infrastructure.csproj" \
-      --startup-project "$HOST_CSPROJ" \
-      --context "${NAME}DbContext" \
-      --output-dir Persistence/Migrations >>"$log" 2>&1); then
+    || ! (cd "$REPO" && run_ef_migrations_add "$infra" >>"$log" 2>&1); then
     cat "$log" >&2
     rm -f "$log"
+    MIGRATION_SECONDS=$((SECONDS - started))
     return 1
   fi
   rm -f "$log"
+  MIGRATION_SECONDS=$((SECONDS - started))
 
   MIGRATION_DIR="$infra/Persistence/Migrations"
   [ -n "$(find "$MIGRATION_DIR" -name '*_InitialCreate.cs' ! -name '*.Designer.cs' -print -quit 2>/dev/null)" ] || return 1
@@ -279,7 +317,10 @@ report() {
   echo "  src/Host/ModularMonolith.Host/ModularMonolith.Host.csproj"
   echo "Next step: apply the migrations:"
   echo "  dotnet run --project src/Host/ModularMonolith.Host -- migrate"
-  echo "Elapsed: $((SECONDS - START))s"
+  # Reported apart from the total. Creating the migration restores packages and builds the host,
+  # which is what the non-functional requirement's target excludes, so folding it into one number
+  # would make the figure the requirement is measured by meaningless.
+  echo "Elapsed: $((SECONDS - START - MIGRATION_SECONDS))s (plus ${MIGRATION_SECONDS}s restoring and building to create the migration)"
 }
 
 main() {

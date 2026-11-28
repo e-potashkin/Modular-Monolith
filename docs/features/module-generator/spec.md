@@ -309,8 +309,18 @@ generator's output had to be corrected is fixed in the generator as well
 | Time to generate a module | ≤ 30 s excluding package restore | the elapsed time the command reports when it finishes, taken on the generate-and-build job's runner |
 | Time from empty checkout to a building module | ≤ 5 min including restore and build | duration of the generate-and-build job on a cold runner |
 | Generated module build cleanliness | 0 warnings and 0 formatting differences | the build and formatting steps of the automated build |
-| Added duration of the automated build | ≤ 3 min for the generate-and-build job | job duration in the build history |
+| Added duration of the automated build | ≤ 5 min for the generate-and-build job | job duration in the build history |
 | Wiring completeness | 100% of generated modules are discovered and routed at startup | the generate-and-build job asserts the module is registered |
+
+> The generate-and-build target was 3 minutes until 2026-11-29. The review of 2026-11-28 required
+> that job to do strictly more — build the whole solution so a host that cannot compile with the
+> generated module fails (G5), assert the host's dependency manifest lists it (G5), check the
+> generated module's formatting, which this table already claimed (G10) — and the generator itself
+> now creates the module's initial migration (S2), which restores packages and builds the host. The
+> job measured 229 s after those landed. The target is now 5 minutes, which agrees with the
+> cold-runner row above rather than contradicting it. The generator's own 30-second target is
+> unchanged: the command reports the migration's restore-and-build time separately, so the figure
+> that target is measured by still excludes it.
 
 ## 6.1 Security / privacy
 

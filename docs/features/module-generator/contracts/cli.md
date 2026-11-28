@@ -41,14 +41,20 @@ Rejected before anything is written:
 
 ## Collision check
 
-Three places are checked before any file is written. Any one of them holding the name stops the
-run, even when the other two do not.
+Five places are checked before any file is written. Any one of them holding the name stops the
+run, even when the others do not, and the message names exactly the one that collided.
 
 | Site | Origin |
 |---|---|
 | The module's own folder | AC-06 |
 | The solution's list of projects | AC-06 |
 | The host's declared dependencies | AC-06 |
+| The module's solution filter, `solution-filters/<Name>.slnf` | AC-06, AC-14 |
+| The module's folder in the shared wire contract | AC-06 |
+
+AC-06 names the first three; the generator also writes the last two, so it refuses them on the
+same terms. The solution and the host are matched without regard to capitalisation, because the
+schema is the name lower-cased.
 
 ## Exit codes
 
@@ -57,10 +63,19 @@ run, even when the other two do not.
 | `0` | The module was created and wired in | Contains the new module | AC-01 |
 | `2` | The name broke a rule; the rule is named | Unchanged — nothing was written | AC-05 |
 | `3` | The name collided; the colliding site is named | Unchanged — nothing was written | AC-06 |
-| `4` | A wiring change did not take effect; the change is named | Restored — the module folder, the solution entry, the host dependency and the solution filter are all undone | AC-07 |
+| `4` | A step did not take effect; the step is named | Restored — the module folder, the solution entry, the host dependency, the solution filter, the module's folder in the shared wire contract and the host's package assets are all undone | AC-07 |
+| `5` | The same, but the rollback could not finish | **Partly restored.** The message names what is still there; restore those paths by hand (`git checkout`) | AC-07 |
 
-A non-zero exit never reports success, and never leaves a half-made module. Codes 2 and 3 stop
-before writing; code 4 stops after writing and rolls back.
+A non-zero exit never reports success. Codes 2 and 3 stop before anything is written; code 4 stops
+after writing and leaves the checkout as it was. Code 5 is the one case that leaves work for the
+author, which is why it is a code of its own: a caller reading only the exit status can tell a
+restored checkout from one that needs a hand.
+
+**What "restored" covers.** Tracked source, plus the host's `obj/` — whose package assets are
+regenerated from a project file that references the new module, and would otherwise name projects
+the rollback has deleted. It does not cover other projects' build output: creating the migration
+builds the host, so MSBuild rewrites `bin/` and `obj/` across the dependency graph. That output is
+derived and the next build rewrites it.
 
 ## Output on success
 
@@ -70,13 +85,20 @@ Printed when the run succeeds, in this order:
 |---|---|
 | Every file created, by path — the module's projects, its tests, and its solution filter | AC-08 |
 | Every existing file changed, by path — the solution, and the host's project file | AC-08 |
-| The elapsed time | AC-08, NFR ≤ 30 s excluding package restore |
+| The next step — the command that applies the migrations | AC-08 |
+| The elapsed time, and separately the time spent creating the migration | AC-08, NFR ≤ 30 s excluding package restore |
+
+The two times are reported separately on purpose. Creating the module's initial migration restores
+packages and builds the host, which is exactly what the non-functional requirement's target
+excludes, so folding it into one number would make the figure the requirement is measured by
+meaningless.
 
 ## Output on failure
 
 The rule that was broken, the site that collided, or the change that did not take effect —
-whichever applies — and nothing resembling success. On exit code `4`, the output also states that
-the checkout was restored, so the author knows no clean-up is theirs.
+whichever applies — and nothing resembling success. On exit code `4` the output also states that
+the checkout was restored, so the author knows no clean-up is theirs. On exit code `5` it names
+each path the rollback could not undo, so the author knows exactly which ones are.
 
 ## Not in this contract
 
