@@ -9,6 +9,7 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 SLNX="$REPO/ModularMonolith.slnx"
 HOST_CSPROJ="$REPO/src/Host/ModularMonolith.Host/ModularMonolith.Host.csproj"
 MODULES_DIR="$REPO/src/Modules"
+SHARED_CONTRACTS_DIR="$REPO/shared/ModularMonolith.Contracts"
 SCHEMAS_CS="$(find "$REPO/src/SharedKernel" -name Schemas.cs -print -quit 2>/dev/null || true)"
 
 die() { # code message
@@ -59,6 +60,7 @@ validate_name() { # exit 2, writes nothing
 check_collisions() { # exit 3, writes nothing; each message names exactly one site
   [ ! -e "$MODULES_DIR/$NAME" ] || die 3 "collision: the module folder src/Modules/$NAME already exists. Nothing was written."
   [ ! -e "$FILTER_DIR/$NAME.slnf" ] || die 3 "collision: the solution filter solution-filters/$NAME.slnf already exists. Nothing was written."
+  [ ! -e "$SHARED_CONTRACTS_DIR/$NAME" ] || die 3 "collision: the shared wire contracts shared/ModularMonolith.Contracts/$NAME already exist. Nothing was written."
   if [ -f "$SLNX" ] && grep -Eq "<Project[[:space:]]+Path=\"src/Modules/$NAME/" "$SLNX"; then
     die 3 "collision: the solution file already lists projects under src/Modules/$NAME/. Nothing was written."
   fi
@@ -68,9 +70,11 @@ check_collisions() { # exit 3, writes nothing; each message names exactly one si
 }
 
 install_template() {
-  if ! dotnet new list mm-module 2>/dev/null | grep -q 'mm-module'; then
-    dotnet new install "$REPO/.template/module" >/dev/null
-  fi
+  # Install THIS repository's template, always. Asking "is a template called mm-module listed?"
+  # is not the same question: the registration can point at another checkout, or at a scratch copy
+  # that has since been deleted, and generation then fails with "unable to locate the template
+  # content". --force overwrites any registration carrying the same identity.
+  dotnet new install "$REPO/.template/module" --force >/dev/null
 }
 
 generate() {
@@ -82,7 +86,7 @@ generate() {
 
 # Wiring, verification and rollback (exit 4). The rollback restores byte-for-byte copies of the two
 # changed files and removes only the ONE recorded module folder; it never deletes by pattern.
-BACKUP_DIR=""; MODULE_DIR=""; FILTER_FILE=""
+BACKUP_DIR=""; MODULE_DIR=""; FILTER_FILE=""; SHARED_DIR=""
 FILTER_DIR="$REPO/solution-filters"
 LAYERS=(Domain Application Infrastructure Api Contracts)
 TESTS=(UnitTests IntegrationTests ApiTests)
@@ -93,6 +97,7 @@ record() { # before acting: pristine copies of what the wiring will change, and 
   cp -p "$HOST_CSPROJ" "$BACKUP_DIR/host.csproj"
   MODULE_DIR="$MODULES_DIR/$NAME"
   FILTER_FILE="$FILTER_DIR/$NAME.slnf"
+  SHARED_DIR="$SHARED_CONTRACTS_DIR/$NAME"
 }
 
 rollback() { # site-message
@@ -104,6 +109,10 @@ rollback() { # site-message
     [ ! -e "$MODULE_DIR" ] || failed+=("src/Modules/$NAME")
   fi
   [ -z "$FILTER_FILE" ] || rm -f "$FILTER_FILE" || failed+=("$FILTER_FILE")
+  if [ -n "$SHARED_DIR" ]; then
+    rm -rf "$SHARED_DIR" || true
+    [ ! -e "$SHARED_DIR" ] || failed+=("shared/ModularMonolith.Contracts/$NAME")
+  fi
   if [ ${#failed[@]} -gt 0 ]; then
     echo "create-module: $1" >&2
     echo "create-module: the rollback could not undo: ${failed[*]}. Restore them by hand (git checkout)." >&2
@@ -173,6 +182,7 @@ write_filter() { # the module's 8 projects and every SharedKernel project from t
   for t in "${TESTS[@]}"; do list+=("src/Modules/$NAME/tests/$p.$t/$p.$t.csproj"); done
   while IFS= read -r entry; do list+=("$entry"); done < <(
     sed -nE 's/.*<Project[[:space:]]+Path="(src\/SharedKernel\/[^"]+)".*/\1/p' "$SLNX")
+  list+=("shared/ModularMonolith.Contracts/ModularMonolith.Contracts.csproj")
   mkdir -p "$FILTER_DIR" || return 1
   [ "${CREATE_MODULE_FORCE_FAIL:-}" != filter ] || return 1
   {
@@ -190,6 +200,7 @@ write_filter() { # the module's 8 projects and every SharedKernel project from t
 report() {
   echo "Created:"
   (cd "$REPO" && find "src/Modules/$NAME" -type f | sort | sed 's/^/  /')
+  (cd "$REPO" && find "shared/ModularMonolith.Contracts/$NAME" -type f | sort | sed 's/^/  /')
   echo "  solution-filters/$NAME.slnf"
   echo "Changed:"
   echo "  ModularMonolith.slnx"

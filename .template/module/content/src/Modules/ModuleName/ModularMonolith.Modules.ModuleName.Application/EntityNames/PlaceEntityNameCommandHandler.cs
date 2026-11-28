@@ -15,8 +15,6 @@ public sealed class PlaceEntityNameCommandHandler(IRepository<Aggregate> reposit
     /// <inheritdoc />
     public async Task<ErrorOr<Guid>> Handle(PlaceEntityNameCommand request, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(request);
-
         var aggregate = Aggregate.Place(request.Reference, request.PlacedOn);
         repository.Add(aggregate);
         await unitOfWork.SaveChangesAsync(cancellationToken);

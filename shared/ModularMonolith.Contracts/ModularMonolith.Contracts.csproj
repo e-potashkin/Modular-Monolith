@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The service's public wire contract: the request and response types its HTTP callers bind to,
+    one folder per module. This is the only project here that ships as a package, so a client can
+    reference the types without referencing the service.
+
+    It is deliberately NOT the module-to-module boundary. That is each module's own
+    ModularMonolith.Modules.<Module>.Contracts, which the boundary suite lets a sibling module
+    reference. Nothing in this project may be referenced by a module other than its owner's
+    presentation layer.
+  -->
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>ModularMonolith.Contracts</PackageId>
+    <Description>The service's public request and response contracts.</Description>
+  </PropertyGroup>
+
+</Project>

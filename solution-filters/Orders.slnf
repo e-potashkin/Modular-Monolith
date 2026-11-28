@@ -14,7 +14,8 @@
       "src/SharedKernel/ModularMonolith.SharedKernel.Application/ModularMonolith.SharedKernel.Application.csproj",
       "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/ModularMonolith.SharedKernel.Infrastructure.csproj",
       "src/SharedKernel/ModularMonolith.SharedKernel.Api/ModularMonolith.SharedKernel.Api.csproj",
-      "src/SharedKernel/ModularMonolith.SharedKernel.TestUtilities/ModularMonolith.SharedKernel.TestUtilities.csproj"
+      "src/SharedKernel/ModularMonolith.SharedKernel.TestUtilities/ModularMonolith.SharedKernel.TestUtilities.csproj",
+      "shared/ModularMonolith.Contracts/ModularMonolith.Contracts.csproj"
     ]
   }
 }

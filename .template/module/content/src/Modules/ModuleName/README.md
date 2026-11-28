@@ -36,3 +36,13 @@ dotnet ef migrations add InitialCreate \
 
 The migration creates the table for the example entity in the module's own schema.
 Apply it with `dotnet run --project src/Host/ModularMonolith.Host -- migrate`.
+
+## Where this module's contracts live
+
+Two different contracts, two different places:
+
+- `ModularMonolith.Modules.ModuleName.Contracts` — the **module-to-module** boundary. Another
+  module may reference this; the boundary suite allows it.
+- `shared/ModularMonolith.Contracts/ModuleName/` — the **public wire contract**, the request and
+  response types this module's HTTP callers bind to, under `Requests/` and `Responses/`. It is the
+  only project that ships as a package. Use your own folder there, never another module's.

@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/shared/">
+    <Project Path="shared/ModularMonolith.Contracts/ModularMonolith.Contracts.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Host/ModularMonolith.Host/ModularMonolith.Host.csproj" />
   </Folder>

@@ -5,6 +5,7 @@
     <ProjectReference Include="..\ModularMonolith.Modules.ModuleName.Infrastructure\ModularMonolith.Modules.ModuleName.Infrastructure.csproj" />
     <ProjectReference Include="..\ModularMonolith.Modules.ModuleName.Contracts\ModularMonolith.Modules.ModuleName.Contracts.csproj" />
     <ProjectReference Include="..\..\..\SharedKernel\ModularMonolith.SharedKernel.Api\ModularMonolith.SharedKernel.Api.csproj" />
+    <ProjectReference Include="..\..\..\..\shared\ModularMonolith.Contracts\ModularMonolith.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,5 +1,7 @@
 // SAMPLE: delete this file when you build your own module.
 using Microsoft.AspNetCore.Mvc;
+using ModularMonolith.Contracts.ModuleName.Requests;
+using ModularMonolith.Contracts.ModuleName.Responses;
 using ModularMonolith.Modules.ModuleName.Application;
 using ModularMonolith.SharedKernel.Api.Controllers;
 
@@ -21,8 +23,6 @@ public sealed class ModuleNameController : ApiController
         PlaceEntityNameRequest request,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(request);
-
         var result = await Sender.Send(new PlaceEntityNameCommand(request.Reference, request.PlacedOn), cancellationToken);
 
         return result.Match<ActionResult<PlaceEntityNameResponse>>(

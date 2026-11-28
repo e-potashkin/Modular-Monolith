@@ -13,6 +13,8 @@ src/SharedKernel/*.Infrastructure      persistence, tenancy, health checks, migr
 src/SharedKernel/*.Api                 module discovery, base controller
 src/SharedKernel/*.TestUtilities       shared fixtures
 src/Modules/<Module>/                  one folder per module, five projects + tests/
+shared/ModularMonolith.Contracts       the public wire contract, one folder per module;
+                                       the only packable project
 tests/ModularMonolith.ArchitectureTests  the boundary rules, enforced
 tests/ModularMonolith.Host.Tests       the skeleton smoke test
 ```
@@ -27,19 +29,31 @@ tests/ModularMonolith.Host.Tests       the skeleton smoke test
    not assumed; see `docs/adr/0004-module-owned-migrations.md`.
 4. **A module never reads another module's tables.** Cross-module data moves through a module
    contract or an integration event.
-5. **No cross-schema foreign keys.** Referential integrity between modules is the application's job.
-6. **A shared entity mapped by more than one context** is excluded from all but the owning
+5. **Two different contracts, two different places.** A module's own
+   `ModularMonolith.Modules.<Module>.Contracts` is the **module-to-module** boundary, and the
+   boundary suite lets a sibling module reference it. `shared/ModularMonolith.Contracts` is the
+   **public wire contract** its HTTP callers bind to, one folder per module, and it is the only
+   project that ships as a package. A module's presentation layer uses its own folder there and no
+   other module's. Nothing enforces that last rule yet — see the note below.
+6. **No cross-schema foreign keys.** Referential integrity between modules is the application's job.
+7. **A shared entity mapped by more than one context** is excluded from all but the owning
    context's migrations with `ExcludeFromMigrations`.
-7. **The domain layer references no library that can be swapped.** It does not reference the
+8. **The domain layer references no library that can be swapped.** It does not reference the
    mediator or the ORM. An architecture test enforces both.
 
-**Which of these a test actually enforces.** Rule 7 only, by
+**Which of these a test actually enforces.** Rule 8 is enforced for the shared kernel by
 `tests/ModularMonolith.ArchitectureTests/LayeringTests.cs`, together with the application layer not
-reaching infrastructure or the API. Rules 1, 2, 4, 5 and 6 are conventions today: `src/Modules/` is
-empty, so a scan has nothing to inspect and would pass vacuously. **The first module must bring
-those tests with it** — a rule nothing checks is a rule that erodes. Rule 3 was measured once
-against EF Core 11 and the PostgreSQL provider, as ADR-0004 records; it has no standing test
-either.
+reaching infrastructure or the API. For modules, `ModuleBoundaryTests.cs` enforces three rules over
+every module present: every project under `src/Modules/` is a declared dependency of the host, a
+module's domain references neither the mediator nor the ORM (rule 8), and no module reaches into
+another module's internals though its contracts are open (rule 4). Those three stopped being
+vacuous when the first module landed, and each one also has a test that fails against a
+deliberately broken fixture.
+
+Rules 1, 2, 6 and 7 are still conventions that nothing checks, as is the second half of rule 5: a
+module's presentation layer could use another module's folder in the shared wire contract and no
+test would complain. A rule nothing checks is a rule that erodes. Rule 3 was measured once against
+EF Core 11 and the PostgreSQL provider, as ADR-0004 records; it has no standing test either.
 
 ## Conventions
 

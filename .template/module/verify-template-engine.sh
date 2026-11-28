@@ -60,7 +60,9 @@ assert_clean_output() { # outdir
   [ -z "$hit" ] || fail "template's own file in the output: $hit"
   [ -d "$out/src/Modules" ] || fail "output has no src/Modules"
   local top; top="$(ls -A "$out" | tr '\n' ' ')"
-  [ "$top" = "src " ] || fail "output top level should be only 'src', got: $top"
+  # The module's own projects land under src/; its public request and response types land in the
+  # shared wire-contract package under shared/. Anything else at the top level is a template bug.
+  [ "$top" = "shared src " ] || fail "output top level should be only 'shared' and 'src', got: $top"
   hit="$(find "$out" -name '*.sln' -o -name '*.slnx' | head -1)"
   [ -z "$hit" ] || fail "a solution file appeared in the output: $hit"
 }

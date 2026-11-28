@@ -35,7 +35,7 @@ step "Build the scratch copy of the repository"
 BASE="$SCRATCH/base"
 mkdir -p "$BASE/src"
 for item in src/SharedKernel src/Host tests .template Directory.Build.props Directory.Packages.props \
-            ModularMonolith.slnx global.json .editorconfig StyleCop.ruleset NuGet.config .config; do
+            ModularMonolith.slnx global.json .editorconfig StyleCop.ruleset NuGet.config .config shared; do
   [ -e "$REPO/$item" ] || continue
   mkdir -p "$BASE/$(dirname "$item")"
   cp -R "$REPO/$item" "$BASE/$item"

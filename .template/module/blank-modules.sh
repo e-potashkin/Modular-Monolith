@@ -9,6 +9,9 @@ W="${1:?usage: blank-modules.sh <repository copy>}"
 [ -f "$W/ModularMonolith.slnx" ] || { echo "blank-modules: $W is not a repository copy" >&2; exit 1; }
 rm -rf "$W/src/Modules" "$W/solution-filters"
 mkdir -p "$W/src/Modules"
+# Each module also owns a folder of wire contracts in the shared package project.
+find "$W/shared/ModularMonolith.Contracts" -mindepth 1 -maxdepth 1 -type d \
+  ! -name bin ! -name obj -exec rm -rf {} + 2>/dev/null || true
 python3 - "$W" <<'PY'
 import re, sys, os
 root = sys.argv[1]

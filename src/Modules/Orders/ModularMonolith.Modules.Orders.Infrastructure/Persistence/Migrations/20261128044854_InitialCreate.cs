@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace ModularMonolith.Modules.Orders.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261128042646_InitialCreate : Migration
+public partial class _20261128044854_InitialCreate : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

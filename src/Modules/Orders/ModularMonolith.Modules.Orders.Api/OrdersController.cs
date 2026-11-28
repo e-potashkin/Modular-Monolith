@@ -1,5 +1,7 @@
 // SAMPLE: delete this file when you build your own module.
 using Microsoft.AspNetCore.Mvc;
+using ModularMonolith.Contracts.Orders.Requests;
+using ModularMonolith.Contracts.Orders.Responses;
 using ModularMonolith.Modules.Orders.Application;
 using ModularMonolith.SharedKernel.Api.Controllers;
 
@@ -21,8 +23,6 @@ public sealed class OrdersController : ApiController
         PlaceOrderRequest request,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(request);
-
         var result = await Sender.Send(new PlaceOrderCommand(request.Reference, request.PlacedOn), cancellationToken);
 
         return result.Match<ActionResult<PlaceOrderResponse>>(

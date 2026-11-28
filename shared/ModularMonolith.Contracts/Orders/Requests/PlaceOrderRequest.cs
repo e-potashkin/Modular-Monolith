@@ -1,5 +1,5 @@
 // SAMPLE: delete this file when you build your own module.
-namespace ModularMonolith.Modules.Orders.Api;
+namespace ModularMonolith.Contracts.Orders.Requests;
 
 /// <summary>The body of the place request.</summary>
 /// <param name="Reference">The caller's reference.</param>
