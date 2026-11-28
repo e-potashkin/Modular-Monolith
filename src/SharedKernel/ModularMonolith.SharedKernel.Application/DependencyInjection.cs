@@ -1,7 +1,9 @@
 using System.Reflection;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using ModularMonolith.SharedKernel.Application.Behaviors;
+using ModularMonolith.SharedKernel.Application.Configuration;
 
 namespace ModularMonolith.SharedKernel.Application;
 
@@ -30,13 +32,18 @@ public static class DependencyInjection
         {
             configuration.RegisterServicesFromAssemblies(assemblies);
 
-            // Order matters: logging wraps validation, so a request rejected by validation
-            // is still logged as handled, with its errors.
+            // Order matters. Logging is outermost, so a request rejected further in is still
+            // logged as handled with its errors. The feature gate comes before validation:
+            // a request for a feature that is off should not report the shape of its input.
             configuration.AddOpenBehavior(typeof(LoggingBehavior<,>));
+            configuration.AddOpenBehavior(typeof(FeatureFlagBehavior<,>));
             configuration.AddOpenBehavior(typeof(ValidationBehavior<,>));
         });
 
         services.AddValidatorsFromAssemblies(assemblies, includeInternalTypes: true);
+
+        // Flags come from configuration unless a deployment registers its own source first.
+        services.TryAddSingleton<IFeatureFlags, ConfigurationFeatureFlags>();
 
         return services;
     }

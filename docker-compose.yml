@@ -1,17 +1,18 @@
 name: modular-monolith
 
-# Local development — the dependencies and the service in one command:
-#   docker compose up -d --wait --build
-# Dependencies only, which is what you want when running the host from the IDE:
+# The service, as its own compose project so Docker lists it separately from its dependencies.
+# The dependencies come first and live in their own project:
 #   docker compose -f docker-compose.infrastructure.yml up -d --wait
-
-include:
-  - path: docker-compose.infrastructure.yml
+#   docker compose up -d --wait --build
+#
+# They are separate projects on purpose, which costs one thing worth knowing: depends_on cannot
+# reach across a project boundary, so nothing here waits for postgres to be healthy. Start the
+# infrastructure project first. The migrate service below fails fast and loudly if you do not.
 
 services:
-  # The migration pass as its own one-shot container: `-- migrate` applies every module's
-  # migrations and exits. The service waits for it to succeed, which is the same ordering an
-  # orchestrator gets by running the pass as a job before the rollout.
+  # The migration pass as its own one-shot container: `migrate` applies every module's migrations
+  # and exits. The service waits for it to succeed, which is the ordering an orchestrator gets by
+  # running the pass as a job before the rollout.
   migrate:
     build:
       context: .
@@ -21,9 +22,6 @@ services:
     environment:
       DOTNET_ENVIRONMENT: Development
       ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=modular_monolith;Username=app;Password=app"
-    depends_on:
-      postgres:
-        condition: service_healthy
     restart: "no"
 
   app:
@@ -34,11 +32,6 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: "http://+:8080"
-      # Telemetry goes to the Aspire dashboard over OTLP. Unset this and the service logs
-      # to the console only — the exporters are wired behind this one variable.
-      OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
-      OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
-      OTEL_SERVICE_NAME: "modular-monolith"
       # In-network addresses: the service names and the container-internal ports, not the offset
       # host ports that appsettings.Development.json uses.
       ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=modular_monolith;Username=app;Password=app"
@@ -46,23 +39,16 @@ services:
       ConnectionStrings__Redis: "redis:6379"
       ConnectionStrings__Mongo: "mongodb://mongo:27017"
       ConnectionStrings__BlobStorage: "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;"
+      # Telemetry goes to the Aspire dashboard over OTLP. Unset this and the service logs to the
+      # console only — the exporters are wired behind this one variable.
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
+      OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
+      OTEL_SERVICE_NAME: "modular-monolith"
     ports:
       - "58080:8080"
     depends_on:
       migrate:
         condition: service_completed_successfully
-      postgres:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      mongo:
-        condition: service_healthy
-      azurite:
-        condition: service_healthy
-      aspire-dashboard:
-        condition: service_started
     healthcheck:
       # Readiness, so the container is healthy only once every dependency answers.
       test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/health/ready"]
@@ -70,3 +56,9 @@ services:
       timeout: 3s
       retries: 10
       start_period: 30s
+
+# Joined from the infrastructure project, which creates it.
+networks:
+  default:
+    name: modular-monolith
+    external: true

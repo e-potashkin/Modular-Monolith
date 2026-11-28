@@ -81,6 +81,11 @@ file is the thing to correct.
   endpoint requires an authenticated caller. The one opt-out is the generated example endpoint,
   which is `[AllowAnonymous]` so a fresh module is callable before a scheme exists; it is deleted
   with the rest of the sample.
+- **Feature flags.** A command or query that should run only while a feature is on implements
+  `IFeatureGatedRequest` and declares its own check; `FeatureFlagBehavior` runs it before
+  validation, so a request for a feature that is off does not report the shape of its input.
+  Flags come from the `FeatureFlags` configuration section and are off unless configuration says
+  otherwise. A deployment that needs them live replaces `IFeatureFlags`.
 - **Observability.** Serilog provides structured logging, read from configuration. Traces and log
   export are wired behind `OTEL_EXPORTER_OTLP_ENDPOINT`: set it and the service exports over OTLP,
   leave it unset and the service logs to the console only. The local stack points it at an Aspire
@@ -108,8 +113,8 @@ file is the thing to correct.
 ## Commands
 
 ```bash
-docker compose -f docker-compose.infrastructure.yml up -d --wait   # dependencies only, offset ports
-docker compose up -d --wait --build                                # dependencies + migrate job + the service
+docker compose -f docker-compose.infrastructure.yml up -d --wait   # dependencies, their own project
+docker compose up -d --wait --build                                # the service, after the above
 dotnet build ModularMonolith.slnx                             # warnings are errors
 dotnet test --solution ModularMonolith.slnx                   # Microsoft.Testing.Platform
 dotnet format ModularMonolith.slnx --verify-no-changes        # what CI checks

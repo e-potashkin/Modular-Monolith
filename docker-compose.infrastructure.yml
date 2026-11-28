@@ -1,5 +1,11 @@
-# The dependencies this service runs against. Start them on their own with:
+name: modular-monolith-infra
+
+# The dependencies, as their own compose project so Docker lists them separately from the service
+# and they can outlive a rebuild of it:
 #   docker compose -f docker-compose.infrastructure.yml up -d --wait
+#
+# The network is named explicitly rather than taking the project-prefixed default, because the
+# service project joins it from outside and needs a name that does not move.
 #
 # Host ports are deliberately offset from the defaults (55432 instead of 5432, and so on) so this
 # stack can run beside other local stacks without fighting over a port. Container-internal ports
@@ -81,12 +87,19 @@ services:
   aspire-dashboard:
     image: mcr.microsoft.com/dotnet/aspire-dashboard:9.0
     environment:
-      ASPIRE_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
+      # Both surfaces have to be named. The ALLOW_ANONYMOUS shorthand alone unsecures OTLP only,
+      # and the UI still demands a token printed in the container logs.
+      DASHBOARD__FRONTEND__AUTHMODE: "Unsecured"
+      DASHBOARD__OTLP__AUTHMODE: "Unsecured"
     ports:
       - "127.0.0.1:18888:18888"
     # No healthcheck: the image is distroless, with no shell and no wget or curl to probe with.
     # Nothing depends on the dashboard being ready — telemetry export is fire-and-forget, and the
     # service runs fine when the dashboard is down.
+
+networks:
+  default:
+    name: modular-monolith
 
 volumes:
   postgres-data:
