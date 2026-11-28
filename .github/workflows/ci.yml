@@ -38,6 +38,12 @@ jobs:
       - name: Test
         run: dotnet test --solution ModularMonolith.slnx --configuration Release
 
+      # The generator's database behaviour: a generated module's migration applies and reverts
+      # against a real server, two modules keep their history in their own schemas, and the
+      # platform migrates before both. This job already has a Docker daemon.
+      - name: Verify the generator's migrations
+        run: bash .template/module/verify/verify-migration.sh
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
@@ -47,10 +53,11 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Generates a throwaway module in a scratch copy, builds it and runs its suites. Needs no database.
+  # Generates a throwaway module in a scratch copy, builds the solution with it, proves the host
+  # would discover it, checks its formatting and runs the suites that need no database.
   generate-and-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v5
@@ -62,3 +69,32 @@ jobs:
 
       - name: Generate, build and test a module
         run: bash .template/module/ci-generate-and-build.sh
+
+  # The generator's own checks. Each builds in a scratch copy and never writes the tracked tree.
+  # They are the only thing standing behind name validation, collision refusal, rollback and the
+  # per-module solution filter, so they run on every change rather than by hand.
+  verify-generator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    strategy:
+      fail-fast: false
+      matrix:
+        script:
+          - verify.sh
+          - verify-template-engine.sh
+          - verify-wrapper.sh
+          - verify-wrapper-rollback.sh
+          - verify-solution-filter.sh
+          - verify-ci-job.sh
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Run ${{ matrix.script }}
+        run: bash .template/module/verify/${{ matrix.script }}

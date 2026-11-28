@@ -9,8 +9,8 @@ files_hint: [".github/workflows/ci.yml", ".template/module/ci-generate-and-build
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 source: "review-2026-11-28 findings G1, G5, G10"
 ---
 

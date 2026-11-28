@@ -130,6 +130,15 @@ printf '%s' "$OUT" | grep -Eiq "(passed|succeeded)" \
   || fail "the output reports no passing tests"
 echo "    ok: a module was generated, built, and its no-dependency suites ran"
 
+step "The job body builds the host with the module, proves discovery, and checks formatting"
+printf '%s' "$OUT" | grep -q "Build the whole solution, host included" \
+  || fail "the job body does not build the whole solution, so a host that cannot compile with the module would pass"
+printf '%s' "$OUT" | grep -q "dependency manifest lists the generated module" \
+  || fail "the job body does not check that the host's dependency manifest lists the module (discovery, ADR-0002)"
+printf '%s' "$OUT" | grep -q "Check the generated module's formatting" \
+  || fail "the job body does not check the generated module's formatting"
+echo "    ok: host build, discovery and formatting are all exercised"
+
 step "Negative: the job body fails when the shared kernel breaks the template"
 mkdir -p "$SCRATCH/broken"
 # No .git, the way the real job body copies: blank-modules.sh refuses anything that looks like a

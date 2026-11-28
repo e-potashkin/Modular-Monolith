@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # The body of the CI generate-and-build job: copy the repository to a scratch directory, generate a
-# throwaway module there, build it and run its three suites. Needs no Docker and never writes to the
-# real tree. Skips dotnet format and the repository's own suites to stay inside the three-minute budget.
+# throwaway module there, build the whole solution with it, prove the host would discover it, check
+# its formatting and run the suites that need no database. Needs no Docker and never writes to the
+# real tree. It skips the repository's own suites, and the generated module's IntegrationTests, to
+# stay inside its budget: those need a database, and verify-migration.sh covers them in the job that
+# has one.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
@@ -24,10 +27,29 @@ echo "==> Generate module $NAME in the copy"
 bash "$COPY/.template/module/create-module.sh" "$NAME"
 
 P="ModularMonolith.Modules.$NAME"
-echo "==> Build the generated module"
+echo "==> Build the generated module through its own solution filter"
 dotnet build "$COPY/solution-filters/$NAME.slnf" --configuration Release
 
-for suite in UnitTests IntegrationTests ApiTests; do
+# The filter excludes the host by design (AC-14), so the filter build cannot show that the host
+# still compiles with the new module. Build the whole solution for that.
+echo "==> Build the whole solution, host included"
+dotnet build "$COPY/ModularMonolith.slnx" --configuration Release
+
+# Discovery reads the host's dependency manifest for project libraries named *.Modules.* (ADR-0002).
+# If the module is not listed there, the host will not find it however well it compiles.
+echo "==> The host's dependency manifest lists the generated module"
+DEPS="$COPY/src/Host/ModularMonolith.Host/bin/Release/net11.0/ModularMonolith.Host.deps.json"
+[ -f "$DEPS" ] || { echo "no dependency manifest at $DEPS" >&2; exit 1; }
+for layer in Domain Application Infrastructure Api Contracts; do
+  grep -q "\"$P.$layer/" "$DEPS" \
+    || { echo "the host's dependency manifest does not list $P.$layer, so discovery cannot find it" >&2; exit 1; }
+done
+
+echo "==> Check the generated module's formatting"
+dotnet format "$COPY/solution-filters/$NAME.slnf" --verify-no-changes --no-restore
+
+# IntegrationTests are left out on purpose: they apply the module's migrations to a container.
+for suite in UnitTests ApiTests; do
   echo "==> Test $P.$suite"
   dotnet test --project "$COPY/src/Modules/$NAME/tests/$P.$suite/$P.$suite.csproj" --configuration Release --no-build
 done

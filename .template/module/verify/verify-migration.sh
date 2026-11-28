@@ -2,6 +2,8 @@
 # Verifies T11 (AC-13): a generated module gets an initial migration that matches the expected DDL in
 # docs/features/module-generator/data-model.md, applies and reverts against a real Postgres container,
 # keeps its history table in its own schema, and migrates after the platform's core schema.
+# AC-13 is given MORE THAN ONE module in the same service, so a second module is generated and both
+# are asserted: each history table in its own schema, neither depending on the other.
 # Runs in a scratch copy of the repository; the tracked working tree is never written to.
 set -euo pipefail
 
@@ -27,6 +29,7 @@ cleanup() {
 trap cleanup EXIT
 
 MODULE=Orders; ENTITY=Order; SCHEMA=orders
+SECOND=Billing; SECOND_ENTITY=Invoice; SECOND_SCHEMA=billing
 INFRA="src/Modules/$MODULE/ModularMonolith.Modules.$MODULE.Infrastructure"
 HOST="src/Host/ModularMonolith.Host"
 
@@ -41,6 +44,10 @@ done
 find "$W" \( -name bin -o -name obj -o -name TestResults \) -type d -prune -exec rm -rf {} + 2>/dev/null || true
 bash "$TEMPLATE/blank-modules.sh" "$W"  # the tracked tree has a real module now; start without one
 cp "$TEMPLATE/create-module.sh" "$W/.template/module/create-module.sh"
+
+step "Generate $SECOND (entity $SECOND_ENTITY) with the wrapper — AC-13 needs a second module"
+(cd "$W" && bash .template/module/create-module.sh "$SECOND" --entity "$SECOND_ENTITY" >"$SCRATCH/gen2.log" 2>&1) \
+  || { cat "$SCRATCH/gen2.log" >&2; fail "the generator did not exit 0 for $SECOND"; }
 
 step "Generate $MODULE (entity $ENTITY) with the wrapper"
 (cd "$W" && bash .template/module/create-module.sh "$MODULE" --entity "$ENTITY" >"$SCRATCH/gen.log" 2>&1) \
@@ -101,11 +108,26 @@ set -e
 [ "$(psql "select count(*) from information_schema.tables where table_schema='core' and table_name='__EFMigrationsHistory'")" = 1 ] \
   || fail "the core history table is not in the core schema"
 
+step "Both modules track their migrations in their own schema (AC-13)"
+[ "$(psql "select count(*) from information_schema.tables where table_schema='$SECOND_SCHEMA' and table_name='invoices'")" = 1 ] \
+  || fail "table $SECOND_SCHEMA.invoices does not exist after the migration pass"
+[ "$(psql "select count(*) from information_schema.tables where table_schema='$SECOND_SCHEMA' and table_name='__EFMigrationsHistory'")" = 1 ] \
+  || fail "history table $SECOND_SCHEMA.\"__EFMigrationsHistory\" is not in the module's own schema"
+[ "$(psql "select count(*) from \"$SECOND_SCHEMA\".\"__EFMigrationsHistory\"")" -ge 1 ] \
+  || fail "$SECOND history table has no rows"
+# Three history tables, one per schema: core, and one for each module. Each context tracks its own
+# migrations, so no module's migration waits on another having been applied (ADR-0004).
+[ "$(psql "select count(distinct table_schema) from information_schema.tables where table_name='__EFMigrationsHistory'")" = 3 ] \
+  || fail "expected three migration-history tables, one per schema (core, $SCHEMA, $SECOND_SCHEMA)"
+
 step "Check that core migrated before the module (AC-13)"
 CORE_LINE="$(grep -n 'Migrating ' "$SCRATCH/migrate.log" | grep -i 'core' | head -1 | cut -d: -f1 || true)"
 MOD_LINE="$(grep -n 'Migrating ' "$SCRATCH/migrate.log" | grep "$MODULE" | head -1 | cut -d: -f1 || true)"
+SECOND_LINE="$(grep -n 'Migrating ' "$SCRATCH/migrate.log" | grep "$SECOND" | head -1 | cut -d: -f1 || true)"
 [ -n "$CORE_LINE" ] && [ -n "$MOD_LINE" ] || fail "migration log does not show both core and $MODULE being migrated"
+[ -n "$SECOND_LINE" ] || fail "migration log does not show $SECOND being migrated"
 [ "$CORE_LINE" -lt "$MOD_LINE" ] || fail "core was not migrated before $MODULE"
+[ "$CORE_LINE" -lt "$SECOND_LINE" ] || fail "core was not migrated before $SECOND"
 
 step "Revert the migration"
 (cd "$W" && dotnet ef database update 0 \

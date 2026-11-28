@@ -480,7 +480,7 @@
         ".template/module/verify/verify-migration.sh"
       ],
       "file": "docs/features/module-generator/tasks/prove-the-multi-module-migration-premise.md",
-      "status": "todo",
+      "status": "done",
       "source": "review-2026-11-28 findings S8"
     },
     {
@@ -504,7 +504,7 @@
         ".template/module/verify/verify-ci-job.sh"
       ],
       "file": "docs/features/module-generator/tasks/make-the-automated-build-exercise-the-guarantees.md",
-      "status": "todo",
+      "status": "done",
       "source": "review-2026-11-28 findings G1, G5, G10"
     },
     {

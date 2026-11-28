@@ -34,8 +34,8 @@
 | R10 | Make blank-modules.sh refuse the tracked tree | app | Eugene Potashkin | S | — | todo | — |
 | R11 | Emit the module's initial migration as part of generation | migration | Eugene Potashkin | M | R9 | done | COMMIT |
 | R12 | Close the rollback seams: the untested filter path and the assertion that cannot fail | tests | Eugene Potashkin | S | R9 | done | COMMIT |
-| R13 | Exercise AC-13's multi-module premise against a database | tests | Eugene Potashkin | S | R11 | todo | — |
-| R14 | Make the automated build run the verification scripts and build the host | tests | Eugene Potashkin | M | R9, R10, R11, R12, R13 | todo | — |
+| R13 | Exercise AC-13's multi-module premise against a database | tests | Eugene Potashkin | S | R11 | done | COMMIT |
+| R14 | Make the automated build run the verification scripts and build the host | tests | Eugene Potashkin | M | R9, R10, R11, R12, R13 | done | COMMIT |
 | R15 | Restore the repository's own style rules and narrow the test suppression list | app | Eugene Potashkin | S | — | done | COMMIT |
 | R16 | Correct the image build inputs | app | Eugene Potashkin | S | — | done | COMMIT |
 | R17 | Correct the five documents that still describe a replaced contract | docs | Eugene Potashkin | S | R6, R7, R11 | todo | — |
