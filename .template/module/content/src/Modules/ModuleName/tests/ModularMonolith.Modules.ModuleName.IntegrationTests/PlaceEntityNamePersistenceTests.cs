@@ -1,0 +1,79 @@
+// SAMPLE: delete this file when you build your own module.
+using Microsoft.EntityFrameworkCore;
+using ModularMonolith.Modules.ModuleName.Application;
+using ModularMonolith.Modules.ModuleName.Infrastructure;
+
+using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.EntityName;
+
+namespace ModularMonolith.Modules.ModuleName.IntegrationTests;
+
+/// <summary>
+/// The example operation against a real server, on the schema the module's own migrations
+/// produced. The assertions read the row back from the database: a mapping error or a constraint
+/// violation surfaces here and nowhere else.
+/// </summary>
+public sealed class PlaceEntityNamePersistenceTests
+{
+    [Before(Test)]
+    public async Task ResetAsync() => await ModuleNameDatabase.ResetAsync();
+
+    [Test]
+    public async Task Placing_stores_the_aggregate_in_the_modules_own_schema(CancellationToken cancellationToken)
+    {
+        if (ModuleNameDatabase.Unavailable is { } reason)
+        {
+            Skip.Test(reason);
+        }
+
+        await using var context = ModuleNameDatabase.NewContext();
+        var handler = new PlaceEntityNameCommandHandler(new EntityNameRepository(context), context);
+        var placedOn = DateTimeOffset.UtcNow;
+
+        var result = await handler.Handle(new PlaceEntityNameCommand("reference-1", placedOn), cancellationToken);
+
+        await using var reading = ModuleNameDatabase.NewContext();
+        var stored = await reading.Set<Aggregate>().SingleAsync();
+
+        await Assert.That(result.IsError).IsFalse();
+        await Assert.That(stored.Id).IsEqualTo(result.Value);
+        await Assert.That(stored.Reference).IsEqualTo("reference-1");
+        await Assert.That(stored.PlacedOn.ToUnixTimeMilliseconds()).IsEqualTo(placedOn.ToUnixTimeMilliseconds());
+    }
+
+    [Test]
+    public async Task The_modules_migrations_created_its_schema_and_its_own_history_table(CancellationToken cancellationToken)
+    {
+        if (ModuleNameDatabase.Unavailable is { } reason)
+        {
+            Skip.Test(reason);
+        }
+
+        await using var context = ModuleNameDatabase.NewContext();
+
+        var applied = await context.Database.GetAppliedMigrationsAsync(cancellationToken);
+        var historySchema = await context.Database
+            .SqlQuery<string>($"""
+                SELECT table_schema AS "Value" FROM information_schema.tables
+                WHERE table_name = '__EFMigrationsHistory'
+                """)
+            .ToListAsync(cancellationToken);
+
+        await Assert.That(applied).IsNotEmpty();
+        await Assert.That(historySchema).Contains(ModuleNameDbContext.SchemaName);
+    }
+
+    [Test]
+    public async Task A_reference_longer_than_the_column_is_refused_by_the_database(CancellationToken cancellationToken)
+    {
+        if (ModuleNameDatabase.Unavailable is { } reason)
+        {
+            Skip.Test(reason);
+        }
+
+        await using var context = ModuleNameDatabase.NewContext();
+        context.Set<Aggregate>().Add(Aggregate.Place(new string('x', 65), DateTimeOffset.UtcNow));
+
+        await Assert.That(async () => await context.SaveChangesAsync(cancellationToken))
+            .Throws<DbUpdateException>();
+    }
+}

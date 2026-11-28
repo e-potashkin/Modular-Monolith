@@ -321,7 +321,7 @@
         "Directory.Packages.props"
       ],
       "file": "docs/features/module-generator/tasks/make-the-generated-integration-tests-touch-a-database.md",
-      "status": "todo",
+      "status": "done",
       "source": "review-2026-11-28 findings C3"
     },
     {
