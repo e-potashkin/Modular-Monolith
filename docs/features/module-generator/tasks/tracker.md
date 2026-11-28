@@ -50,3 +50,21 @@ The rows R1–R18 above carry the 30 fix-now findings of
 it clears when every R row reaches `done` and the changed surface is re-reviewed.
 
 **Original total:** 14 tasks, ~13 person-days.
+
+## Re-review follow-up — 2026-11-29
+
+| # | Task | Layer | Owner | Estimate | Blocked by | Status | Step |
+|---|---|---|---|---|---|---|---|
+| F1 | Prove AC-02 end to end in one test | tests | Eugene Potashkin | M | F6 | todo | — |
+| F2 | Correct the remaining contract documents and the elapsed-time measure | docs | Eugene Potashkin | S | F5 | todo | — |
+| F3 | Check the migration-pass exemption and the newline name | tests | Eugene Potashkin | S | — | todo | — |
+| F4 | Make the two weak guards bite | tests | Eugene Potashkin | S | — | todo | — |
+| F5 | Make the rollback trap honest, and the seam exercise a real failure | app | Eugene Potashkin | M | — | todo | — |
+| F6 | Make the database suite robust | tests | Eugene Potashkin | M | — | todo | — |
+| F7 | Correct the smaller C# defects | app | Eugene Potashkin | S | — | todo | — |
+| F8 | Tidy the remainder and say the sample is not idempotent | app | Eugene Potashkin | S | — | todo | — |
+
+The rows F1–F8 carry 23 of the 24 findings of
+[review-2026-11-29.md](../_review/review-2026-11-29.md); N2 was resolved by withdrawing
+`contracts/openapi.yaml`. The gate clears when every F row reaches `done` and the changed surface
+is reviewed again.

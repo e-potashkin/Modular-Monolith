@@ -596,6 +596,153 @@
       "file": "docs/features/module-generator/tasks/reprove-that-orders-is-generator-output.md",
       "status": "done",
       "source": "review-2026-11-28 findings AC-17 regression guard"
+    },
+    {
+      "id": "F1",
+      "title": "Prove AC-02 end to end in one test",
+      "layer": "tests",
+      "deps": [
+        "F6"
+      ],
+      "acs": [
+        "AC-02"
+      ],
+      "dod": "One test posts over HTTP and re-reads the stored row from the migrated schema",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/",
+        ".template/module/content/src/Modules/ModuleName/tests/"
+      ],
+      "file": "docs/features/module-generator/tasks/prove-ac-02-end-to-end-in-one-test.md",
+      "status": "todo",
+      "source": "review-2026-11-29 findings N1"
+    },
+    {
+      "id": "F2",
+      "title": "Correct the remaining contract documents and the elapsed-time measure",
+      "layer": "docs",
+      "deps": [
+        "F5"
+      ],
+      "acs": [
+        "AC-04",
+        "AC-06",
+        "AC-07",
+        "AC-16"
+      ],
+      "dod": "No document describes a replaced contract, and the reported elapsed time excludes the migration build",
+      "files_hint": [
+        "docs/features/module-generator/data-model.md",
+        "docs/features/module-generator/contracts/cli.md",
+        ".template/module/create-module.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/correct-the-remaining-contract-documents.md",
+      "status": "todo",
+      "source": "review-2026-11-29 findings N3, N4, N5"
+    },
+    {
+      "id": "F3",
+      "title": "Check the migration-pass exemption and the newline name",
+      "layer": "tests",
+      "deps": [],
+      "acs": [
+        "AC-05",
+        "AC-10"
+      ],
+      "dod": "Reverting either fix fails a check",
+      "files_hint": [
+        "tests/ModularMonolith.Host.Tests/",
+        ".template/module/verify/verify-wrapper.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/add-the-two-missing-checks.md",
+      "status": "todo",
+      "source": "review-2026-11-29 findings N6, N7"
+    },
+    {
+      "id": "F4",
+      "title": "Make the two weak guards bite",
+      "layer": "tests",
+      "deps": [],
+      "acs": [],
+      "dod": "A module calling AddMediatR fails the guard, and deleting UseAuthorization fails the posture test",
+      "files_hint": [
+        "tests/ModularMonolith.Host.Tests/SharedRegistrationTests.cs",
+        "src/Modules/Orders/tests/",
+        ".template/module/content/"
+      ],
+      "file": "docs/features/module-generator/tasks/strengthen-the-two-weak-guards.md",
+      "status": "todo",
+      "source": "review-2026-11-29 findings N15, N16"
+    },
+    {
+      "id": "F5",
+      "title": "Make the rollback trap honest, and the seam exercise a real failure",
+      "layer": "app",
+      "deps": [],
+      "acs": [
+        "AC-07"
+      ],
+      "dod": "A failure inside a function rolls back; a second interrupt during rollback does not report a broken checkout; the migration seam fails after a build",
+      "files_hint": [
+        ".template/module/create-module.sh",
+        ".template/module/verify/verify-wrapper-rollback.sh",
+        ".template/module/ci-generate-and-build.sh"
+      ],
+      "file": "docs/features/module-generator/tasks/make-the-rollback-trap-honest.md",
+      "status": "todo",
+      "source": "review-2026-11-29 findings N8, N9, N10, N11"
+    },
+    {
+      "id": "F6",
+      "title": "Make the database suite robust",
+      "layer": "tests",
+      "deps": [],
+      "acs": [],
+      "dod": "The suite cannot pass silently when the container fails to start for any reason other than a missing daemon",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests/",
+        ".template/module/content/",
+        ".github/workflows/ci.yml"
+      ],
+      "file": "docs/features/module-generator/tasks/make-the-database-suite-robust.md",
+      "status": "todo",
+      "source": "review-2026-11-29 findings N13, N14, N21"
+    },
+    {
+      "id": "F7",
+      "title": "Correct the smaller C# defects",
+      "layer": "app",
+      "deps": [],
+      "acs": [
+        "AC-03"
+      ],
+      "dod": "Each message names the thing the reader needs; the duplicate case reports both paths",
+      "files_hint": [
+        "src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/ModuleRegistry.cs",
+        "tests/ModularMonolith.ArchitectureTests/"
+      ],
+      "file": "docs/features/module-generator/tasks/correct-the-smaller-csharp-defects.md",
+      "status": "todo",
+      "source": "review-2026-11-29 findings N17, N18, N19, N22"
+    },
+    {
+      "id": "F8",
+      "title": "Tidy the remainder and say the sample is not idempotent",
+      "layer": "app",
+      "deps": [],
+      "acs": [
+        "AC-04"
+      ],
+      "dod": "No temporary directory survives a run, and an author copying the sample is warned rather than misled",
+      "files_hint": [
+        "tests/ModularMonolith.ArchitectureTests/ModuleReferenceReadingTests.cs",
+        ".template/module/create-module.sh",
+        ".template/module/.template.config/template.json",
+        "src/Modules/Orders/"
+      ],
+      "file": "docs/features/module-generator/tasks/tidy-the-remainder.md",
+      "status": "todo",
+      "source": "review-2026-11-29 findings N12, N20, N23, N24"
     }
   ]
 }
