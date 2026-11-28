@@ -31,6 +31,10 @@ Create a module:
 It writes the module, its tests and its solution filter, adds it to the solution and makes the
 host depend on it, then verifies both changes and undoes everything if either did not take.
 
+It runs on Linux, macOS and Windows. On Windows use **Git Bash or WSL**: the wrapper is a shell
+script, and it needs only a shell and the .NET SDK. The verification scripts beside it need a
+POSIX environment, so run those under Linux, macOS or WSL.
+
 ## Shape
 
 ```

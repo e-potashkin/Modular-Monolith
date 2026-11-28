@@ -28,7 +28,16 @@ author performs first.
 | `<Name>` | yes | — | The module's name. One capitalised word, optionally followed by further capitalised words and digits | AC-05 |
 | `--entity <EntityName>` | no | `<Name>` with a trailing `s` removed | The example aggregate's name, when the derived one reads badly | `sad.md` §11, data-model.md |
 
-### Name rules
+### Where it runs
+
+Linux, macOS and Windows. On Windows the shell is Git Bash or WSL: this is a shell script, not a
+PowerShell one. It needs a shell and the .NET SDK and nothing else — it shells out only to
+`basename`, `cat`, `cp`, `dirname`, `find`, `grep`, `mkdir`, `mktemp`, `rm`, `rmdir`, `sed`,
+`sort`, `touch`, `tr` and `dotnet`.
+
+The verification scripts beside it are not part of this contract and need a POSIX environment.
+
+## Name rules
 
 Rejected before anything is written:
 

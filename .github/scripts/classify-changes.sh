@@ -59,8 +59,15 @@ else
         CODE=true
         GENERATOR=true
         ;;
+      # Not prose, despite living beside it: .gitattributes is what keeps the shell scripts LF on
+      # a Windows checkout, and a Windows checkout with CRLF scripts cannot run the generator at
+      # all. A change to it must run the job that proves the generator still works.
+      .gitattributes)
+        CODE=true
+        GENERATOR=true
+        ;;
       # Repository-root prose. Nested markdown was already decided above.
-      *.md|LICENSE|.gitignore|.gitattributes)
+      *.md|LICENSE|.gitignore)
         ;;
       # A root file this script does not name — a build setting, most likely.
       *)

@@ -62,8 +62,12 @@ expect true false \
   src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Order.cs \
   src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests/PlaceOrderTests.cs
 
+step ".gitattributes is not prose: it is what keeps the scripts runnable on Windows"
+expect true true .gitattributes
+
 step "Prose and editor settings reach no build"
 expect false false README.md
+expect false false .gitignore
 expect false false CLAUDE.md
 expect false false docs/architecture-map.md
 expect false false .claude/rules/testing.md

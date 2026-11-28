@@ -329,13 +329,13 @@ generator's output had to be corrected is fixed in the generator as well
 > inside the figure.
 
 > **What runs where.** The generator shells out only to tools present on all three platforms —
-> `basename`, `cp`, `dirname`, `find`, `grep`, `mkdir`, `mktemp`, `rm`, `sed`, `sort`, `touch`,
-> `tr` and `dotnet` — so it needs a shell and the .NET SDK and nothing else. On Windows that shell
+> `basename`, `cat`, `cp`, `dirname`, `find`, `grep`, `mkdir`, `mktemp`, `rm`, `rmdir`, `sed`,
+> `sort`, `touch`, `tr` and `dotnet` — so it needs a shell and the .NET SDK and nothing else. On Windows that shell
 > is Git Bash or WSL; the wrapper is not a PowerShell script, and making it one, or replacing it
 > with a `dotnet tool`, is a roadmap decision rather than part of this feature.
 >
 > The verification scripts under `.template/module/verify/` are a different matter: they use
-> `rsync`, `realpath` and `chmod` semantics that Git Bash does not reproduce, and they are the
+> `rsync`, `realpath`, `python3` and `chmod` semantics that Git Bash does not reproduce, and they are the
 > developer's and the automated build's checks rather than the generator's interface. They require
 > a POSIX environment — Linux, macOS, or WSL on Windows. A case that cannot hold in the
 > environment running it reports that it was skipped rather than failing.

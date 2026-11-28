@@ -139,8 +139,8 @@ solution and the host; exits 2 on a bad name, 3 on a name that collides):
 
 It runs on Linux, macOS and Windows. On Windows use Git Bash or WSL: the wrapper is a shell
 script, and it shells out only to tools all three platforms carry, plus the .NET SDK. The
-verification scripts beside it need a POSIX environment — they use `rsync` and `chmod` semantics
-Git Bash does not reproduce — so run those under Linux, macOS or WSL.
+verification scripts beside it need a POSIX environment — they use `rsync`, `python3` and `chmod`
+semantics Git Bash does not reproduce — so run those under Linux, macOS or WSL.
 
 The scripts in `.template/module/verify/` check the generator itself: `verify.sh` (generate, build,
 test), `verify-template-engine.sh`, `verify-wrapper.sh`, `verify-wrapper-rollback.sh`,

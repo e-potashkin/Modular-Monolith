@@ -114,6 +114,22 @@ if gen_checks is None:
     err("no 'verify-generator' job; the generator's own checks would run nowhere")
 gen_body = "\n".join(gen_checks)
 check_filter("verify-generator", gen_body)
+
+# Spec section 6 names this job as the measurement for the operating systems the generator runs
+# on. Without these assertions the job could be deleted, or narrowed to one platform, and every
+# check in the repository would still pass.
+cross = blocks.get("generator-cross-os")
+if cross is None:
+    err("no 'generator-cross-os' job; spec section 6 names it as the measurement for the operating systems the generator runs on")
+cross_body = "\n".join(cross)
+check_filter("generator-cross-os", cross_body)
+for platform in ("windows-latest", "macos-latest"):
+    if platform not in cross_body:
+        err("the generator-cross-os matrix does not name %s" % platform)
+if "create-module.sh" not in cross_body:
+    err("the generator-cross-os job does not run the generator")
+if not re.search(r"shell:\s*bash", cross_body):
+    err("the generator-cross-os job does not pin shell: bash, which is Git Bash on the Windows runner")
 for required in ("verify.sh", "verify-wrapper.sh", "verify-wrapper-rollback.sh",
                  "verify-solution-filter.sh", "verify-template-engine.sh",
                  "verify-ci-job.sh", "verify-change-classifier.sh"):
@@ -138,7 +154,7 @@ if gate is None:
 gate_body = "\n".join(gate)
 if not re.search(r"^    if:\s*always\(\)", gate_body, re.M):
     err("the ci-ok gate job does not run with if: always()")
-for needed in ("changes", "parity", "build-and-test", "generate-and-build", "verify-generator"):
+for needed in ("changes", "parity", "build-and-test", "generate-and-build", "verify-generator", "generator-cross-os"):
     if not re.search(r"^    needs:.*\b%s\b" % re.escape(needed), gate_body, re.M):
         err("the ci-ok gate job does not depend on '%s'" % needed)
 

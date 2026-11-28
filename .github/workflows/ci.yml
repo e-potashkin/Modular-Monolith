@@ -185,7 +185,8 @@ jobs:
           global-json-file: global.json
 
       # `shell: bash` is Git Bash on the Windows runner, which is what the README tells a Windows
-      # author to use. The script must survive the checkout as LF — see .gitattributes.
+      # author to use. The script must survive the checkout as LF — see `.gitattributes`, without
+      # which Git for Windows writes CRLF and bash refuses the shebang.
       - name: Generate a module
         shell: bash
         run: bash .template/module/create-module.sh Portable --entity Item
