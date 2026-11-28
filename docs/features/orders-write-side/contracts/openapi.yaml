@@ -1,0 +1,465 @@
+openapi: 3.1.0
+
+info:
+  title: Orders — write side
+  version: 1.0.0
+  description: |
+    The Orders module's HTTP surface: place an order, move it through its lifecycle, and read it
+    back. The module is the skeleton's worked example — it exists to answer, in code, the questions
+    `AGENTS.md` answers in prose — so this contract mirrors the domain's own vocabulary rather than
+    smoothing it into generic REST.
+
+    **Derived, not hand-written.** Every field traces to a column in `data-model.md`; every error
+    response traces to an `alt`/`else` branch in `sad.md` §6. See `api-sync-report.md` for the
+    field-origins table and the drift check.
+
+    **Error bodies are RFC 7807**, not this pipeline's usual `{code, message, details?}` envelope.
+    The shared `ApiController` renders every error as `ProblemDetails` with the module's error code
+    in the `code` extension, and a module maps no status code of its own
+    (`AGENTS.md`; `.claude/rules/csharp.md`). The contract describes what the service emits.
+
+    **An order belongs to nobody.** The module reads no claim and no caller identity, so any
+    authenticated caller may act on any order whose identifier it holds. That is a decision about
+    the example, stated in `spec.md` §1 and §3 — and the first thing a service built from this
+    skeleton must close.
+
+servers:
+  - url: /
+    description: The service itself; the module declares no host of its own.
+
+security:
+  - BearerAuth: []
+
+tags:
+  - name: Orders
+    description: Placing an order, moving it through its lifecycle, and reading it back.
+
+paths:
+  /api/v1/orders:
+    post:
+      tags: [Orders]
+      operationId: placeOrder
+      summary: Place an order
+      description: |
+        Records an order with the lines it should contain and returns its identifier (US-01, AC-01).
+
+        **Retry-safe on the caller reference** (US-02, ADR-0002). A repeat carrying a reference
+        already used returns the identifier recorded the first time, with the same `201`, so a
+        retry is invisible to the caller — `spec.md` AC-04 says so in those words. Sending the same
+        reference with different lines or quantities is refused instead (AC-04c), and concurrent
+        attempts with one reference yield exactly one order (AC-04b).
+
+        The moment the order was placed is the system's own and is never accepted from the caller
+        (AC-01). Product identifiers are recorded as given and resolved against nothing — checking
+        them would mean reading another module's tables (AC-11).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceOrderRequest'
+            example:
+              reference: "caller-ref-00000000-0000-7000-8000-000000000001"
+              lines:
+                - productId: "0199a0d0-0000-7000-8000-000000000001"
+                  quantity: 3
+                - productId: "0199a0d0-0000-7000-8000-000000000002"
+                  quantity: 1
+      responses:
+        '201':
+          description: |
+            The order was recorded, or a retry matched the order already recorded. Both answer the
+            same way, by design.
+          headers:
+            Location:
+              description: The path of the order that was recorded.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOrderResponse'
+              example:
+                id: "0199a0d0-1111-7000-8000-000000000001"
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          description: |
+            The caller reference already names a **different** order — same reference, different
+            lines or quantities (AC-04c, §6 flow 1).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: "https://tools.ietf.org/html/rfc9110#section-15.5.10"
+                title: "This caller reference already names a different order."
+                status: 409
+                code: "Orders.ReferenceAlreadyUsed"
+        '500':
+          description: |
+            The order **was stored** and a domain-event handler then failed (AC-13b, §6 flow 2).
+            This is a failure that recorded something: the body names the order, the order carries
+            `followUpPending`, and retrying the same placement attempts the owed work again.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                title: "The order was stored, but its follow-up work did not finish."
+                status: 500
+                code: "Orders.FollowUpIncomplete"
+                orderId: "0199a0d0-1111-7000-8000-000000000001"
+
+  /api/v1/orders/{id}:
+    get:
+      tags: [Orders]
+      operationId: getOrder
+      summary: Read one order back
+      description: |
+        Returns one order with its lines and current state (US-04, AC-08). Changes nothing, however
+        often it is called, and takes no validator — a query never does
+        (`.claude/rules/system-design.md`).
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: The order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+              example:
+                id: "0199a0d0-1111-7000-8000-000000000001"
+                reference: "caller-ref-00000000-0000-7000-8000-000000000001"
+                status: "placed"
+                placedOn: "2026-11-28T09:15:42.117Z"
+                followUpPending: false
+                lines:
+                  - productId: "0199a0d0-0000-7000-8000-000000000001"
+                    quantity: 3
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/OrderNotFound'
+
+  /api/v1/orders/{id}/confirm:
+    post:
+      tags: [Orders]
+      operationId: confirmOrder
+      summary: Confirm a placed order
+      description: |
+        Moves a placed order to confirmed (US-03, AC-05). The path mirrors the aggregate's named
+        method; there is no request body, because the caller sends the identifier and nothing else
+        (AC-06b).
+
+        The move is refused when the order's own state forbids it (AC-06) and when another caller
+        changed the order first (AC-06b). The service does **not** retry the loser — ADR-0003 —
+        because AC-06b requires it to be told to read the order again.
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '204':
+          description: The order is confirmed.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/OrderNotFound'
+        '409':
+          $ref: '#/components/responses/TransitionRefused'
+
+  /api/v1/orders/{id}/cancel:
+    post:
+      tags: [Orders]
+      operationId: cancelOrder
+      summary: Cancel a placed order
+      description: |
+        Moves a placed order to cancelled (US-03, AC-05b). Shaped exactly as `confirmOrder`, and
+        refused in the same two ways: a confirmed or already cancelled order forbids the move
+        (AC-06), and a transition that raced and lost is told to read the order again (AC-06b).
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '204':
+          description: The order is cancelled.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/OrderNotFound'
+        '409':
+          $ref: '#/components/responses/TransitionRefused'
+
+components:
+
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: |
+        **The skeleton chooses no authentication scheme.** `.claude/rules/security.md` states that a
+        scheme is a decision of the service built from this skeleton, and the host leaves the
+        pipeline position where a deployment adds its own. This entry is declared so the document is
+        usable by generators and so every operation can carry a `security` requirement; it is **not**
+        a claim that the skeleton selected bearer tokens. A deployment replaces it with the scheme it
+        chose. See `api-sync-report.md`, which records this as a deliberate deviation.
+
+        What the skeleton does decide is the posture: `ApiController` carries `[Authorize]`, the
+        Orders module adds no `[AllowAnonymous]`, and a deployment that registers no scheme gets a
+        service whose endpoints cannot be satisfied.
+
+  parameters:
+    OrderId:
+      name: id
+      in: path
+      required: true
+      description: The order's identifier — a GUID version 7 the service generated.
+      schema:
+        type: string
+        format: uuid
+      example: "0199a0d0-1111-7000-8000-000000000001"
+
+  responses:
+    Unauthenticated:
+      description: |
+        The deployment's authentication scheme did not authenticate the caller, so no action is
+        taken and nothing changes (AC-10, §6 flow 3). The module decides nothing here — the posture
+        is the shared `ApiController`'s.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            title: "Unauthorized"
+            status: 401
+
+    OrderNotFound:
+      description: No order carries that identifier, and nothing changed (AC-07, AC-09).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            title: "No order carries that identifier."
+            status: 404
+            code: "Orders.OrderNotFound"
+
+    TransitionRefused:
+      description: |
+        The move did not take effect, for one of two reasons the `code` distinguishes:
+
+        - `Orders.StateTransitionNotAllowed` — the order's own state forbids it. Confirmed and
+          cancelled are both final, and repeating a move already applied is refused the same way
+          (AC-06).
+        - `Orders.OrderChangedConcurrently` — another caller changed the order first. Read the order
+          again and decide afresh; the service does not retry on the caller's behalf
+          (AC-06b, ADR-0003).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          examples:
+            stateForbidsTheMove:
+              summary: The order's state forbids the move (AC-06)
+              value:
+                title: "A confirmed order can no longer be cancelled."
+                status: 409
+                code: "Orders.StateTransitionNotAllowed"
+            changedConcurrently:
+              summary: Another caller changed the order first (AC-06b)
+              value:
+                title: "The order changed underneath you. Read it again."
+                status: 409
+                code: "Orders.OrderChangedConcurrently"
+
+    ValidationFailed:
+      description: |
+        The request's shape or ranges are wrong, nothing was recorded, and the body names every
+        field that failed and what it must be (AC-02, AC-02b, AC-03, §6 flow 3).
+
+        `errors` is keyed by the failing property path, which is what the shared
+        `ValidationBehavior` produces from the validator.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ValidationProblemDetails'
+          examples:
+            shapeAndRange:
+              summary: A blank reference and an out-of-range quantity (AC-02)
+              value:
+                title: "One or more validation errors occurred."
+                status: 400
+                errors:
+                  Reference: ["The caller reference must not be blank and must be at most 64 characters."]
+                  "Lines[0].Quantity": ["The quantity must be a whole number between 1 and 10000."]
+            repeatedProduct:
+              summary: One product named on two lines (AC-02b)
+              value:
+                title: "One or more validation errors occurred."
+                status: 400
+                errors:
+                  Lines: ["The product 0199a0d0-0000-7000-8000-000000000001 is named on more than one line."]
+            noLines:
+              summary: An order carrying no lines (AC-03)
+              value:
+                title: "One or more validation errors occurred."
+                status: 400
+                errors:
+                  Lines: ["An order needs at least one order line."]
+
+  schemas:
+
+    PlaceOrderRequest:
+      type: object
+      additionalProperties: false
+      required: [reference, lines]
+      properties:
+        reference:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: |
+            The caller's own reference for this placement, and the natural business key retry
+            safety turns on (ADR-0002). 64 is the column's bound — `orders.Reference` is
+            `varchar(64)`.
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: |
+            The lines the order should contain. At least one (AC-03), at most a hundred (AC-02),
+            and no product named twice (AC-02b) — which is also the `order_lines` primary key.
+          items:
+            $ref: '#/components/schemas/OrderLineRequest'
+
+    OrderLineRequest:
+      type: object
+      additionalProperties: false
+      required: [productId, quantity]
+      properties:
+        productId:
+          type: string
+          format: uuid
+          description: |
+            The product this line names. **Recorded as given and resolved against nothing** —
+            the service cannot tell a real product from an invented one, and does not try (AC-11).
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 10000
+          description: A whole number of units (AC-02).
+
+    PlaceOrderResponse:
+      type: object
+      additionalProperties: false
+      required: [id]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: |
+            The order's identifier — on a first placement the order just recorded, on a retry the
+            order recorded the first time (AC-04).
+
+    OrderResponse:
+      type: object
+      additionalProperties: false
+      required: [id, reference, status, placedOn, followUpPending, lines]
+      properties:
+        id:
+          type: string
+          format: uuid
+        reference:
+          type: string
+          maxLength: 64
+          description: The caller reference this order was placed with.
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        placedOn:
+          type: string
+          format: date-time
+          description: |
+            The moment the system placed the order, with its offset. The system's own moment, never
+            one the caller supplied (AC-01).
+        followUpPending:
+          type: boolean
+          description: |
+            Whether this order's follow-up work is still unfinished (AC-08, AC-13b). `true` means a
+            domain-event handler failed after the order was stored; retry the placement to attempt
+            that work again. An order with unfinished follow-up work can still be confirmed,
+            cancelled and read.
+        lines:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/OrderLineResponse'
+
+    OrderLineResponse:
+      type: object
+      additionalProperties: false
+      required: [productId, quantity]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          format: int32
+
+    OrderStatus:
+      type: string
+      enum: [placed, confirmed, cancelled]
+      description: |
+        The order's lifecycle state. `placed` is where every order starts; `confirmed` and
+        `cancelled` are both final, and there is no way back out of either (AC-06).
+
+    ProblemDetails:
+      type: object
+      description: |
+        RFC 7807, as the shared `ApiController` renders it. `code` is an **extension member**
+        carrying the module's error code; `ProblemDetails` permits extensions, so it is a sibling of
+        `status`, not nested.
+      properties:
+        type:
+          type: [string, 'null']
+          format: uri
+        title:
+          type: [string, 'null']
+          description: |
+            The error's description. It never carries caller input — `LoggingBehavior` logs codes
+            and types only, for the same reason (`.claude/rules/security.md`).
+        status:
+          type: [integer, 'null']
+          format: int32
+        detail:
+          type: [string, 'null']
+        instance:
+          type: [string, 'null']
+        code:
+          type: string
+          description: The module's error code, from the single `OrderErrors` catalog.
+          enum:
+            - Orders.OrderNotFound
+            - Orders.StateTransitionNotAllowed
+            - Orders.ReferenceAlreadyUsed
+            - Orders.OrderChangedConcurrently
+            - Orders.FollowUpIncomplete
+      additionalProperties: true
+
+    ValidationProblemDetails:
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+        - type: object
+          description: |
+            What `ApiController` returns when **every** error is a validation error. A mixed list
+            renders as a plain `ProblemDetails` built from the first error.
+          properties:
+            errors:
+              type: object
+              description: Failing property path to its messages.
+              additionalProperties:
+                type: array
+                items:
+                  type: string
