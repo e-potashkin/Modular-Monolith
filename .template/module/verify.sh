@@ -26,7 +26,7 @@ mkdir -p "$W"
 
 step "Copy the repository into $W"
 for item in src/SharedKernel src/Host tests Directory.Build.props Directory.Packages.props \
-            ModularMonolith.slnx global.json .editorconfig NuGet.config .config; do
+            ModularMonolith.slnx global.json .editorconfig StyleCop.ruleset NuGet.config .config; do
   [ -e "$REPO/$item" ] || continue
   mkdir -p "$W/$(dirname "$item")"
   cp -R "$REPO/$item" "$W/$item"

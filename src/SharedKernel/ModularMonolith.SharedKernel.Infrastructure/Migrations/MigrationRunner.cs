@@ -56,21 +56,20 @@ public sealed class MigrationRunner(
             {
                 if (succeeded.Count == 0)
                 {
-                    logger.LogCritical(
-                        ex,
+                    const string systemicMessage =
                         "Migrating {Target} failed as the first target. Treating this as systemic "
-                        + "and stopping before any other target is touched.",
-                        target.Name);
+                        + "and stopping before any other target is touched.";
+
+                    logger.LogCritical(ex, systemicMessage, target.Name);
 
                     throw new SystemicMigrationFailureException(target.Name, ex);
                 }
 
-                logger.LogError(
-                    ex,
+                const string targetMessage =
                     "Migrating {Target} failed. {Succeeded} targets have already succeeded, so this "
-                    + "is treated as a target-level failure and the pass continues.",
-                    target.Name,
-                    succeeded.Count);
+                    + "is treated as a target-level failure and the pass continues.";
+
+                logger.LogError(ex, targetMessage, target.Name, succeeded.Count);
 
                 failed.Add(new MigrationFailure(target.Name, ex.Message));
             }

@@ -14,7 +14,6 @@ public sealed class ModuleBoundaryTests
     private const string OrdersApp = "ModularMonolith.Modules.Orders.Application";
 
     // ---- R1 wiring completeness ----
-
     [Test]
     public async Task Wiring_flags_a_module_project_the_host_does_not_declare()
     {
@@ -60,7 +59,6 @@ public sealed class ModuleBoundaryTests
     }
 
     // ---- R2 domain purity ----
-
     [Test]
     public async Task DomainPurity_flags_a_domain_that_references_the_orm()
     {
@@ -95,7 +93,6 @@ public sealed class ModuleBoundaryTests
     }
 
     // ---- R3 module isolation ----
-
     [Test]
     public async Task Isolation_flags_a_reference_to_another_modules_internals()
     {
@@ -156,7 +153,6 @@ public sealed class ModuleBoundaryTests
     }
 
     // ---- helpers ----
-
     private static IReadOnlyList<Assembly> DiscoveredModuleAssemblies() => ModuleDiscovery.DiscoverAssemblies();
 
     private static string ModuleNameOf(string assemblyName)
