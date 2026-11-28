@@ -1,76 +1,65 @@
 name: modular-monolith
 
-# Host ports are deliberately offset from the defaults (55432 instead of 5432, and so on) so this
-# stack can run beside other local stacks without fighting over a port. Container-internal ports
-# are unchanged; only the host side moves. Connection strings in appsettings.Development.json match.
+# Local development — the dependencies and the service in one command:
+#   docker compose up -d --wait --build
+# Dependencies only, which is what you want when running the host from the IDE:
+#   docker compose -f docker-compose.infrastructure.yml up -d --wait
+
+include:
+  - path: docker-compose.infrastructure.yml
 
 services:
-  postgres:
-    image: postgres:18-alpine
+  # The migration pass as its own one-shot container: `-- migrate` applies every module's
+  # migrations and exits. The service waits for it to succeed, which is the same ordering an
+  # orchestrator gets by running the pass as a job before the rollout.
+  migrate:
+    build:
+      context: .
+      args:
+        BUILD_CONFIGURATION: Debug
+    command: ["migrate"]
     environment:
-      POSTGRES_USER: app
-      POSTGRES_PASSWORD: app
-      POSTGRES_DB: modular_monolith
-    ports:
-      - "55432:5432"
-    volumes:
-      - postgres-data:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U app"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
+      DOTNET_ENVIRONMENT: Development
+      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=modular_monolith;Username=app;Password=app"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
 
-  rabbitmq:
-    image: rabbitmq:4-management-alpine
+  app:
+    build:
+      context: .
+      args:
+        BUILD_CONFIGURATION: Debug
     environment:
-      RABBITMQ_DEFAULT_USER: app
-      RABBITMQ_DEFAULT_PASS: app
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: "http://+:8080"
+      # In-network addresses: the service names and the container-internal ports, not the offset
+      # host ports that appsettings.Development.json uses.
+      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=modular_monolith;Username=app;Password=app"
+      ConnectionStrings__RabbitMq: "amqp://app:app@rabbitmq:5672"
+      ConnectionStrings__Redis: "redis:6379"
+      ConnectionStrings__Mongo: "mongodb://mongo:27017"
+      ConnectionStrings__BlobStorage: "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;"
     ports:
-      - "55672:5672"
-      - "55673:15672"
+      - "58080:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+      azurite:
+        condition: service_healthy
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      # Readiness, so the container is healthy only once every dependency answers.
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/health/ready"]
       interval: 10s
-      timeout: 5s
-      retries: 10
-
-  redis:
-    image: redis:8-alpine
-    ports:
-      - "56379:6379"
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
       timeout: 3s
       retries: 10
-
-  mongo:
-    image: mongo:8
-    ports:
-      - "57017:27017"
-    volumes:
-      - mongo-data:/data/db
-    healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-
-  azurite:
-    image: mcr.microsoft.com/azure-storage/azurite:latest
-    command: azurite --blobHost 0.0.0.0 --skipApiVersionCheck
-    ports:
-      - "50000:10000"
-    volumes:
-      - azurite-data:/data
-    healthcheck:
-      test: ["CMD", "nc", "-z", "127.0.0.1", "10000"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
-volumes:
-  postgres-data:
-  mongo-data:
-  azurite-data:
+      start_period: 30s

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ModularMonolith.SharedKernel.Api.Hosting;
 using ModularMonolith.SharedKernel.Api.Modules;
 
 namespace ModularMonolith.SharedKernel.Tests.Modules;
@@ -37,7 +38,7 @@ public sealed class ModuleGuardTests
     [Arguments("--urls", "migrate")]
     public async Task The_migration_pass_is_recognised_from_the_arguments(params string[] args)
     {
-        await Assert.That(ModuleRegistry.IsMigrationPass(args)).IsTrue();
+        await Assert.That(MigrationStartMode.IsRequested(args)).IsTrue();
     }
 
     [Test]
@@ -45,6 +46,6 @@ public sealed class ModuleGuardTests
     [Arguments("--urls", "http://localhost:5000")]
     public async Task Serving_is_not_a_migration_pass(params string[] args)
     {
-        await Assert.That(ModuleRegistry.IsMigrationPass(args)).IsFalse();
+        await Assert.That(MigrationStartMode.IsRequested(args)).IsFalse();
     }
 }

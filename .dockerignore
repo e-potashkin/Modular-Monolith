@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/TestResults/
+.git/
+.github/
+.template/
+.claude/
+docs/
+tests/
+solution-filters/
+**/*.user

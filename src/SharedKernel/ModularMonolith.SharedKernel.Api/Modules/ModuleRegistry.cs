@@ -50,15 +50,6 @@ public static class ModuleRegistry
         return services;
     }
 
-    /// <summary>Tells whether the start arguments ask for the migration pass (<c>migrate</c>, any casing).</summary>
-    /// <param name="args">The command-line arguments of the host.</param>
-    /// <returns><see langword="true"/> when any argument is <c>migrate</c>.</returns>
-    public static bool IsMigrationPass(string[] args)
-    {
-        ArgumentNullException.ThrowIfNull(args);
-        return args.Contains("migrate", StringComparer.OrdinalIgnoreCase);
-    }
-
     /// <summary>
     /// Refuses to serve when no module is registered. A host without a module answers health checks
     /// and nothing else, which looks healthy while doing no work. See ADR-0005.

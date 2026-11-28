@@ -101,7 +101,8 @@ file is the thing to correct.
 ## Commands
 
 ```bash
-docker compose up -d --wait                                   # five dependencies, offset ports
+docker compose -f docker-compose.infrastructure.yml up -d --wait   # dependencies only, offset ports
+docker compose up -d --wait --build                                # dependencies + migrate job + the service
 dotnet build ModularMonolith.slnx                             # warnings are errors
 dotnet test --solution ModularMonolith.slnx                   # Microsoft.Testing.Platform
 dotnet format ModularMonolith.slnx --verify-no-changes        # what CI checks

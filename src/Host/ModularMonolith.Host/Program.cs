@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using ModularMonolith.SharedKernel.Api.Hosting;
 using ModularMonolith.SharedKernel.Api.Modules;
 using ModularMonolith.SharedKernel.Application;
 using ModularMonolith.SharedKernel.Infrastructure;
 using ModularMonolith.SharedKernel.Infrastructure.HealthChecks;
-using ModularMonolith.SharedKernel.Infrastructure.Migrations;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,30 +20,11 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
-// `dotnet run -- migrate` applies every module's migrations to the database and exits.
-// It is a start mode of this host rather than a separate project, so the runner reuses the host's
-// configuration and logging. In Kubernetes it runs as a Job before the rollout.
-if (ModuleRegistry.IsMigrationPass(args))
+// `dotnet run -- migrate` applies every module's migrations and exits. The pass itself lives in
+// MigrationStartMode so this file stays a composition root.
+if (MigrationStartMode.IsRequested(args))
 {
-    var runner = app.Services.GetRequiredService<MigrationRunner>();
-    var result = await runner.RunAsync().ConfigureAwait(false);
-
-    foreach (var failure in result.Failed)
-    {
-        app.Logger.LogError(
-            "{Target} did not migrate. {Message}",
-            failure.Target,
-            failure.Message);
-    }
-
-    app.Logger.LogInformation(
-        "Migration pass complete. Succeeded: {Succeeded}. Failed: {Failed}.",
-        result.Succeeded.Count,
-        result.Failed.Count);
-
-    // A pass with any failed target exits non-zero so the deployment fails loudly, even though
-    // the healthy targets were applied.
-    Environment.ExitCode = result.IsComplete ? 0 : 1;
+    Environment.ExitCode = await MigrationStartMode.RunAsync(app).ConfigureAwait(false);
     return;
 }
 
