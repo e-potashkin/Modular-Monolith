@@ -6,6 +6,9 @@
 # run at all on a Windows checkout without this.
 *.sh text eol=lf
 
+# The same rule, for the one shell script that carries no extension because it is typed by hand.
+new-module text eol=lf
+
 # Solution and project files, which the .NET tools rewrite; keeping them LF avoids a whole-file
 # diff the first time a tool on another platform touches one.
 *.slnx text eol=lf

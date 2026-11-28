@@ -51,7 +51,7 @@ module of this repository, and by continuous integration regenerating a module o
 - This is roadmap step 3, ahead of the Orders module, which this work produces
 
 **Conventions.**
-- [`CLAUDE.md`](../../../CLAUDE.md) is the rule set; [`docs/adr/`](../../adr/) holds the reasoning
+- [`AGENTS.md`](../../../AGENTS.md) is the rule set; [`docs/adr/`](../../adr/) holds the reasoning
 - Handlers return `ErrorOr<T>`; no exceptions for expected failures
 - Identifiers are GUID version 7, generated in the application, never by the database
 - One `DbContext` per module, registered scoped, never pooled
@@ -415,9 +415,9 @@ deliberately exempt, so the migration job in a deployment is unaffected by the r
 | Migration order | Platform tables at 0, every module at a shared default; order between modules is immaterial because no module's migration depends on another's | ADR-0003 here; [`docs/adr/0006`](../../adr/0006-migration-failure-policy.md) |
 | Boundary enforcement | One repository-wide suite scanning every module present | ADR-0004 |
 | Startup validation | A host that discovers no module refuses to serve; the migration pass is exempt | ADR-0005 |
-| Error handling | Handlers return `ErrorOr<T>`; the shared base controller maps error type to response | `CLAUDE.md`, `ApiController` |
+| Error handling | Handlers return `ErrorOr<T>`; the shared base controller maps error type to response | `AGENTS.md`, `ApiController` |
 | Authorization | The shared base controller requires an authenticated caller, and the skeleton supplies no scheme. The generated example is the one opt-out: it carries `[AllowAnonymous]` so a fresh module is callable before a scheme exists, with a comment saying it goes when the sample does | `ApiController`, `OrdersController`; spec §5 AC-12 |
-| ID strategy | GUID version 7 generated in the application | `CLAUDE.md` |
+| ID strategy | GUID version 7 generated in the application | `AGENTS.md` |
 | Generated-code marking | Every file of the generated example opens with a comment naming it a sample to delete | here |
 | Rollback | The wrapper verifies each change it makes to an existing file, and on failure undoes those changes and deletes everything it created — the module folder and the solution filter | §4 choice 4 |
 

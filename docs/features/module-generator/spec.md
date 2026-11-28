@@ -9,7 +9,7 @@ feature_size: "M"
 # Spec — module-generator
 
 > **Glossary:** [CONTEXT](./CONTEXT.md)
-> **Reference module / docs / channels used:** `CLAUDE.md`, `docs/architecture-map.md`,
+> **Reference module / docs / channels used:** `AGENTS.md`, `docs/architecture-map.md`,
 > `docs/roadmap.md` (step 3), `docs/adr/0004-module-owned-migrations.md`,
 > `docs/adr/0006-migration-failure-policy.md`, the SharedKernel sources under
 > `src/SharedKernel/`, `src/Host/ModularMonolith.Host/Program.cs`,
@@ -20,7 +20,7 @@ feature_size: "M"
 `src/Modules/` is empty. Creating the first module by hand means writing five projects and three
 test projects, and then making four separate edits to files that already exist: the solution file,
 the schema list, the host's module array and the module's own persistence registration. Every one
-of those steps encodes a convention that today lives only in `CLAUDE.md` as prose. A module author
+of those steps encodes a convention that today lives only in `AGENTS.md` as prose. A module author
 who misses one gets a module that compiles but does not migrate, or that registers its history
 table in the wrong schema, or that never reaches the routing pipeline at all. None of those
 mistakes fails a build.
@@ -68,12 +68,12 @@ text. A host that finds no module refuses to serve traffic; it still runs a migr
 service with no module yet can apply the platform's own migrations.
 
 Decision override: the host no longer receives its modules explicitly — rationale: the explicit
-array documented in `CLAUDE.md` and in the module registry is a list a human must edit for every
+array documented in `AGENTS.md` and in the module registry is a list a human must edit for every
 module, and editing it mechanically is the most failure-prone part of generating a module. Finding
 modules by convention removes the edit rather than automating it. The decision that replaces it is
 narrower than blanket self-registration: a module is found only if the host declares a dependency
 on it, and a host that finds none refuses to start. `design` records this as an architecture
-decision and updates `CLAUDE.md` and the architecture map with it.
+decision and updates `AGENTS.md` and the architecture map with it.
 
 Decision override: this work runs before the Orders step rather than after it — rationale: the
 roadmap's dependency graph requires the template to mirror a real module, and it is honoured in
@@ -89,7 +89,7 @@ the wave table, the step numbering and the step's scope are corrected in the sam
 
 - A module author reaches a building, host-wired, migrating module in one command, without
   editing any existing file by hand.
-- The conventions `CLAUDE.md` records are carried by generated code and enforced by generated
+- The conventions `AGENTS.md` records are carried by generated code and enforced by generated
   tests, so a module author inherits them rather than remembering them.
 - The generator breaks the build when it no longer matches the skeleton, instead of quietly
   producing a module that does not fit.
@@ -400,7 +400,7 @@ generator's output had to be corrected is fixed in the generator as well
   traffic, while the existing smoke test boots one. The migration pass is already exempt. Default
   now: the refusal stands and the smoke test opts out explicitly, so the opt-out is visible in
   exactly one place. — owner: Tech Lead, due: `sdd:design`
-- [ ] Reversing the explicit-registration decision changes `CLAUDE.md`, the architecture map and
+- [ ] Reversing the explicit-registration decision changes `AGENTS.md`, the architecture map and
   the module registry's own documented rationale, and the architecture map additionally describes
   a third contract that was never built. Correcting them is in scope here, as AC-16 records; what
   `design` still owns is the architecture decision record itself. — owner: Tech Lead, due:

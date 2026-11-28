@@ -86,15 +86,15 @@
     },
     {
       "id": "S6",
-      "title": "Write CLAUDE.md from the conventions the architecture map fixes",
+      "title": "Write AGENTS.md from the conventions the architecture map fixes",
       "layer": "scaffold",
       "deps": [
         "S1"
       ],
       "acs": [],
-      "dod": "CLAUDE.md states the module layout, the error-handling convention, the ID strategy, the migration rules including the distinct-history-table-name requirement, the boundary rules and the pinned-library ceilings, and contains no employer or vendor identifying information",
+      "dod": "AGENTS.md states the module layout, the error-handling convention, the ID strategy, the migration rules including the distinct-history-table-name requirement, the boundary rules and the pinned-library ceilings, and contains no employer or vendor identifying information",
       "files_hint": [
-        "CLAUDE.md"
+        "AGENTS.md"
       ]
     }
   ]

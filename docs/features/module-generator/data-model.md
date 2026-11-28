@@ -24,7 +24,7 @@ migrations with EF Core: a C# `Migration` class, a `.Designer.cs`, and a model s
 stay consistent with both. A hand-written `.sql` pair could not update the snapshot, so the next
 `dotnet ef migrations add` would diff against a stale model and emit a corrupted migration. The
 DDL below is therefore a **review reference** — what the tool is expected to emit — not a file to
-promote. `implement` runs the command recorded in `CLAUDE.md` and checks the result against this.
+promote. `implement` runs the command recorded in `AGENTS.md` and checks the result against this.
 
 ## ER diagram
 

@@ -92,7 +92,7 @@ map is `survey`'s job, not a hand edit.
 - **Style:** StyleCop through `StyleCop.ruleset` at the repository root, with `TreatWarningsAsErrors`, so a violation fails the build. Extension methods are C# 14 extension blocks — `StyleCop.ruleset`, `Directory.Build.props`
 - **Observability:** Serilog from the `Serilog` configuration section; traces and log export over OTLP behind `OTEL_EXPORTER_OTLP_ENDPOINT`, unset meaning console only — `src/SharedKernel/…Api/Observability/Telemetry.cs`
 - **Boundary rules, enforced:** the suite runs three rules over every module present — every project under `src/Modules/` is a declared dependency of the host; a module's domain references neither the mediator nor the ORM; no module declares a project reference to another module's internals, though its `…Contracts` is open. Each fails against a deliberately broken fixture — `tests/ModularMonolith.ArchitectureTests/`
-- **Boundary rules, convention only:** one schema per module, module-owned migrations, no cross-schema foreign keys, `ExcludeFromMigrations` for a shared entity, and a module's presentation layer using only its own folder in the shared wire contract. Nothing checks these yet; `CLAUDE.md` says which is which
+- **Boundary rules, convention only:** one schema per module, module-owned migrations, no cross-schema foreign keys, `ExcludeFromMigrations` for a shared entity, and a module's presentation layer using only its own folder in the shared wire contract. Nothing checks these yet; `AGENTS.md` says which is which
 
 ## Datastores
 

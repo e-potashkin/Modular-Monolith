@@ -5,7 +5,7 @@ using ModularMonolith.SharedKernel.Api.Modules;
 namespace ModularMonolith.SharedKernel.Tests.Modules;
 
 /// <summary>
-/// A module owns its schema (CLAUDE.md rule 1). Two modules claiming one name — or two names
+/// A module owns its schema (AGENTS.md rule 1). Two modules claiming one name — or two names
 /// differing only in capitalisation, which share a schema because the schema is the name
 /// lower-cased — must be refused rather than both registered.
 /// </summary>

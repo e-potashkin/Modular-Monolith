@@ -68,7 +68,7 @@ expect true true .gitattributes
 step "Prose and editor settings reach no build"
 expect false false README.md
 expect false false .gitignore
-expect false false CLAUDE.md
+expect false false AGENTS.md
 expect false false docs/architecture-map.md
 expect false false .claude/rules/testing.md
 expect false false docs/adr/0001-one-deployable-several-modules.md .vscode/settings.json

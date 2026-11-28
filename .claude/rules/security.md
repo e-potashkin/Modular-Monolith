@@ -27,6 +27,6 @@ The one exception is the **generated example endpoint**, which carries `[AllowAn
 
 ## Secrets
 
-- No secrets in code, in committed `appsettings*.json`, in `CLAUDE.md`, in these rules files, or in test fixtures. Use user secrets locally and the environment or a vault in deployment.
+- No secrets in code, in committed `appsettings*.json`, in `AGENTS.md`, in these rules files, or in test fixtures. Use user secrets locally and the environment or a vault in deployment.
 - The connection strings in `docker-compose.yml` are for local throwaway containers. Never copy a real environment's credentials into the repository.
 - This repository also carries no employer, vendor, product or internal-path names, in code, comments, commits or documents. Check before committing.

@@ -29,7 +29,7 @@ step: "COMMIT"
 >
 > — `spec.md §4, US-02, verbatim` · full text: [spec.md](../spec.md)
 
-Makes the rules CLAUDE.md records enforceable before any module exists to break them.
+Makes the rules AGENTS.md records enforceable before any module exists to break them.
 
 ## Inlined context
 
@@ -39,7 +39,7 @@ Makes the rules CLAUDE.md records enforceable before any module exists to break 
 
 > Rules 1, 2, 4, 5 and 6 are conventions today: `src/Modules/` is empty, so a scan has nothing to inspect and would pass vacuously. The first module must bring those tests with it.
 >
-> — `CLAUDE.md §Which of these a test actually enforces, abridged` · full text: [CLAUDE.md](../../../CLAUDE.md)
+> — `AGENTS.md §Which of these a test actually enforces, abridged` · full text: [AGENTS.md](../../../AGENTS.md)
 
 > **Hard rule:** A vacuous pass remains possible while `src/Modules/` is empty; the suite is only meaningful once the first module exists.
 >

@@ -19,6 +19,7 @@ tests/ModularMonolith.ArchitectureTests  the boundary rules, enforced
 tests/ModularMonolith.Host.Tests       the skeleton smoke test
 .template/module/                      the generator: template, wrapper, CI job body
 .template/module/verify/               the scripts that check the generator
+new-module                             the short spelling of the generator's wrapper
 solution-filters/<Module>.slnf         one per module, written by the generator
 Dockerfile, docker-compose*.yml        the image, and two compose projects
 ```
@@ -140,11 +141,44 @@ dotnet format ModularMonolith.slnx --verify-no-changes        # what CI checks
 dotnet run --project src/Host/ModularMonolith.Host -- migrate # every module, in order
 ```
 
-Generating a module (writes the module, its tests, its solution-filter file and its entries in the
-solution and the host; exits 2 on a bad name, 3 on a name that collides):
+Generating a module (writes the module, its tests, its initial migration, its solution-filter file
+and its entries in the solution and the host; exits 2 on a bad name, 3 on a name that collides):
 
 ```bash
-.template/module/create-module.sh <Name> [--entity <EntityName>]
+./new-module <Name> [--entity <EntityName>]
+```
+
+```bash
+./new-module Billing
+```
+
+```bash
+./new-module Orders --entity Order
+```
+
+`new-module` at the repository root is a forwarding script and nothing more: it passes every
+argument and every exit code to `.template/module/create-module.sh`, which is where the
+generator's behaviour lives. Either spelling works, and both are the same program. Add behaviour
+to the generator, never to the forwarder — a wrapper that grows rules of its own becomes a second
+contract nothing verifies.
+
+**`dotnet new mm-module` is not a substitute.** The template is real and installed, but
+`template.json` declares no post-actions, so a module created with the bare `dotnet new` call is
+eight unreferenced projects: the solution does not list it, the host does not depend on it, it has
+no initial migration and no solution filter. It builds, and it never migrates or serves. The
+wrapper is what does the wiring, and what restores the checkout when a step fails partway.
+
+```
+./new-module Billing
+├─ validates the name                     exit 2, before anything is written
+├─ refuses a name or schema that collides exit 3, before anything is written
+├─ installs the template (--force)
+├─ dotnet new mm-module
+├─ adds the projects to ModularMonolith.slnx
+├─ adds the host's dependency on the module
+├─ creates the module's initial migration
+├─ writes solution-filters/Billing.slnf
+└─ on failure, restores the checkout       exit 4 restored, 5 restore it by hand
 ```
 
 It runs on Linux, macOS and Windows. On Windows use Git Bash or WSL: the wrapper is a shell

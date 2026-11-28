@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# new-module <Name> [--entity <EntityName>]
+#
+# A shorter spelling of .template/module/create-module.sh, and nothing more. Every argument and
+# every exit code passes through unchanged, so the generator's documented contract still holds
+# when a module is created this way. Put the behaviour in the generator, never here: a wrapper
+# that grows rules of its own becomes a second contract nobody verifies.
+set -Eeuo pipefail
+
+# The path is resolved from this file, not from the caller's working directory, so the command
+# works from anywhere in the checkout. `exec` replaces this shell with the generator, which is
+# what carries the exit code back without a trap.
+exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/.template/module/create-module.sh" "$@"

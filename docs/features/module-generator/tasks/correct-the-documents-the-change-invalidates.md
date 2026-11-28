@@ -5,7 +5,7 @@ layer: "docs"
 deps: ["T3"]
 blocks: ["T14"]
 acs: ["AC-16"]
-files_hint: ["CLAUDE.md", "docs/architecture-map.md", "src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/"]
+files_hint: ["AGENTS.md", "docs/architecture-map.md", "src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/"]
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "S"
@@ -33,7 +33,7 @@ Leaves one description of how a module registers itself, matching the code.
 
 ## Inlined context
 
-> `CLAUDE.md`, the architecture map and the module registry's own documented rationale all state the previous rule and must be corrected in the same change.
+> `AGENTS.md`, the architecture map and the module registry's own documented rationale all state the previous rule and must be corrected in the same change.
 >
 > — `adr/0002 §Consequences, verbatim` · full text: [0002-discover-modules-from-the-dependency-manifest.md](../adr/0002-discover-modules-from-the-dependency-manifest.md)
 
@@ -41,7 +41,7 @@ Leaves one description of how a module registers itself, matching the code.
 >
 > — `sad.md §3 brownfield note, abridged` · full text: [sad.md](../sad.md)
 
-> **Hard rule:** `CLAUDE.md` says the skeleton has no authorization at all, which reads as a contradiction with the base controller's requirement; correcting that sentence is part of this task.
+> **Hard rule:** `AGENTS.md` says the skeleton has no authorization at all, which reads as a contradiction with the base controller's requirement; correcting that sentence is part of this task.
 >
 > — `sad.md §8, Authorization, verbatim` · full text: [sad.md](../sad.md)
 
@@ -70,11 +70,11 @@ Internal — no API surface.
 
 ## Checklist
 
-- [ ] Correct `CLAUDE.md`'s module-registration rule to describe discovery
-- [ ] Correct `CLAUDE.md`'s authorization sentence so it does not contradict the base controller
+- [ ] Correct `AGENTS.md`'s module-registration rule to describe discovery
+- [ ] Correct `AGENTS.md`'s authorization sentence so it does not contradict the base controller
 - [ ] Correct the architecture map's conventions entry, which describes a contract that was never built
 - [ ] Correct the module registry's own documentation comment
-- [ ] State the test-location rule in `CLAUDE.md`: a module keeps its tests inside its own folder; the host's and the shared kernel's stay in the shared test folder
+- [ ] State the test-location rule in `AGENTS.md`: a module keeps its tests inside its own folder; the host's and the shared kernel's stay in the shared test folder
 
 ## Edge cases
 
@@ -86,7 +86,7 @@ Internal — no API surface.
 ## Definition of Done
 
 - [ ] No document describes the explicit module array or the `Add<Module>Module` contract
-- [ ] `CLAUDE.md`'s authorization sentence matches what the base controller does
-- [ ] Every command in `CLAUDE.md` runs as written
+- [ ] `AGENTS.md`'s authorization sentence matches what the base controller does
+- [ ] Every command in `AGENTS.md` runs as written
 - [ ] every Hard Rule inlined above still holds
 - [ ] lint + vet clean

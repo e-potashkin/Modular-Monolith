@@ -87,7 +87,7 @@ See [tracker.md](./tracker.md) for status. Machine contract: [tasks.json](../tas
   shared kernel's stay in the repository's shared test folder. T5 builds that into the template
   and T13 writes the rule down, so the repository states which convention applies where.
 - A module never reads another module's tables, and there are no cross-schema foreign keys.
-  T5 is what makes that enforceable — `CLAUDE.md`.
-- Migrations must be backward compatible: expand first, contract later — `CLAUDE.md`.
+  T5 is what makes that enforceable — `AGENTS.md`.
+- Migrations must be backward compatible: expand first, contract later — `AGENTS.md`.
 - The rollback in T10 removes only what it recorded creating or changing. It must never delete by
   pattern — `sad.md` §11.

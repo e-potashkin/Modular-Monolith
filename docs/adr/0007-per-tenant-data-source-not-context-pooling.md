@@ -21,7 +21,7 @@ ticket: ""
 > One conclusion outlived its context and is now a skeleton convention in its own right: **context
 > objects are created per unit of work and never pooled.** A module's `DbContext` is registered
 > scoped, because a recycled context can carry state from one unit of work into the next. That
-> rule is recorded in `CLAUDE.md` and enforced by `AddModuleDataAccess`, not by this ADR.
+> rule is recorded in `AGENTS.md` and enforced by `AddModuleDataAccess`, not by this ADR.
 >
 > The full tenancy implementation this ADR describes lives on the branch
 > `feature/tenant-aware-persistence`.

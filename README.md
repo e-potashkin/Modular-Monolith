@@ -25,11 +25,16 @@ dotnet run --project src/Host/ModularMonolith.Host                 # serve
 Create a module:
 
 ```bash
-.template/module/create-module.sh Billing
+./new-module Billing
 ```
 
-It writes the module, its tests and its solution filter, adds it to the solution and makes the
-host depend on it, then verifies both changes and undoes everything if either did not take.
+It writes the module, its tests, its initial migration and its solution filter, adds it to the
+solution and makes the host depend on it, then verifies both changes and undoes everything if
+either did not take.
+
+`new-module` forwards to `.template/module/create-module.sh`, which is the same program under its
+full name. `dotnet new mm-module` is **not** a substitute: the template writes the projects and
+wires nothing, so a module created that way never migrates and never reaches the host.
 
 It runs on Linux, macOS and Windows. On Windows use **Git Bash or WSL**: the wrapper is a shell
 script, and it needs only a shell and the .NET SDK. The verification scripts beside it need a
@@ -82,7 +87,7 @@ is the **public wire contract** its HTTP callers bind to.
 mediator nor the ORM, and that no module reaches into another module's internals. Each rule also
 has a test that fails against a deliberately broken fixture, so it is proven to bite rather than
 passing vacuously. Rules 1, 2 and 4 remain conventions that nothing checks —
-[CLAUDE.md](CLAUDE.md) says which.
+[AGENTS.md](AGENTS.md) says which.
 
 Continuous integration regenerates a throwaway module on every change and builds it, so a change
 to the shared kernel that breaks the template fails the build that caused it.
@@ -119,7 +124,7 @@ http://localhost:18888.
 
 ## Documents
 
-- [CLAUDE.md](CLAUDE.md) — the working conventions, and which of them a test enforces.
+- [AGENTS.md](AGENTS.md) — the working conventions, and which of them a test enforces.
 - [.claude/rules/](.claude/rules/) — the detailed, path-scoped rules behind those conventions.
 - [docs/roadmap.md](docs/roadmap.md) — the steps, what is built and what is next.
 - [docs/architecture-map.md](docs/architecture-map.md) — the architecture the pipeline reads.

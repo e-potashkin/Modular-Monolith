@@ -223,7 +223,7 @@
       ],
       "dod": "No document describes the explicit module array or the `Add<Module>Module` contract",
       "files_hint": [
-        "CLAUDE.md",
+        "AGENTS.md",
         "docs/architecture-map.md",
         "src/SharedKernel/ModularMonolith.SharedKernel.Api/Modules/"
       ],

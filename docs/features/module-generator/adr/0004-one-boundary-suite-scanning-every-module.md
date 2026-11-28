@@ -15,7 +15,7 @@ ticket: ""
 
 ## Context
 
-`CLAUDE.md` lists seven rules and states plainly that only one is enforced by a test, because
+`AGENTS.md` lists seven rules and states plainly that only one is enforced by a test, because
 `src/Modules/` is empty and a scan would pass vacuously. It also states that the first module must
 bring those tests with it. The generator is about to make modules cheap to create, so the gap
 between the number of modules and the number of enforced rules is about to widen quickly.
