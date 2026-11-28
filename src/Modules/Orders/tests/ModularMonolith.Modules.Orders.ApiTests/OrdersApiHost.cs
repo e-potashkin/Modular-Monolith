@@ -54,7 +54,9 @@ internal sealed class OrdersApiHost : IAsyncDisposable
         builder.Services.AddScoped(_ => repository);
         builder.Services.AddScoped(_ => Substitute.For<IUnitOfWork>());
         builder.Services.AddApi();
-        builder.Services.AddControllers().AddApplicationPart(typeof(OrdersController).Assembly);
+        builder.Services.AddControllers()
+            .AddApplicationPart(typeof(OrdersController).Assembly)
+            .AddApplicationPart(typeof(OrdersApiHost).Assembly);
 
         var authentication = builder.Services.AddAuthentication(EveryCallerScheme.Name);
         if (withAuthenticationScheme)

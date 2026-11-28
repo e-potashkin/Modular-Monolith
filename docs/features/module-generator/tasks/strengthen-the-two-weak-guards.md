@@ -8,8 +8,8 @@ acs: []
 files_hint: ["tests/ModularMonolith.Host.Tests/SharedRegistrationTests.cs", "src/Modules/Orders/tests/", ".template/module/content/"]
 owner: "Eugene Potashkin"
 estimate: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 source: "review-2026-11-29 findings N15, N16"
 ---
 

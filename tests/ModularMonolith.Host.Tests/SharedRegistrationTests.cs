@@ -16,7 +16,7 @@ namespace ModularMonolith.Host.Tests;
 public sealed class SharedRegistrationTests
 {
     [Test]
-    public async Task No_module_registers_the_mediator_pipeline()
+    public async Task No_module_registers_shared_application_services()
     {
         await using var factory = new WebApplicationFactory<Program>();
         var configuration = new ConfigurationBuilder().Build();
@@ -27,13 +27,38 @@ public sealed class SharedRegistrationTests
             var services = new ServiceCollection();
             module.RegisterServices(services, configuration);
 
-            if (services.Any(descriptor => descriptor.ServiceType == typeof(IPipelineBehavior<,>)))
-            {
-                offenders.Add(module.Name);
-            }
+            // Not the behaviours alone: a module calling AddMediatR directly registers IMediator,
+            // ISender and its handlers while registering no behaviour at all, which is the
+            // regression this guard exists to stop.
+            var shared = services
+                .Where(descriptor => IsSharedApplicationService(descriptor.ServiceType))
+                .Select(descriptor => descriptor.ServiceType.Name)
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+
+            offenders.AddRange(shared.Select(name => $"{module.Name} registers {name}"));
         }
 
         await Assert.That(offenders).IsEmpty();
+    }
+
+    private static bool IsSharedApplicationService(Type serviceType)
+    {
+        if (serviceType == typeof(IMediator) || serviceType == typeof(ISender))
+        {
+            return true;
+        }
+
+        if (!serviceType.IsGenericType)
+        {
+            return false;
+        }
+
+        var definition = serviceType.GetGenericTypeDefinition();
+
+        return definition == typeof(IPipelineBehavior<,>)
+            || definition == typeof(IValidator<>)
+            || definition == typeof(IRequestHandler<,>);
     }
 
     [Test]

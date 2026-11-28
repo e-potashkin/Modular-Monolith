@@ -54,7 +54,9 @@ internal sealed class ModuleNameApiHost : IAsyncDisposable
         builder.Services.AddScoped(_ => repository);
         builder.Services.AddScoped(_ => Substitute.For<IUnitOfWork>());
         builder.Services.AddApi();
-        builder.Services.AddControllers().AddApplicationPart(typeof(ModuleNameController).Assembly);
+        builder.Services.AddControllers()
+            .AddApplicationPart(typeof(ModuleNameController).Assembly)
+            .AddApplicationPart(typeof(ModuleNameApiHost).Assembly);
 
         var authentication = builder.Services.AddAuthentication(EveryCallerScheme.Name);
         if (withAuthenticationScheme)
