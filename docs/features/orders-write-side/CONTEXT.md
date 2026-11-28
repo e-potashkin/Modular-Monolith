@@ -16,7 +16,8 @@ feature only.
 - **Calling service** — the authenticated caller that places, confirms, cancels and reads orders
   over the service's HTTP surface. In a real deployment it is another service or a front end; in
   this repository it is whatever the integration tests drive. It is the actor every acceptance
-  criterion in §5 speaks about unless another role is named.
+  criterion in §5 speaks about unless another role is named. **The module learns nothing about it
+  beyond the fact that it authenticated** — no identity is read, and orders belong to nobody.
 - **Module author** — a developer adding a module to a service built from this skeleton. They
   read the Orders module to learn the conventions before writing their own. They are the reason
   an example module exists at all.
@@ -27,40 +28,29 @@ feature only.
 
 ### Terms
 
-- **Order** — the aggregate root this module owns. It belongs to one customer, carries at least
-  one order line, and moves through the order lifecycle. It is created through a static factory,
-  never by assigning properties.
+- **Order** — the aggregate root this module owns. It carries at least one order line and moves
+  through the order lifecycle. It is created through a static factory, never by assigning
+  properties. **It belongs to nobody**: the example models no owner, by decision.
 - **Order line** — a child of the order: one product identifier and a quantity. Order lines are
   exposed as a read-only collection and are only ever changed through the order.
-- **Customer** — the party an order belongs to, held as an identifier only and taken from the
-  caller identity, never from the request. **No customer module exists in this repository.**
-  Nothing here validates that the identifier names a real customer, and no foreign key points at
-  one; see *cross-context identifier*.
-- **Cross-context identifier** — a value owned by a bounded context that is not this module —
-  the customer and the product on an order line. The Orders module stores it, scopes its own
-  rules by it, and never resolves it. Validating it would mean reading another module's tables,
-  which rule 4 forbids.
+- **Cross-context identifier** — a value owned by a bounded context that is not this module: the
+  product on an order line. The Orders module stores it and never resolves it. Validating it
+  would mean reading another module's tables, which rule 4 forbids.
 - **Order lifecycle** — the states an order moves through: **placed** on creation, then
   **confirmed** or **cancelled**. Each move is a named method on the order that raises a domain
   event. There is no path back out of confirmed or cancelled.
 - **Guard predicate** — a method on the order that answers whether a move is allowed —
-  `CanCancel()`, `IsOwner(callerId)`. The rule lives on the aggregate; the handler asks the
-  predicate and returns the matching error. A guard never throws.
+  `CanConfirm()`, `CanCancel()`. The rule lives on the aggregate; the handler asks the predicate
+  and returns the matching error. A guard never throws.
 - **Caller reference** — the calling service's own reference for an order, supplied with the
-  request. The pair of customer and caller reference is unique, which is what makes placing an
-  order safe to retry.
-- **Retry-safe** — a repeated request with the same customer and caller reference, carrying the
-  same contents, yields the same order and reports success. The calling service cannot tell a
-  retry from the original, with one named exception: when the first attempt stored the order and
-  then failed partway through its follow-up work, the retry finishes that work rather than
-  reporting success immediately. A repeat carrying *different* contents is refused, not
-  swallowed. This repository's rules call the general property *idempotent*; *retry-safe* is used
-  here because it names what the calling service observes.
-- **Ownership** — the rule that a calling service may act on an order only when the order belongs
-  to the customer the caller's identity names. It is enforced by a guard predicate on the order.
-- **Caller identity** — the customer a request is acting for, read from a claim on the
-  authenticated caller. **The skeleton chooses no authentication scheme**, so the claim is
-  supplied by whatever scheme a deployment adds, and by a stand-in scheme in tests.
+  request. It is unique across all orders, which is what makes placing an order safe to retry.
+- **Retry-safe** — a repeated request carrying the same caller reference and the same contents
+  yields the same order and reports success. The calling service cannot tell a retry from the
+  original, with one named exception: when the first attempt stored the order and then failed
+  partway through its follow-up work, the retry finishes that work rather than reporting success
+  immediately. A repeat carrying *different* contents is refused, not swallowed. This
+  repository's rules call the general property *idempotent*; *retry-safe* is used here because it
+  names what the calling service observes.
 - **Domain-event dispatcher** — the SharedKernel piece that collects the events raised on tracked
   aggregates and hands them to their handlers after the unit of work commits. It does not exist
   today; this feature builds it.
