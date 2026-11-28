@@ -36,8 +36,8 @@
 | R12 | Close the rollback seams: the untested filter path and the assertion that cannot fail | tests | Eugene Potashkin | S | R9 | done | COMMIT |
 | R13 | Exercise AC-13's multi-module premise against a database | tests | Eugene Potashkin | S | R11 | todo | — |
 | R14 | Make the automated build run the verification scripts and build the host | tests | Eugene Potashkin | M | R9, R10, R11, R12, R13 | todo | — |
-| R15 | Restore the repository's own style rules and narrow the test suppression list | app | Eugene Potashkin | S | — | todo | — |
-| R16 | Correct the image build inputs | app | Eugene Potashkin | S | — | todo | — |
+| R15 | Restore the repository's own style rules and narrow the test suppression list | app | Eugene Potashkin | S | — | done | COMMIT |
+| R16 | Correct the image build inputs | app | Eugene Potashkin | S | — | done | COMMIT |
 | R17 | Correct the five documents that still describe a replaced contract | docs | Eugene Potashkin | S | R6, R7, R11 | todo | — |
 | R18 | Reprove that the Orders module is still generator output | wiring | Eugene Potashkin | S | R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R13, R14, R15, R16, R17 | todo | — |
 

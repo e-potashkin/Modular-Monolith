@@ -21,7 +21,7 @@
     <!-- Style rules a test file legitimately breaks: fixture types live beside the tests that
          use them, and a test name is not a production member name. Production code keeps them.
          The condition matches both tests/ and a module's own tests/ folder. -->
-    <NoWarn>$(NoWarn);SA1116;SA1117;SA1118;SA1202;SA1313;SA1402;SA1649</NoWarn>
+    <NoWarn>$(NoWarn);SA1202;SA1313;SA1402;SA1649</NoWarn>
   </PropertyGroup>
 
   <!-- Style rules enforced at build time. The severities live in StyleCop.ruleset. -->

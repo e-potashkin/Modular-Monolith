@@ -13,12 +13,24 @@ namespace ModularMonolith.SharedKernel.Tests.Modules;
 public sealed class ModuleDiscoveryTests
 {
     private static RuntimeLibrary Library(string name, string type) =>
-        new(type, name, "1.0.0", hash: string.Empty, runtimeAssemblyGroups: [], nativeLibraryGroups: [],
-            resourceAssemblies: [], dependencies: [], serviceable: false);
+        new(
+            type,
+            name,
+            "1.0.0",
+            hash: string.Empty,
+            runtimeAssemblyGroups: [],
+            nativeLibraryGroups: [],
+            resourceAssemblies: [],
+            dependencies: [],
+            serviceable: false);
 
     private static DependencyContext Context(params RuntimeLibrary[] libraries) =>
-        new(new TargetInfo(".NETCoreApp,Version=v11.0", runtime: null, runtimeSignature: null, isPortable: true),
-            CompilationOptions.Default, compileLibraries: [], runtimeLibraries: libraries, runtimeGraph: []);
+        new(
+            new TargetInfo(".NETCoreApp,Version=v11.0", runtime: null, runtimeSignature: null, isPortable: true),
+            CompilationOptions.Default,
+            compileLibraries: [],
+            runtimeLibraries: libraries,
+            runtimeGraph: []);
 
     // Stands in for the real loader; every requested assembly resolves to this test assembly.
     private static Assembly LoadFixture(AssemblyName _) => typeof(ModuleDiscoveryTests).Assembly;

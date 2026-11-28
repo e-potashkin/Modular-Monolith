@@ -9,8 +9,8 @@ files_hint: [".editorconfig", "Directory.Build.props", ".claude/rules/testing.md
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 source: "review-2026-11-28 findings C8, C9"
 ---
 

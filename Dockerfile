@@ -5,7 +5,9 @@ ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 
 # Restore against the manifests first, so a source-only change does not re-resolve packages.
-COPY global.json Directory.Build.props Directory.Packages.props StyleCop.ruleset ModularMonolith.slnx ./
+# .editorconfig carries the analyser severities, and EnforceCodeStyleInBuild is on: without it the
+# image build runs the IDE analysers at their defaults and can disagree with the automated build.
+COPY global.json Directory.Build.props Directory.Packages.props StyleCop.ruleset .editorconfig ModularMonolith.slnx ./
 COPY src/ src/
 COPY shared/ shared/
 RUN dotnet restore src/Host/ModularMonolith.Host/ModularMonolith.Host.csproj

@@ -520,7 +520,7 @@
         ".claude/rules/testing.md"
       ],
       "file": "docs/features/module-generator/tasks/restore-the-repositorys-style-rules.md",
-      "status": "todo",
+      "status": "done",
       "source": "review-2026-11-28 findings C8, C9"
     },
     {
@@ -535,7 +535,7 @@
         ".dockerignore"
       ],
       "file": "docs/features/module-generator/tasks/correct-the-image-build-inputs.md",
-      "status": "todo",
+      "status": "done",
       "source": "review-2026-11-28 findings G11, G12"
     },
     {
