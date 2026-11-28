@@ -55,12 +55,12 @@ it clears when every R row reaches `done` and the changed surface is re-reviewed
 
 | # | Task | Layer | Owner | Estimate | Blocked by | Status | Step |
 |---|---|---|---|---|---|---|---|
-| F1 | Prove AC-02 end to end in one test | tests | Eugene Potashkin | M | F6 | todo | — |
+| F1 | Prove AC-02 end to end in one test | tests | Eugene Potashkin | M | F6 | done | COMMIT |
 | F2 | Correct the remaining contract documents and the elapsed-time measure | docs | Eugene Potashkin | S | F5 | done | COMMIT |
 | F3 | Check the migration-pass exemption and the newline name | tests | Eugene Potashkin | S | — | todo | — |
 | F4 | Make the two weak guards bite | tests | Eugene Potashkin | S | — | todo | — |
 | F5 | Make the rollback trap honest, and the seam exercise a real failure | app | Eugene Potashkin | M | — | done | COMMIT |
-| F6 | Make the database suite robust | tests | Eugene Potashkin | M | — | todo | — |
+| F6 | Make the database suite robust | tests | Eugene Potashkin | M | — | done | COMMIT |
 | F7 | Correct the smaller C# defects | app | Eugene Potashkin | S | — | done | COMMIT |
 | F8 | Tidy the remainder and say the sample is not idempotent | app | Eugene Potashkin | S | — | todo | — |
 

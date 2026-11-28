@@ -79,7 +79,12 @@ jobs:
 
       # Integration tests reach real dependencies through Testcontainers, which uses the
       # Docker daemon the runner already provides.
+      # REQUIRE_DATABASE forbids the module integration tests skipping themselves. The runner has
+      # a Docker daemon, so a container that will not start here is a failure, not a reason to
+      # pass quietly.
       - name: Test
+        env:
+          REQUIRE_DATABASE: "1"
         run: dotnet test --solution ModularMonolith.slnx --configuration Release
 
       # The generator's database behaviour: a generated module's migration applies and reverts

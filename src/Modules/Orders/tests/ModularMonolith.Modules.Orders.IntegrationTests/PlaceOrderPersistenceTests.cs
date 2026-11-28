@@ -12,18 +12,19 @@ namespace ModularMonolith.Modules.Orders.IntegrationTests;
 /// produced. The assertions read the row back from the database: a mapping error or a constraint
 /// violation surfaces here and nowhere else.
 /// </summary>
+// One container and one schema are shared, and each test empties that schema before it runs, so
+// two tests in flight would truncate each other's rows. TUnit runs tests in parallel by default.
+[NotInParallel(nameof(OrdersDatabase))]
 public sealed class PlaceOrderPersistenceTests
 {
     [Before(Test)]
-    public async Task ResetAsync() => await OrdersDatabase.ResetAsync();
+    public async Task ResetAsync(CancellationToken cancellationToken) =>
+        await OrdersDatabase.ResetAsync(cancellationToken);
 
     [Test]
     public async Task Placing_stores_the_aggregate_in_the_modules_own_schema(CancellationToken cancellationToken)
     {
-        if (OrdersDatabase.Unavailable is { } reason)
-        {
-            Skip.Test(reason);
-        }
+        OrdersDatabase.SkipIfUnavailable();
 
         await using var context = OrdersDatabase.NewContext();
         var handler = new PlaceOrderCommandHandler(new OrderRepository(context), context);
@@ -43,10 +44,7 @@ public sealed class PlaceOrderPersistenceTests
     [Test]
     public async Task The_modules_migrations_created_its_schema_and_its_own_history_table(CancellationToken cancellationToken)
     {
-        if (OrdersDatabase.Unavailable is { } reason)
-        {
-            Skip.Test(reason);
-        }
+        OrdersDatabase.SkipIfUnavailable();
 
         await using var context = OrdersDatabase.NewContext();
 
@@ -65,10 +63,7 @@ public sealed class PlaceOrderPersistenceTests
     [Test]
     public async Task A_reference_longer_than_the_column_is_refused_by_the_database(CancellationToken cancellationToken)
     {
-        if (OrdersDatabase.Unavailable is { } reason)
-        {
-            Skip.Test(reason);
-        }
+        OrdersDatabase.SkipIfUnavailable();
 
         await using var context = OrdersDatabase.NewContext();
         context.Set<Aggregate>().Add(Aggregate.Place(new string('x', 65), DateTimeOffset.UtcNow));

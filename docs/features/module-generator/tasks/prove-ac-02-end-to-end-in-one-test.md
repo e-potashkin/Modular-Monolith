@@ -8,8 +8,8 @@ acs: ["AC-02"]
 files_hint: ["src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/", ".template/module/content/src/Modules/ModuleName/tests/"]
 owner: "Eugene Potashkin"
 estimate: "M"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 source: "review-2026-11-29 findings N1"
 ---
 

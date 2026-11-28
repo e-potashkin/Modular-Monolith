@@ -65,13 +65,24 @@ internal sealed class OrdersApiHost : IAsyncDisposable
         builder.Services.AddAuthorization();
 
         var app = builder.Build();
-        app.UseAuthentication();
-        app.UseAuthorization();
-        app.MapControllers();
 
-        await app.StartAsync();
+        try
+        {
+            app.UseAuthentication();
+            app.UseAuthorization();
+            app.MapControllers();
 
-        return new OrdersApiHost(app, app.GetTestClient(), repository);
+            await app.StartAsync();
+
+            return new OrdersApiHost(app, app.GetTestClient(), repository);
+        }
+        catch
+        {
+            // The host is only owned by OrdersApiHost once it is constructed. Without this, a
+            // failed start leaks the built host and its test server, one per failing test.
+            await app.DisposeAsync();
+            throw;
+        }
     }
 
     /// <inheritdoc />

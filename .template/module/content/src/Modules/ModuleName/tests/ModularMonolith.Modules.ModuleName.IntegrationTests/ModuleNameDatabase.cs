@@ -14,7 +14,10 @@ namespace ModularMonolith.Modules.ModuleName.IntegrationTests;
 /// built in memory. Respawn empties the module's schema between tests.
 ///
 /// Without a reachable Docker daemon the container cannot start. The tests then report that
-/// rather than failing, so a machine with no daemon does not look like a broken module.
+/// rather than failing, so a machine with no daemon does not look like a broken module. Only an
+/// unreachable daemon counts: a wrong image, a registry failure or a misconfiguration must fail
+/// loudly, or the one suite that proves the migrated schema would go green while proving nothing.
+/// Setting <c>REQUIRE_DATABASE=1</c> forbids skipping outright; the automated build sets it.
 /// </summary>
 public static class ModuleNameDatabase
 {
@@ -33,25 +36,26 @@ public static class ModuleNameDatabase
     public static string? Unavailable { get; private set; }
 
     /// <summary>Starts the container and applies the module's migrations.</summary>
+    /// <param name="cancellationToken">Observed while the container starts and migrates.</param>
     [Before(Assembly)]
-    public static async Task StartAsync()
+    public static async Task StartAsync(CancellationToken cancellationToken)
     {
         try
         {
             _container = new PostgreSqlBuilder(Image).Build();
-            await _container.StartAsync();
+            await _container.StartAsync(cancellationToken);
         }
-        catch (Exception exception)
+        catch (Exception exception) when (IsDaemonUnreachable(exception) && !DatabaseRequired)
         {
-            Unavailable = $"No database container: {exception.Message}";
+            Unavailable = $"No reachable Docker daemon, so these tests did not run: {exception.Message}";
             return;
         }
 
         await using var context = NewContext();
-        await context.Database.MigrateAsync();
+        await context.Database.MigrateAsync(cancellationToken);
 
         await using var connection = new NpgsqlConnection(ConnectionString);
-        await connection.OpenAsync();
+        await connection.OpenAsync(cancellationToken);
         _respawner = await Respawner.CreateAsync(connection, new RespawnerOptions
         {
             DbAdapter = DbAdapter.Postgres,
@@ -73,8 +77,18 @@ public static class ModuleNameDatabase
         }
     }
 
+    /// <summary>Skips the calling test when no database container is running, naming the reason.</summary>
+    public static void SkipIfUnavailable()
+    {
+        if (Unavailable is { } reason)
+        {
+            Skip.Test(reason);
+        }
+    }
+
     /// <summary>Empties the module's schema, leaving the migrated structure in place.</summary>
-    public static async Task ResetAsync()
+    /// <param name="cancellationToken">Observed while the reset runs.</param>
+    public static async Task ResetAsync(CancellationToken cancellationToken = default)
     {
         if (_respawner is null)
         {
@@ -82,8 +96,42 @@ public static class ModuleNameDatabase
         }
 
         await using var connection = new NpgsqlConnection(ConnectionString);
-        await connection.OpenAsync();
+        await connection.OpenAsync(cancellationToken);
         await _respawner.ResetAsync(connection);
+    }
+
+    /// <summary>
+    /// True when the environment forbids skipping these tests. The automated build sets it, so a
+    /// container that fails to start there is a failure rather than a silent pass.
+    /// </summary>
+    private static bool DatabaseRequired =>
+        Environment.GetEnvironmentVariable("REQUIRE_DATABASE") is "1" or "true";
+
+    /// <summary>
+    /// Whether the daemon itself could not be reached, as opposed to the container failing for a
+    /// reason worth reporting — a wrong image, a registry refusal, a resource limit.
+    /// </summary>
+    /// <param name="exception">The failure the container builder raised.</param>
+    /// <returns>True when nothing was listening.</returns>
+    private static bool IsDaemonUnreachable(Exception exception)
+    {
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is System.Net.Sockets.SocketException or TimeoutException
+                or System.IO.IOException { InnerException: System.Net.Sockets.SocketException })
+            {
+                return true;
+            }
+
+            if (current.Message.Contains("Docker is either not running", StringComparison.OrdinalIgnoreCase)
+                || current.Message.Contains("Cannot connect to the Docker daemon", StringComparison.OrdinalIgnoreCase)
+                || current.Message.Contains("docker daemon is not running", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>A context on the container, configured exactly as the host configures it.</summary>

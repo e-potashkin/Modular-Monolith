@@ -613,7 +613,7 @@
         ".template/module/content/src/Modules/ModuleName/tests/"
       ],
       "file": "docs/features/module-generator/tasks/prove-ac-02-end-to-end-in-one-test.md",
-      "status": "todo",
+      "status": "done",
       "source": "review-2026-11-29 findings N1"
     },
     {
@@ -705,7 +705,7 @@
         ".github/workflows/ci.yml"
       ],
       "file": "docs/features/module-generator/tasks/make-the-database-suite-robust.md",
-      "status": "todo",
+      "status": "done",
       "source": "review-2026-11-29 findings N13, N14, N21"
     },
     {
