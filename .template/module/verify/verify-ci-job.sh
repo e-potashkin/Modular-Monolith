@@ -87,6 +87,18 @@ for l in jobs:
     if m: name = m.group(1); blocks[name] = []
     elif name: blocks[name].append(l)
 if "build-and-test" not in blocks: err("the existing build-and-test job is gone")
+# verify-migration.sh reports SKIPPED and exits 0 when no Docker daemon is reachable, so that a
+# developer without one does not read a red suite. The step that runs it in CI must forbid that:
+# a daemon IS provided there, so a missing one is a failure of the job, not a quiet pass. Without
+# this, a runner whose daemon failed would report success while the migration rules — per-module
+# history tables, migration order, apply-and-revert — went unchecked with nothing saying so.
+bt = "\n".join(blocks["build-and-test"])
+mig = [s for s in re.split(r"^      - ", bt, flags=re.M) if "verify-migration.sh" in s]
+if not mig:
+    err("the build-and-test job no longer runs verify-migration.sh")
+if not re.search(r"^\s*REQUIRE_DATABASE:\s*[\"']?(1|true)[\"']?\s*$", mig[0], re.M):
+    err("the step running verify-migration.sh does not set REQUIRE_DATABASE, so a runner whose "
+        "Docker daemon is unreachable would skip it and the job would pass quietly")
 cands = [n for n in blocks if "generate-and-build" in n]
 if not cands: err("no job whose name contains 'generate-and-build' (jobs: %s)" % ", ".join(blocks))
 body = "\n".join(blocks[cands[0]])

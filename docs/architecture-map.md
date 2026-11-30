@@ -112,7 +112,7 @@ map is `survey`'s job, not a hand edit.
 
 - A new module → `src/Modules/<Name>/` with the five projects and a `tests/` folder, generated with `.template/module/create-module.sh`, modelled on Orders.
 - A new cross-cutting capability → the matching `SharedKernel` layer, exposed as an interface from `…Application` or `…Domain` and implemented in `…Infrastructure`.
-- A new migration → the owning module's `Infrastructure/Persistence/Migrations`, added with `dotnet ef migrations add <Name> --project src/Modules/<M>/…Infrastructure --startup-project src/Host/ModularMonolith.Host --context <M>DbContext --output-dir Persistence/Migrations`. A generated module already has its `InitialCreate`; the generator creates it.
+- A new migration → the owning module's `Infrastructure/Persistence/Migrations`, added with `dotnet ef migrations add <Name> --project src/Modules/<M>/…Infrastructure --startup-project src/Host/ModularMonolith.Host --context <M>DbContext --output-dir Persistence/Migrations`. A generated module has **no** migration: the generator does not know the schema its author is about to design, so the author creates the first one with that same command. The module's README carries it.
 
 ## Constraints & known tech-debt
 
