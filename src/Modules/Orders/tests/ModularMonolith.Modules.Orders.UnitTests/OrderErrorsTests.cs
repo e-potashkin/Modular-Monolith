@@ -27,6 +27,7 @@ public sealed class OrderErrorsTests
     [Arguments("ReferenceAlreadyUsed", ErrorType.Conflict)]
     [Arguments("OrderChangedConcurrently", ErrorType.Conflict)]
     [Arguments("FollowUpIncomplete", ErrorType.Failure)]
+    [Arguments("TransitionFollowUpIncomplete", ErrorType.Failure)]
     public async Task Each_entry_is_coded_Orders_dot_its_name_and_typed_for_the_status_the_controller_maps(
         string name,
         ErrorType type)
@@ -42,7 +43,7 @@ public sealed class OrderErrorsTests
     }
 
     [Test]
-    public async Task The_catalog_holds_exactly_the_five_entries()
+    public async Task The_catalog_holds_exactly_the_six_entries()
     {
         await Assert.That(Catalog).IsNotNull();
 
@@ -53,7 +54,14 @@ public sealed class OrderErrorsTests
             .ToArray();
 
         await Assert.That(errors).IsEquivalentTo(
-            ["FollowUpIncomplete", "OrderChangedConcurrently", "OrderNotFound", "ReferenceAlreadyUsed", "StateTransitionNotAllowed"]);
+        [
+            "FollowUpIncomplete",
+            "OrderChangedConcurrently",
+            "OrderNotFound",
+            "ReferenceAlreadyUsed",
+            "StateTransitionNotAllowed",
+            "TransitionFollowUpIncomplete",
+        ]);
     }
 
     private static Error? Read(string name)

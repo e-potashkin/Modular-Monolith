@@ -6,6 +6,7 @@ using ModularMonolith.Modules.Orders.Application.Commands.CancelOrder;
 using ModularMonolith.Modules.Orders.Application.Commands.ConfirmOrder;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Events;
+using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
@@ -74,6 +75,16 @@ internal static class TransitionTestKit
             new RivalUnitOfWork(provider.GetRequiredService<Infrastructure.Persistence.OrdersDbContext>(), rival));
     };
 
+    /// <summary>Registers a handler for both transition events, driven by one probe.</summary>
+    /// <param name="probe">Counts the deliveries and decides whether the handler throws.</param>
+    /// <returns>The registration the harness applies.</returns>
+    public static Action<IServiceCollection> WithTransitionFollowUp(TransitionFollowUpProbe probe) => services =>
+    {
+        services.AddSingleton(probe);
+        services.AddScoped<INotificationHandler<DomainEventNotification<OrderConfirmed>>, RecordingOrderConfirmedHandler>();
+        services.AddScoped<INotificationHandler<DomainEventNotification<OrderCancelled>>, RecordingOrderCancelledHandler>();
+    };
+
     /// <summary>The competing change and a count of the saves the handler attempted.</summary>
     internal sealed class RivalCommit(Guid orderId, bool rivalConfirms)
     {
@@ -115,20 +126,56 @@ internal static class TransitionTestKit
     }
 }
 
-/// <summary>Records the confirmed-event deliveries, and fails on demand after recording.</summary>
-internal sealed class ConfirmedProbe
+/// <summary>Counts the transition-event deliveries, and fails on demand after counting.</summary>
+internal sealed class TransitionFollowUpProbe
 {
-    public int Deliveries { get; set; }
+    private readonly Lock _gate = new();
+    private int _deliveries;
+
+    /// <summary>How many times a registered transition handler ran.</summary>
+    public int Deliveries
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _deliveries;
+            }
+        }
+    }
+
+    /// <summary>When true the handler throws after counting the call.</summary>
+    public bool Failing { get; set; }
+
+    public void Record()
+    {
+        lock (_gate)
+        {
+            _deliveries++;
+        }
+    }
 }
 
-internal sealed class RecordingOrderConfirmedHandler(ConfirmedProbe probe)
-    : INotificationHandler<ModularMonolith.SharedKernel.Application.Messaging.DomainEventNotification<OrderConfirmed>>
+internal sealed class RecordingOrderConfirmedHandler(TransitionFollowUpProbe probe)
+    : INotificationHandler<DomainEventNotification<OrderConfirmed>>
 {
-    public Task Handle(
-        ModularMonolith.SharedKernel.Application.Messaging.DomainEventNotification<OrderConfirmed> notification,
-        CancellationToken cancellationToken)
+    public Task Handle(DomainEventNotification<OrderConfirmed> notification, CancellationToken cancellationToken)
     {
-        probe.Deliveries++;
-        throw new InvalidOperationException("The confirmed follow-up failed on purpose.");
+        probe.Record();
+        return probe.Failing
+            ? throw new InvalidOperationException("The confirmed follow-up failed on purpose.")
+            : Task.CompletedTask;
+    }
+}
+
+internal sealed class RecordingOrderCancelledHandler(TransitionFollowUpProbe probe)
+    : INotificationHandler<DomainEventNotification<OrderCancelled>>
+{
+    public Task Handle(DomainEventNotification<OrderCancelled> notification, CancellationToken cancellationToken)
+    {
+        probe.Record();
+        return probe.Failing
+            ? throw new InvalidOperationException("The cancelled follow-up failed on purpose.")
+            : Task.CompletedTask;
     }
 }

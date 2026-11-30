@@ -1,3 +1,4 @@
+using ErrorOr;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ModularMonolith.Modules.Orders.Domain.Entities;
@@ -118,31 +119,62 @@ public sealed class ConfirmCancelOrderTests
         }
     }
 
-    // UNSPECIFIED: no acceptance criterion says what a transition does when a domain-event handler
-    // fails AFTER the commit. The epic leaves it to `specify`. This test CHARACTERISES what the code
-    // does today (the transition stays committed and the order carries no mark); it is current
-    // behaviour, not a requirement, and it must be rewritten or deleted when the decision is made.
-    // It deliberately does not pin the result the caller receives.
+    /// <summary>
+    /// AC-13: a handler that fails after the commit makes the action the caller asked for report
+    /// failure. The move itself stays stored, because the commit happened before the handler ran.
+    /// The code is the transition path's own: unlike a placement, the caller cannot retry the move
+    /// to re-run the work, because AC-06 refuses a repeated transition.
+    /// </summary>
+    /// <param name="confirm">Confirm when true, cancel when false — the rule is the same for both.</param>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The running test.</returns>
     [Test]
     [Arguments(true)]
-    public async Task Current_behaviour_not_a_requirement_a_failing_follow_up_after_a_transition_leaves_it_committed_and_unmarked(
+    [Arguments(false)]
+    public async Task A_transition_whose_follow_up_fails_reports_failure_and_leaves_the_move_stored(
         bool confirm,
         CancellationToken cancellationToken)
     {
         OrdersDatabase.SkipIfUnavailable();
-        var probe = new ConfirmedProbe();
-        await using var harness = PlaceOrderHarness.Create(services =>
-        {
-            services.AddSingleton(probe);
-            services.AddScoped<MediatR.INotificationHandler<DomainEventNotification<OrderConfirmed>>, RecordingOrderConfirmedHandler>();
-        });
+        var probe = new TransitionFollowUpProbe { Failing = true };
+        await using var harness = PlaceOrderHarness.Create(WithTransitionFollowUp(probe));
         var id = await SeedAsync(OrderStatus.Placed, cancellationToken);
 
-        await SendAsync(harness, confirm, id, cancellationToken);
+        var result = await SendAsync(harness, confirm, id, cancellationToken);
 
-        var stored = (await PlaceOrderHarness.StoredAsync(cancellationToken)).Single();
         await Assert.That(probe.Deliveries).IsEqualTo(1);
-        await Assert.That(stored.Status).IsEqualTo(OrderStatus.Confirmed);
-        await Assert.That(stored.FollowUpPending).IsFalse();
+        await Assert.That(result.IsError).IsTrue();
+        await Assert.That(result.FirstError.Code).IsEqualTo(OrderErrors.TransitionFollowUpIncomplete.Code);
+        await Assert.That(result.FirstError.Type).IsEqualTo(ErrorType.Failure);
+        await Assert.That(result.FirstError.Metadata!["orderId"]).IsEqualTo(id);
+        await Assert.That(await StoredStatusAsync(id, cancellationToken))
+            .IsEqualTo(confirm ? OrderStatus.Confirmed : OrderStatus.Cancelled);
+    }
+
+    /// <summary>
+    /// The mirror of the test above: a handler that succeeds leaves the answer a success, so only a
+    /// failure flips it. Without this, a handler that always reported failure would pass.
+    /// </summary>
+    /// <param name="confirm">Confirm when true, cancel when false.</param>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The running test.</returns>
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task A_transition_whose_follow_up_succeeds_still_reports_success(
+        bool confirm,
+        CancellationToken cancellationToken)
+    {
+        OrdersDatabase.SkipIfUnavailable();
+        var probe = new TransitionFollowUpProbe { Failing = false };
+        await using var harness = PlaceOrderHarness.Create(WithTransitionFollowUp(probe));
+        var id = await SeedAsync(OrderStatus.Placed, cancellationToken);
+
+        var result = await SendAsync(harness, confirm, id, cancellationToken);
+
+        await Assert.That(probe.Deliveries).IsEqualTo(1);
+        await Assert.That(result.IsError).IsFalse();
+        await Assert.That(await StoredStatusAsync(id, cancellationToken))
+            .IsEqualTo(confirm ? OrderStatus.Confirmed : OrderStatus.Cancelled);
     }
 }

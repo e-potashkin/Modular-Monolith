@@ -164,6 +164,8 @@ paths:
           $ref: '#/components/responses/OrderNotFound'
         '409':
           $ref: '#/components/responses/TransitionRefused'
+        '500':
+          $ref: '#/components/responses/TransitionFollowUpIncomplete'
 
   /api/v1/orders/{id}/cancel:
     post:
@@ -183,6 +185,8 @@ paths:
           $ref: '#/components/responses/OrderNotFound'
         '409':
           $ref: '#/components/responses/TransitionRefused'
+        '500':
+          $ref: '#/components/responses/TransitionFollowUpIncomplete'
 
 components:
 
@@ -271,6 +275,24 @@ components:
                 status: 400
                 errors:
                   Lines: ["An order needs at least one order line."]
+
+    TransitionFollowUpIncomplete:
+      description: |
+        The move **took effect** and a domain-event handler then failed (AC-13, §6 flow 4). The
+        order carries its new status; only the follow-up work is owed.
+
+        Unlike a placement, the caller must **not** repeat the request: AC-06 refuses a repeated
+        transition, so re-sending it answers `Orders.StateTransitionNotAllowed` and re-runs
+        nothing. Read the order back to see the status that was stored.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            title: "The order's new status is stored, but its follow-up work is incomplete."
+            status: 500
+            code: "Orders.TransitionFollowUpIncomplete"
+            orderId: "0199a0d0-1111-7000-8000-000000000001"
 
   schemas:
 
@@ -410,6 +432,7 @@ components:
             - Orders.ReferenceAlreadyUsed
             - Orders.OrderChangedConcurrently
             - Orders.FollowUpIncomplete
+            - Orders.TransitionFollowUpIncomplete
       additionalProperties: true
 
     ValidationProblemDetails:
