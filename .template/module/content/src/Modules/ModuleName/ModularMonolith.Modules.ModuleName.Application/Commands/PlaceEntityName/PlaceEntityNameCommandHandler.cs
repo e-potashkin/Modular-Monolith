@@ -29,7 +29,8 @@ public sealed class PlaceEntityNameCommandHandler(
         // The save is what runs the domain-event handlers, and the dispatcher collects their
         // failures rather than throwing them. Nothing else reports them, so a command that saves
         // and never reads this answers success for work that did not happen. An architecture test
-        // (R7) enforces that every saving command handler reads it.
+        // (R7) enforces that every saving command handler *takes* the result; the unit test
+        // beside this one, which fails a handler on purpose, is what proves it is read.
         //
         // Answering is the floor. A money-critical flow records that the work is owed and retries
         // it, rather than leaving the caller to notice — see the Orders module for that treatment.

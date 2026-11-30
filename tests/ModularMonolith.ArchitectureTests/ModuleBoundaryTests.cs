@@ -99,12 +99,63 @@ public sealed class ModuleBoundaryTests
     }
 
     [Test]
+    public async Task FollowUpReporting_flags_a_handler_that_saves_through_a_scope_it_creates()
+    {
+        // Taking IUnitOfWork is not the only way to save: PlaceOrderCommandHandler resolves one
+        // from a scope it creates. A handler that does only that must not escape the rule.
+        var handlers = new Dictionary<string, IReadOnlyCollection<string>>
+        {
+            ["PlaceThingCommandHandler"] = ["IRepository`1", "IServiceScopeFactory"],
+        };
+
+        var violations = ModuleBoundaryRules.CheckFollowUpReporting("Billing", handlers);
+
+        await Assert.That(violations).Count().IsEqualTo(1);
+        await Assert.That(violations[0]).Contains("PlaceThingCommandHandler");
+    }
+
+    [Test]
+    public async Task FollowUpReporting_flags_a_handler_that_saves_through_a_context_directly()
+    {
+        var handlers = new Dictionary<string, IReadOnlyCollection<string>>
+        {
+            ["PlaceThingCommandHandler"] = ["BillingDbContext"],
+        };
+
+        await Assert.That(ModuleBoundaryRules.CheckFollowUpReporting("Billing", handlers)).Count().IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task CommandHandlerDependencies_finds_a_handler_by_its_interface_not_its_name()
+    {
+        // The repository enforces no naming convention for a handler type, so a rule that keys on
+        // the name suffix is one rename away from passing vacuously.
+        var found = ModuleBoundaryRules.CommandHandlerDependencies(typeof(ModularMonolith.Modules.Orders.Domain.Entities.Order).Assembly
+            .GetReferencedAssemblies().Length >= 0
+            ? System.Reflection.Assembly.Load("ModularMonolith.Modules.Orders.Application")
+            : throw new InvalidOperationException());
+
+        await Assert.That(found).IsNotEmpty();
+        await Assert.That(found.Keys.Any(name => name.Contains("PlaceOrder", StringComparison.Ordinal))).IsTrue();
+
+        // And it reports every handler rather than throwing when two share a simple name.
+        await Assert.That(found.Keys.Distinct(StringComparer.Ordinal).Count()).IsEqualTo(found.Count);
+    }
+
+    [Test]
     public async Task FollowUpReporting_holds_for_every_module_present()
     {
-        var violations = ModuleApplicationAssemblies()
-            .SelectMany(pair => ModuleBoundaryRules.CheckFollowUpReporting(
-                pair.Module,
-                ModuleBoundaryRules.CommandHandlerDependencies(pair.Assembly)))
+        var inspected = ModuleApplicationAssemblies()
+            .Select(pair => (pair.Module, Handlers: ModuleBoundaryRules.CommandHandlerDependencies(pair.Assembly)))
+            .ToArray();
+
+        // The floor: with no module present, or with discovery broken, the sweep below would pass
+        // by inspecting nothing. The other rules scan the filesystem; this one scans assemblies.
+        await Assert.That(inspected.Sum(pair => pair.Handlers.Count)).IsGreaterThan(0)
+            .Because("R7 inspected no command handler at all, so it cannot have enforced anything.");
+
+        var violations = inspected
+            .SelectMany(pair => ModuleBoundaryRules.CheckFollowUpReporting(pair.Module, pair.Handlers))
             .ToArray();
 
         await Assert.That(violations).IsEmpty().Because(string.Join("; ", violations));

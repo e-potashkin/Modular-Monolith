@@ -33,15 +33,24 @@ public static class ModuleBoundaryRules
     private static readonly string[] ForbiddenInDomain = ["MediatR", "Microsoft.EntityFrameworkCore"];
 
     /// <summary>
-    /// A command handler that saves must also read <c>IDomainEventDispatchResult</c>. The
-    /// interceptor runs every registered handler after the save commits and collects their
+    /// A command handler that can save must also <b>take</b> <c>IDomainEventDispatchResult</c>.
+    /// The interceptor runs every registered handler after the save commits and collects their
     /// failures there; nothing else reports them, so a command that saves and never reads the
     /// result answers success for work that did not happen.
-    /// <c>.claude/rules/system-design.md</c> states the rule and this is what checks it.
+    /// <c>.claude/rules/system-design.md</c> states the rule.
+    /// <para>
+    /// <b>What this does and does not prove.</b> It checks that the result is injected, not that
+    /// it is read — a handler could take it and ignore it, and this rule would pass. Reading the
+    /// method body would mean walking IL, which the pinned NetArchTest ships no usable surface
+    /// for. What proves the result is read is a behavioural test: fail a registered domain-event
+    /// handler and assert the command reports it. The Orders module has those, and the generated
+    /// module ships one. This rule is the tripwire that catches the handler nobody wrote a test
+    /// for, not the proof.
+    /// </para>
     /// </summary>
     /// <param name="moduleName">The module the handlers belong to, for the message.</param>
-    /// <param name="dependenciesByHandler">Command handler type name to the names of its constructor parameter types.</param>
-    /// <returns>One message per handler that saves without reading the result.</returns>
+    /// <param name="dependenciesByHandler">Command handler name to the names of its constructor parameter types.</param>
+    /// <returns>One message per handler that can save without taking the result.</returns>
     public static IReadOnlyList<string> CheckFollowUpReporting(
         string moduleName,
         IReadOnlyDictionary<string, IReadOnlyCollection<string>> dependenciesByHandler)
@@ -49,31 +58,48 @@ public static class ModuleBoundaryRules
         ArgumentNullException.ThrowIfNull(dependenciesByHandler);
 
         return [.. dependenciesByHandler
-            .Where(pair => pair.Value.Contains(UnitOfWork) && !pair.Value.Contains(DispatchResult))
-            .Select(pair => $"{FollowUpReportingRule}: module '{moduleName}' handler '{pair.Key}' saves through {UnitOfWork} and never reads {DispatchResult}, so a domain-event handler that fails after the commit goes unreported.")];
+            .Where(pair => CanSave(pair.Value) && !pair.Value.Contains(DispatchResult))
+            .Select(pair => $"{FollowUpReportingRule}: module '{moduleName}' handler '{pair.Key}' can save and does not take {DispatchResult}, so a domain-event handler that fails after the commit goes unreported.")];
     }
 
     /// <summary>
     /// Every command handler in an Application assembly, mapped to the names of its constructor
-    /// parameter types — the input <see cref="CheckFollowUpReporting"/> judges.
+    /// parameter types — the input <see cref="CheckFollowUpReporting"/> judges. Handlers are found
+    /// by the interface they implement, not by a name suffix: the repository enforces no naming
+    /// convention for a handler type, so keying on the name would leave the rule one rename away
+    /// from passing vacuously. The key is the full type name, so two handlers sharing a simple
+    /// name are both reported rather than making this throw.
     /// </summary>
     /// <param name="applicationAssembly">The module's Application assembly.</param>
-    /// <returns>Handler type name to its constructor parameter type names.</returns>
+    /// <returns>Handler full name to its constructor parameter type names.</returns>
     public static IReadOnlyDictionary<string, IReadOnlyCollection<string>> CommandHandlerDependencies(
         Assembly applicationAssembly)
     {
         ArgumentNullException.ThrowIfNull(applicationAssembly);
 
         return applicationAssembly.GetTypes()
-            .Where(type => type is { IsClass: true, IsAbstract: false }
-                && type.Name.EndsWith("CommandHandler", StringComparison.Ordinal))
+            .Where(type => type is { IsClass: true, IsAbstract: false } && ImplementsCommandHandler(type))
             .ToDictionary(
-                type => type.Name,
+                type => type.FullName ?? type.Name,
                 IReadOnlyCollection<string> (type) => [.. type.GetConstructors()
                     .SelectMany(constructor => constructor.GetParameters())
                     .Select(parameter => parameter.ParameterType.Name)],
                 StringComparer.Ordinal);
     }
+
+    private static bool ImplementsCommandHandler(Type type) =>
+        type.GetInterfaces().Any(contract =>
+            contract.Name.StartsWith("ICommandHandler", StringComparison.Ordinal));
+
+    // Taking IUnitOfWork is the usual way to save, and not the only one. A handler may create a
+    // scope and resolve one inside it — PlaceOrderCommandHandler does — or take a DbContext,
+    // which is a unit of work by another name. All three reach SaveChanges, so all three run the
+    // post-commit handlers whose failures nothing else reports.
+    private static bool CanSave(IReadOnlyCollection<string> parameterTypeNames) =>
+        parameterTypeNames.Any(name =>
+            name == UnitOfWork
+            || name == "IServiceScopeFactory"
+            || name.EndsWith("DbContext", StringComparison.Ordinal));
 
     /// <summary>Every module project on disk must be a ProjectReference of the host.</summary>
     public static IReadOnlyList<string> CheckWiring(

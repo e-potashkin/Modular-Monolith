@@ -41,7 +41,7 @@
 | T31 | Restore the assertion that the mark belongs to the placement path | test | Eugene Potashkin | S | — | done | COMMIT |
 | T32 | Write the follow-up mark with no concurrency token | app | Eugene Potashkin | M | — | done | COMMIT |
 | T33 | Make a published string the service cannot send impossible | test | Eugene Potashkin | M | — | done | COMMIT |
-| T34 | Make R7 enforce what it claims | infra | Eugene Potashkin | M | — | todo | — |
+| T34 | Make R7 enforce what it claims | infra | Eugene Potashkin | M | — | done | COMMIT |
 | T35 | Let the template teach what it says | infra | Eugene Potashkin | S | T34 | todo | — |
 | T36 | Make the tests pin the claims rather than the code | test | Eugene Potashkin | S | T32, T33 | todo | — |
 | T37 | Let AC-04b match what ships | docs | Eugene Potashkin | S | — | todo | — |
