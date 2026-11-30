@@ -1,16 +1,8 @@
 // SAMPLE: delete this file when you build your own module.
 using System.Net;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using ModularMonolith.Contracts.Orders.Requests;
 using ModularMonolith.Contracts.Orders.Responses;
-using ModularMonolith.Modules.Orders.Api;
-using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
-using ModularMonolith.SharedKernel.Api.Modules;
-using ModularMonolith.SharedKernel.Application;
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
@@ -37,7 +29,7 @@ public sealed class PlaceOrderEndToEndTests
     {
         OrdersDatabase.SkipIfUnavailable();
 
-        await using var host = await StartAsync();
+        await using var host = await OrdersHttpHost.StartAsync();
 
         var response = await host.Client.PostAsJsonAsync(
             "api/v1/orders",
@@ -54,56 +46,5 @@ public sealed class PlaceOrderEndToEndTests
 
         await Assert.That(stored.Id).IsEqualTo(body!.Id);
         await Assert.That(stored.Reference).IsEqualTo("REF-000123");
-    }
-
-    /// <summary>
-    /// The module hosted in memory against the container, composed the way the host composes it:
-    /// the shared application services, then the module through its own <c>IModule</c>. Its real
-    /// persistence, on the database the module's migrations were applied to.
-    /// </summary>
-    private static async Task<RunningHost> StartAsync()
-    {
-        var builder = WebApplication.CreateSlimBuilder();
-        builder.WebHost.UseTestServer();
-
-        builder.Configuration.AddInMemoryCollection(
-            new Dictionary<string, string?> { ["ConnectionStrings:Postgres"] = OrdersDatabase.ConnectionString });
-
-        builder.Services.AddSharedApplication(typeof(PlaceOrderCommand).Assembly);
-
-        // Through the registry, not by hand: AddModules finds the module, calls its own
-        // RegisterServices and adds its controllers to the pipeline as an application part. A
-        // module that stopped registering its persistence, or whose controllers never reached
-        // MVC, must fail here — wiring those by hand would hide exactly that.
-        builder.Services.AddModules(builder.Configuration, typeof(OrdersModule).Assembly);
-        builder.Services.AddAuthorization();
-
-        var app = builder.Build();
-
-        try
-        {
-            app.UseAuthentication();
-            app.UseAuthorization();
-            app.MapControllers();
-            await app.StartAsync();
-
-            return new RunningHost(app, app.GetTestClient());
-        }
-        catch
-        {
-            await app.DisposeAsync();
-            throw;
-        }
-    }
-
-    private sealed class RunningHost(WebApplication app, HttpClient client) : IAsyncDisposable
-    {
-        public HttpClient Client { get; } = client;
-
-        public async ValueTask DisposeAsync()
-        {
-            Client.Dispose();
-            await app.DisposeAsync();
-        }
     }
 }

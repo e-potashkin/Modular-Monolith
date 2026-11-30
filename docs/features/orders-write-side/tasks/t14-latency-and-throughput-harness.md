@@ -9,8 +9,8 @@ files_hint: ["src/Modules/Orders/tests/ModularMonolith.Modules.Orders.Integratio
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
-status: "in_progress"
-step: "RED"
+status: "done"
+step: "COMMIT"
 ---
 # T14 — Measure placement and read latency, and placement throughput
 

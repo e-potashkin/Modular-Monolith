@@ -21,7 +21,7 @@
 | T11 | Expose the four endpoints and their wire contract | ports | Eugene Potashkin | M | T8, T9, T10 | done | COMMIT |
 | T12 | Prove retry safety and lifecycle safety under concurrency | tests | Eugene Potashkin | M | T8, T9 | done | COMMIT |
 | T13 | Count the database round trips an order command issues | tests | Eugene Potashkin | S | T8 | done | COMMIT |
-| T14 | Measure placement and read latency, and placement throughput | tests | Eugene Potashkin | M | T11 | in_progress | RED |
+| T14 | Measure placement and read latency, and placement throughput | tests | Eugene Potashkin | M | T11 | done | COMMIT |
 | T15 | Retarget the generator's parity check away from Orders | docs | Eugene Potashkin | S | — | done | COMMIT |
 | T16 | Remove every sample marker and verify none remains | docs | Eugene Potashkin | S | T11, T15 | todo | — |
 

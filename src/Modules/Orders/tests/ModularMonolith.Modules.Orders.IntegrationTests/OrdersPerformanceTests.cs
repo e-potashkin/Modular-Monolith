@@ -151,6 +151,7 @@ public sealed class OrdersPerformanceTests
     {
         OrdersDatabase.SkipIfUnavailable();
 
+        await Assert.That(File.Exists(PerformanceReport.Path)).IsTrue();
         var report = await File.ReadAllTextAsync(PerformanceReport.Path, cancellationToken);
 
         await Assert.That(report).Contains("Latency p95, placing an order");
