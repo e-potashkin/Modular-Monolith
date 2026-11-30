@@ -34,7 +34,7 @@
 | T24 | Say once that the check-before-execute read is tracked | docs | Eugene Potashkin | S | — | todo | — |
 | T25 | Answer a duplicate product in one wording | app | Eugene Potashkin | S | — | todo | — |
 | T26 | Pin AC-02's second clause, and example the binding key shape | test | Eugene Potashkin | S | — | todo | — |
-| T27 | Guard the last unguarded save, and read the failure count the same way everywhere | app | Eugene Potashkin | M | — | todo | — |
+| T27 | Guard the last unguarded save, and read the failure count the same way everywhere | app | Eugene Potashkin | M | — | done | COMMIT |
 | T28 | Carry the four partial corrections to every site that says the same thing | docs | Eugene Potashkin | M | T27 | todo | — |
 | T29 | Stop the generator shipping the defect the review just fixed | infra | Eugene Potashkin | M | — | todo | — |
 | T30 | Correct the documents this round of fixes outran | docs | Eugene Potashkin | L | T23, T25 | todo | — |

@@ -190,6 +190,100 @@ public sealed class PlaceOrderRecoveryTests
         await Assert.That((await PlaceOrderHarness.StoredAsync(cancellationToken)).Count).IsEqualTo(0);
     }
 
+    /// <summary>
+    /// AC-13b: the mark is the only record that follow-up work is owed, so losing it loses the work
+    /// — the next retry sees a healthy order and reports success. The row carries a concurrency
+    /// token, so a rival that moves it between the insert's commit and the mark would refuse that
+    /// write. Re-reading and re-applying is safe here precisely because the mark is idempotent:
+    /// what it asserts is still true of the row as the rival left it.
+    /// </summary>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task A_rival_that_moves_the_row_before_the_mark_does_not_cost_the_mark(
+        CancellationToken cancellationToken)
+    {
+        OrdersDatabase.SkipIfUnavailable();
+        var rival = new RivalMarkRace(onlyOnce: true);
+        await using var harness = PlaceOrderHarness.Create(rival.Register);
+
+        harness.Probe.Failing = true;
+        var placed = await harness.PlaceAsync(Reference, [First], cancellationToken);
+
+        await Assert.That(rival.Fired).IsEqualTo(1);
+        await Assert.That(placed.IsError).IsTrue();
+        await Assert.That(placed.FirstError.Code).IsEqualTo(OrderErrors.FollowUpIncomplete.Code);
+
+        // The point of the task: the mark survived the race, so the owed work is still owed.
+        var stored = (await PlaceOrderHarness.StoredAsync(cancellationToken)).Single();
+        await Assert.That(stored.FollowUpPending).IsTrue();
+    }
+
+    /// <summary>
+    /// The re-apply is bounded, so a rival that wins every attempt exhausts it. The mark is then
+    /// genuinely unwritten, and the caller is told the order moved rather than being told its
+    /// follow-up is owed — which would invite a retry that reports success and runs nothing.
+    /// </summary>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task A_rival_that_wins_every_attempt_answers_the_concurrency_error(
+        CancellationToken cancellationToken)
+    {
+        OrdersDatabase.SkipIfUnavailable();
+        var rival = new RivalMarkRace(onlyOnce: false);
+        await using var harness = PlaceOrderHarness.Create(rival.Register);
+
+        harness.Probe.Failing = true;
+        var placed = await harness.PlaceAsync(Reference, [First], cancellationToken);
+
+        await Assert.That(rival.Fired).IsGreaterThan(1);
+        await Assert.That(placed.IsError).IsTrue();
+        await Assert.That(placed.FirstError.Code).IsEqualTo(OrderErrors.OrderChangedConcurrently.Code);
+    }
+
+    /// <summary>
+    /// Moves the order's row from another connection just before the save that writes the
+    /// unfinished-follow-up mark, so that save's concurrency token is stale. With
+    /// <c>onlyOnce</c> it stands aside after the first attempt, leaving the re-apply a race it can
+    /// win; otherwise it wins every attempt and the budget runs out.
+    /// </summary>
+    /// <param name="onlyOnce">Whether to fire on the first marking save alone.</param>
+    private sealed class RivalMarkRace(bool onlyOnce) : SaveChangesInterceptor
+    {
+        public int Fired { get; private set; }
+
+        public void Register(IServiceCollection services) =>
+            services.AddDbContext<OrdersDbContext>(options => options.AddInterceptors(this));
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            var marking = eventData.Context!.ChangeTracker.Entries<Aggregate>()
+                .Where(entry => entry.State == EntityState.Modified)
+                .Select(entry => entry.Entity)
+                .FirstOrDefault(order => order.FollowUpPending);
+
+            if (marking is not null && (!onlyOnce || Fired == 0))
+            {
+                Fired++;
+
+                // Its own connection, so the row really moves and the marking save's token goes
+                // stale. A self-assignment is enough: PostgreSQL writes a new row version for any
+                // UPDATE, so xmin changes, and the move repeats as often as the test needs.
+                var id = marking.Id;
+                await using var other = OrdersDatabase.NewContext();
+                await other.Database.ExecuteSqlAsync(
+                    $"UPDATE orders.orders SET \"Status\" = \"Status\" WHERE \"Id\" = {id}",
+                    cancellationToken);
+            }
+
+            return await base.SavingChangesAsync(eventData, result, cancellationToken);
+        }
+    }
+
     /// <summary>Fails the insert with a unique violation that no stored order accounts for.</summary>
     private sealed class UniqueViolationWithNoWinner : SaveChangesInterceptor
     {
