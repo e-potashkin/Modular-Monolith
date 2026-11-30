@@ -1,3 +1,4 @@
+using ModularMonolith.Modules.Orders.Domain.Errors;
 using ModularMonolith.Modules.Orders.Domain.Events;
 
 namespace ModularMonolith.Modules.Orders.Domain.Entities;
@@ -56,9 +57,18 @@ public class Order : AggregateRoot
                 description: "An order needs at least one order line.");
         }
 
+        // AC-02b as a construction guard, so every stored order holds at most one line per product
+        // however it was built. Without it the only refusal is the order-lines composite key, and a
+        // handler then has to tell that database error apart from a lost race on the reference.
+        var repeated = lines.GroupBy(line => line.ProductId).FirstOrDefault(group => group.Count() > 1);
+        if (repeated is not null)
+        {
+            return OrderErrors.DuplicateProductFor(repeated.Key);
+        }
+
         var order = new Order(reference, lines, placedOn);
 
-        // Nothing dispatches the event yet: the shared kernel has no dispatcher, so it accumulates.
+        // The unit of work dispatches this after it commits; see DomainEventDispatchInterceptor.
         order.Raise(new OrderPlaced(order.Id, placedOn, [.. order._lines]));
         return order;
     }

@@ -118,4 +118,40 @@ public sealed class OrderTests
 
         await Assert.That(setter is null || !setter.IsPublic).IsTrue();
     }
+
+    /// <summary>
+    /// AC-02b at the factory, not only at the validator. `.claude/rules/system-design.md` puts a
+    /// construction guard in the factory, and without it the only thing refusing a repeated product
+    /// is the order-lines composite key, which surfaces as a database error the handler then has to
+    /// tell apart from a lost race.
+    /// </summary>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task Place_with_one_product_on_two_lines_is_refused_and_names_the_product()
+    {
+        var product = Guid.CreateVersion7();
+
+        ErrorOr<Order> result = Order.Place(
+            "REF-000123",
+            [new OrderLine(product, 2), new OrderLine(product, 5)],
+            PlacedOn);
+
+        await Assert.That(result.IsError).IsTrue();
+        await Assert.That(result.FirstError.Type).IsEqualTo(ErrorType.Validation);
+        await Assert.That(result.FirstError.Description).Contains(product.ToString());
+    }
+
+    /// <summary>Two different products on two lines remain ordinary.</summary>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task Place_with_two_different_products_is_allowed()
+    {
+        var result = Order.Place(
+            "REF-000123",
+            [new OrderLine(Guid.CreateVersion7(), 2), new OrderLine(Guid.CreateVersion7(), 5)],
+            PlacedOn);
+
+        await Assert.That(result.IsError).IsFalse();
+        await Assert.That(result.Value.Lines.Count).IsEqualTo(2);
+    }
 }

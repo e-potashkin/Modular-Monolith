@@ -26,6 +26,12 @@ public sealed class PlaceOrderCommandHandler(
     : ICommandHandler<PlaceOrderCommand, Guid>
 {
     // PostgreSQL's SQLSTATE for a unique violation. Nothing else may take the recovery path.
+    //
+    // Not every unique violation is the reference index, though — the order-lines composite key
+    // raises the same SQLSTATE. Telling them apart by constraint name would mean naming the
+    // provider's exception type here, which this layer must not reference, so the recovery read is
+    // what distinguishes them instead: no order holding the reference means the violation was not
+    // ours, and ResolveLostRaceAsync rethrows the original rather than inventing a cause.
     private const string UniqueViolation = "23505";
 
     /// <inheritdoc />
@@ -62,7 +68,12 @@ public sealed class PlaceOrderCommandHandler(
         if (dispatchResult.Failures.Count > 0)
         {
             aggregate.MarkFollowUpPending();
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+
+            // CancellationToken.None, deliberately: the order is already committed, and this write
+            // is the only record that its follow-up is owed. A caller that disconnects mid-handler
+            // would otherwise cancel it, leaving an order that looks healthy in every query while
+            // the work is lost — and the next retry would report success and never redo it.
+            await unitOfWork.SaveChangesAsync(CancellationToken.None);
             return FollowUpIncomplete(aggregate.Id);
         }
 
@@ -103,7 +114,20 @@ public sealed class PlaceOrderCommandHandler(
         }
 
         tracked.ClearFollowUpPending();
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // The owed work is done; only the mark is stale, because something moved the row while
+            // the handler ran. Returning the catalog error keeps this an expected failure rather
+            // than an unmapped 500 for a request that finished its job. A further retry finds the
+            // work already done and clears the mark against the row as it now is.
+            return Refuse(tracked.Id, OrderErrors.OrderChangedConcurrently);
+        }
+
         return tracked.Id;
     }
 
@@ -123,11 +147,22 @@ public sealed class PlaceOrderCommandHandler(
 
         if (winner is null)
         {
-            // The violation was not the reference's index (or the winner is already gone): not ours to hide.
-            throw new InvalidOperationException("A unique violation was reported but no order holds the reference.", violation);
+            // The violation was not the reference's index — the order-lines key raises the same
+            // SQLSTATE — or the winner is already gone. Either way it is not ours to hide, and the
+            // original is rethrown so the failure surfaces as itself rather than under a cause this
+            // handler guessed at.
+            throw violation;
         }
 
-        return winner.HasSameLines(request.Lines) ? winner.Id : Refuse(winner.Id, OrderErrors.ReferenceAlreadyUsed);
+        if (!winner.HasSameLines(request.Lines))
+        {
+            return Refuse(winner.Id, OrderErrors.ReferenceAlreadyUsed);
+        }
+
+        // AC-04's one exception applies to the loser too (AC-13b). Answering success here would
+        // tell the caller the work is done and stop it retrying, and the winner's owed follow-up
+        // would never run again. Report it incomplete so the caller retries into the re-raise path.
+        return winner.FollowUpPending ? FollowUpIncomplete(winner.Id) : winner.Id;
     }
 
     private Error Refuse(Guid orderId, Error error)

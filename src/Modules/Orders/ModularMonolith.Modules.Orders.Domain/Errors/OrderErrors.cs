@@ -32,6 +32,11 @@ public static class OrderErrors
         code: "Orders.FollowUpIncomplete",
         description: "The order is stored, but its follow-up work is incomplete. Retry the same request.");
 
+    /// <summary>One product is named on more than one of the order's lines.</summary>
+    public static Error DuplicateProduct { get; } = Error.Validation(
+        code: "Orders.DuplicateProduct",
+        description: "A product may be named on only one order line.");
+
     /// <summary>
     /// The order's new status is stored, but the follow-up work for the move did not finish.
     /// </summary>
@@ -63,6 +68,16 @@ public static class OrderErrors
     /// <returns>The catalog error carrying the order identifier.</returns>
     public static Error TransitionFollowUpIncompleteFor(Guid orderId) =>
         Carrying(TransitionFollowUpIncomplete, orderId);
+
+    /// <summary>
+    /// <see cref="DuplicateProduct"/> naming the product that is repeated, in the description so a
+    /// caller reading the validation message can see which line to fix.
+    /// </summary>
+    /// <param name="productId">The product named on more than one line.</param>
+    /// <returns>The catalog error naming the repeated product.</returns>
+    public static Error DuplicateProductFor(Guid productId) => Error.Validation(
+        code: DuplicateProduct.Code,
+        description: $"The product {productId} is named on more than one line.");
 
     private static Error Carrying(Error error, Guid orderId) => Error.Failure(
         code: error.Code,
