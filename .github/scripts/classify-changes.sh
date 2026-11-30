@@ -50,6 +50,14 @@ else
       src/Modules/*)
         CODE=true
         ;;
+      # A feature's published contract is a build input, not prose: ContractFidelityTests reads
+      # docs/features/orders-write-side/contracts/openapi.yaml and fails when the contract
+      # publishes a string the service cannot send. Letting this fall through to the prose rule
+      # would skip the test job on exactly the change that test exists to catch. It needs no
+      # generator check: those scripts generate a throwaway module and read nothing under docs/.
+      docs/features/*/contracts/*)
+        CODE=true
+        ;;
       # Prose and editor settings. They reach no build.
       docs/*|.claude/*|.vscode/*|.idea/*)
         ;;
