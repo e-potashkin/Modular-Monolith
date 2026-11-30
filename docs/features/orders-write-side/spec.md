@@ -252,8 +252,13 @@ that this reference already names a different order
 
 **Given** a calling service whose first attempt has not yet completed
 **When** a second attempt carrying the same caller reference arrives at the same time
-**Then** exactly one order exists for that reference afterwards, and both attempts report success
-and return the same identifier
+**Then** exactly one order exists for that reference afterwards, and both attempts return the same
+identifier — reporting success, unless the attempt that stored the order left follow-up work
+unfinished, in which case AC-13b applies to the losing attempt too
+
+AC-04 carves that one exception and it reaches here as well. Answering the loser success for an
+order whose follow-up never ran tells the calling service to stop retrying, and the owed work is
+then lost for good — so the loser is told what the winner would have been told.
 
 ### AC-05 (US-03) — happy path, confirming an order
 
@@ -391,8 +396,15 @@ handler for one of its domain events then fails
 **When** the calling service is answered, and later retries the same placement
 **Then** the first answer reports failure and names the order as stored but incomplete, the order
 carries the fact that its follow-up work is unfinished, and the retry attempts that work again —
-reporting success with the identifier recorded the first time once the work finishes, and
-reporting failure again while it still fails
+reporting success with the identifier recorded the first time once the work finishes, reporting
+failure again while it still fails, and reporting a conflict when the work finished but another
+request moved the order before the unfinished-follow-up fact could be cleared
+
+The third answer exists because the work really did run. Reporting failure of the kind the second
+answer carries would invite a retry that re-runs work already done; reporting success would leave
+the order carrying a fact that is no longer true, with nothing to prompt the correction. The
+calling service is told the order moved and can read it again — and a further retry clears the
+fact, because the work is safe to repeat, which this criterion already requires of it.
 
 The Orders module registers no handler for its own events, as §1 states. The handler that fails
 in this criterion is one the shared kernel's own tests register. The unfinished-follow-up fact is

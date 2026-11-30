@@ -402,7 +402,11 @@ sequenceDiagram
             SK-->>Orders: the reference was taken while we were writing
             Orders->>SK: read that order again on a clean transaction
             SK-->>Orders: the order the other attempt stored
-            Orders-->>Host: the same identifier, so both attempts agree
+            alt the winner owes follow-up work
+                Orders-->>Host: the same identifier, reported incomplete (AC-13b)
+            else the winner is healthy
+                Orders-->>Host: the same identifier, so both attempts agree
+            end
         else the insert commits
             DB-->>SK: committed
             SK->>SK: publish OrderPlaced to every registered handler
@@ -449,7 +453,11 @@ sequenceDiagram
     alt the owed work now succeeds
         SK-->>Orders: every handler succeeded
         Orders->>SK: clear the unfinished-follow-up mark
-        Orders-->>Host: the identifier recorded the first time
+        alt the mark clears
+            Orders-->>Host: the identifier recorded the first time
+        else something moved the row first
+            Orders-->>Host: a conflict — the work ran, the mark is stale (AC-13b)
+        end
     else the owed work still fails
         Orders-->>Host: failure again, and the order is left for the next attempt
     end
