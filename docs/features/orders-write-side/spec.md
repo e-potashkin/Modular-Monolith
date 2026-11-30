@@ -545,21 +545,37 @@ repository rather than something a person did. A usage metric here would be inve
 
 ### Deferred at the `review` gate, 2026-11-30
 
-Fifteen stage-2 findings from `_review/review-2026-11-30.md` were deferred rather than fixed in
-this change. None of them is an acceptance-criterion gap; each is recorded with an owner and the
-stage it is due by.
+Fourteen findings from `_review/review-2026-11-30.md` were deferred rather than fixed in this
+change, each with an owner and the stage it is due by. The nine stage-1 findings that block the
+gate, and the ten documentation corrections, go back to `implement` as tasks T17–T22 instead.
 
-- [ ] **F9 — the retry's clearing save is unguarded.** `PlaceOrderCommandHandler.cs:106` saves
-  `ClearFollowUpPending()` with no `try`/`catch`, unlike the identical hazard both transition
-  handlers guard. Two concurrent retries of a pending order, or a retry racing a confirm, give one
-  of them `DbUpdateConcurrencyException` — a bare 500 with no `code`, raised *after* the follow-up
-  work already succeeded. — owner: Eugene Potashkin, due: before `sdd:ship`
-- [ ] **F10 — the `23505` recovery cannot tell the reference index from the order-lines key.**
-  `PlaceOrderCommandHandler.cs:57` keys only on SQLSTATE, so an `order_lines` primary-key violation
-  is treated as a reference race, finds no order, and throws a 500 naming the wrong cause
-  (`:127`). `Order.Place` also carries no at-most-one-line-per-product guard, which
-  `.claude/rules/system-design.md` asks the factory to hold. Reachable whenever the aggregate is
-  built outside the validated pipeline. — owner: Eugene Potashkin, due: before `sdd:ship`
+**Four of these carry their reviewer's stage-1 label.** They are deferred by an explicit decision,
+and the reason is recorded against each: none of them is a behaviour that fails an acceptance
+criterion. Two are missing test coverage for a clause whose behaviour is correct today; two are
+document wording that overstates what a script or a quality gate covers.
+
+- [ ] **F14 (stage-1) — AC-08's "can still be confirmed, cancelled" clause is untested.** Only the
+  "read" third is covered, and the one test over it is `[Arguments(true)]` only, so the cancel half
+  never runs. *Deferred because:* the behaviour is correct — nothing guards on `FollowUpPending` —
+  so this is a test that would stop a future regression rather than one that fails today. — owner:
+  Eugene Potashkin, due: before roadmap step 5
+- [ ] **F15 (stage-1) — the second HTTP e2e flow the test plan promises does not exist.** Confirm
+  and cancel run over HTTP only with persistence substituted, and against the real database only
+  below HTTP, so `sad.md` §6 flow 4 never runs end to end. *Deferred because:* both halves are
+  covered, each at its own level; what is missing is the seam between them, and T17 rewrites that
+  test file anyway. — owner: Eugene Potashkin, due: before roadmap step 5
+- [ ] **F16 (stage-1) — AC-14's "platform first" and "reports what it applied" are never exercised
+  with the Orders module present.** The module's migrations are only ever applied directly; the
+  host's `-- migrate` pass is tested with no module registered. §6's claim that
+  `verify-migration.sh` "already runs over every module present" is wrong — it blanks the tracked
+  modules first. *Deferred because:* the module-schema, own-history-table and reversibility halves
+  of AC-14 are properly covered; what is wrong is §6's description of which script covers what.
+  Fix the §6 wording or add the test. — owner: Eugene Potashkin, due: before roadmap step 5
+- [ ] **F17 (stage-1) — the Availability NFR row has no measurement.** `sad.md` QG-6 promises a
+  test asserting the readiness-check set is unchanged; nothing asserts it. *Deferred because:* the
+  fact itself holds — the diff changes that file by two `using` lines — so the target is met and
+  only its measurement is missing, which §6 ¶1 nonetheless calls decoration. — owner: Eugene
+  Potashkin, due: before roadmap step 6
 - [ ] **F11 — events of a unit of work that never committed survive on the tracked aggregate.**
   `DomainEventDispatchInterceptor` nulls its snapshot on failure but never clears the aggregates'
   events, and has no `TransactionRolledBack` hook, so a later successful save in the same scope
@@ -574,21 +590,6 @@ stage it is due by.
 - [ ] **F13 — a domain-event handler failure is recorded and never logged.** The exception is put
   on the scoped accumulator and nowhere else; the interceptor takes no `ILogger`. — owner: Eugene
   Potashkin, due: before roadmap step 5
-- [ ] **F14 — AC-08's "can still be confirmed, cancelled" clause is untested.** Only the "read"
-  third is covered; nothing transitions an order with `FollowUpPending = true`, so a future guard
-  on that flag would pass the suite. — owner: Eugene Potashkin, due: before `sdd:ship`
-- [ ] **F15 — the second HTTP e2e flow the test plan promises does not exist.** Confirm and cancel
-  run over HTTP only with persistence substituted, and against the real database only below HTTP,
-  so `sad.md` §6 flow 4 never runs end to end. — owner: Eugene Potashkin, due: before `sdd:ship`
-- [ ] **F16 — AC-14's "platform first" and "reports what it applied" are never exercised with the
-  Orders module present.** The module's migrations are only ever applied directly; the host's
-  `-- migrate` pass is tested with no module registered. §6's claim that `verify-migration.sh`
-  "already runs over every module present" is wrong — it blanks the tracked modules first. Fix the
-  §6 wording or add the test. — owner: Eugene Potashkin, due: before roadmap step 5
-- [ ] **F17 — the Availability NFR row has no measurement.** `sad.md` QG-6 promises a test
-  asserting the readiness-check set is unchanged; nothing asserts it. The fact holds, but §6 ¶1
-  says a target whose measurement is never built is decoration. — owner: Eugene Potashkin, due:
-  before roadmap step 6
 - [ ] **F18 — the ≤3-minute module-suite budget names a per-module CI job that does not exist.**
   The build runs the whole solution under a 20-minute timeout; the only per-module job builds a
   generated throwaway. Add a job over `solution-filters/Orders.slnf` or correct §6. — owner:
@@ -613,4 +614,7 @@ stage it is due by.
   (`OrdersController.cs:81-87`, `GetOrderQueryHandler.cs:40`). Task ids lead four test summaries,
   which `.claude/rules/csharp.md:18` forbids. `FollowUpProbe._calls` is an unsynchronised `List`
   appended from an event handler while its sibling `LogCapture` locks. — owner: Eugene Potashkin,
+  due: before roadmap step 5
+- [ ] **F33 — the round-trip budget is stated "per order command", but only placement is
+  counted.** Nothing measures the confirm or cancel command's trips. — owner: Eugene Potashkin,
   due: before roadmap step 5

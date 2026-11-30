@@ -314,6 +314,135 @@
       ],
       "file": "docs/features/orders-write-side/tasks/t16-remove-sample-markers.md",
       "status": "done"
+    },
+    {
+      "id": "T17",
+      "title": "Report a failed follow-up on the transition path",
+      "layer": "application",
+      "deps": [
+        "T9"
+      ],
+      "acs": [
+        "AC-13",
+        "AC-13b"
+      ],
+      "dod": "Confirm and cancel return FollowUpIncompleteFor(order.Id) when a domain-event handler failed after the commit; openapi.yaml declares the 500 on both routes; the characterisation test in ConfirmCancelOrderTests is replaced by one that pins the caller's answer and runs both argument rows",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/ConfirmOrder",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/CancelOrder",
+        "docs/features/orders-write-side/contracts/openapi.yaml",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/ConfirmCancelOrderTests.cs"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "todo",
+      "origin": "review-2026-11-30: F1"
+    },
+    {
+      "id": "T18",
+      "title": "Close the placement path's four recovery defects",
+      "layer": "application",
+      "deps": [
+        "T8"
+      ],
+      "acs": [
+        "AC-04",
+        "AC-13b",
+        "AC-02b"
+      ],
+      "dod": "A lost race whose winner has FollowUpPending returns FollowUpIncomplete rather than success; the MarkFollowUpPending save uses CancellationToken.None; the clearing save is guarded and returns OrderChangedConcurrently; the 23505 catch is narrowed by constraint name; Order.Place carries the at-most-one-line-per-product guard",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/PlaceOrder/PlaceOrderCommandHandler.cs",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Entities/Order.cs"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "todo",
+      "origin": "review-2026-11-30: F2, F3, F9, F10"
+    },
+    {
+      "id": "T19",
+      "title": "Put the retry back inside the round-trip budget",
+      "layer": "application",
+      "deps": [
+        "T18"
+      ],
+      "acs": [
+        "AC-13b",
+        "AC-01"
+      ],
+      "dod": "The retry reads once through GetTrackingQueryable() instead of an untracked read plus GetByIdAsync; PlaceOrderRoundTripTests asserts 2 on that path and its comment matches; sad.md flow 2 is restored rather than amended",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/PlaceOrder/PlaceOrderCommandHandler.cs",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/PlaceOrderRoundTripTests.cs"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "todo",
+      "origin": "review-2026-11-30: F31"
+    },
+    {
+      "id": "T20",
+      "title": "Stop generating ProductId, and make AC-03's contracted message true",
+      "layer": "infrastructure",
+      "deps": [
+        "T6",
+        "T7"
+      ],
+      "acs": [
+        "AC-11",
+        "AC-03"
+      ],
+      "dod": "OrderConfiguration marks ProductId ValueGeneratedNever and the snapshot is regenerated; an integration test posts the all-zero uuid and reads it back unchanged; the NotEmpty() on Lines carries the message openapi.yaml documents and a test asserts that exact string",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/Persistence/OrderConfiguration.cs",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/PlaceOrder/PlaceOrderCommandValidator.cs"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "todo",
+      "origin": "review-2026-11-30: F4, F6"
+    },
+    {
+      "id": "T21",
+      "title": "Pin AC-02's two model-binding cases",
+      "layer": "test",
+      "deps": [
+        "T7"
+      ],
+      "acs": [
+        "AC-02"
+      ],
+      "dod": "One API test per case posts raw JSON with a non-GUID productId and a fractional quantity, asserting 400 and the failing property key in errors",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests/OrdersEndpointTests.cs"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "todo",
+      "origin": "review-2026-11-30: F7"
+    },
+    {
+      "id": "T22",
+      "title": "Correct every document the implementation outran",
+      "layer": "docs",
+      "deps": [
+        "T17",
+        "T19",
+        "T20"
+      ],
+      "acs": [
+        "AC-12"
+      ],
+      "dod": "The Orders README describes the worked module; system-design.md and Order.cs no longer say the dispatcher is unbuilt; database.md, data-model.md, ADR-0003 and the staged migration carry the shadow-property xmin shape; ADR-0006 is superseded and sad.md corrected; spec.md leaves Draft with both open questions ticked; ADR-0001's delegate-cache claim is dropped; sad.md's DEFAULT false row, testing.md's three-rule claim and database.md's retry rule are corrected; security.md sanctions the generated example endpoint; database.md records the AC-13b SaveChanges exception",
+      "files_hint": [
+        "src/Modules/Orders/README.md",
+        ".claude/rules/system-design.md",
+        ".claude/rules/database.md",
+        ".claude/rules/testing.md",
+        ".claude/rules/security.md",
+        "docs/features/orders-write-side/sad.md",
+        "docs/features/orders-write-side/spec.md",
+        "docs/features/orders-write-side/adr"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "todo",
+      "origin": "review-2026-11-30: F5, F8, F20, F21, F22, F23, F24, F25, F26, F32"
     }
   ]
 }
