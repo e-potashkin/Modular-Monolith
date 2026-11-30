@@ -11,9 +11,10 @@ using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 namespace ModularMonolith.Modules.Orders.ApiTests;
 
 /// <summary>
-/// The example operation, called over HTTP. AC-12: it answers in a deployment that supplies no
-/// authentication scheme, because the sample opts out. AC-02: it answers to an authenticated
-/// caller. The base controller renders a validation failure in one place.
+/// The module's own operations, called over HTTP. AC-10: they answer in a deployment that
+/// supplies no authentication scheme, because every Orders endpoint opts out with
+/// [AllowAnonymous] by decision, and they answer an authenticated caller just the same. The base
+/// controller renders a validation failure in one place.
 /// </summary>
 public sealed class OrdersControllerTests
 {
@@ -22,7 +23,7 @@ public sealed class OrdersControllerTests
     [Test]
     public async Task The_operation_answers_when_no_authentication_scheme_is_configured()
     {
-        // The skeleton supplies no scheme. Without the sample's [AllowAnonymous] the inherited
+        // The skeleton supplies no scheme. Without this controller's [AllowAnonymous] the inherited
         // [Authorize] has nothing to challenge with, so the request raises rather than answering.
         await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
 

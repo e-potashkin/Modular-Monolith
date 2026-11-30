@@ -216,7 +216,7 @@ public static class ModuleBoundaryRules
             .Where(IsReadableSource)
             .Where(file => File.ReadAllText(file).Contains(SampleMarker, StringComparison.Ordinal))
             .Order(StringComparer.Ordinal)
-            .Select(file => $"{SampleMarkerRule}: '{file}' still carries the sample marker — delete the sample.")];
+            .Select(file => $"{SampleMarkerRule}: '{file}' still carries the sample marker — replace the sample.")];
     }
 
     private static bool IsReadableSource(string path) =>

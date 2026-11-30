@@ -9,9 +9,12 @@ namespace ModularMonolith.ArchitectureTests;
 /// copy the sample's shape instead of the repository's own.
 ///
 /// **A freshly generated module arrives with its markers and turns this suite red until its
-/// author deletes the samples.** That is the rule working, not a false alarm: the generator's
-/// README names deleting them as the first step. No automated job hits it — the generator's CI
-/// jobs build and test the generated module alone, never the repository's architecture suite.
+/// author replaces the samples.** That is the rule working, not a false alarm: the module's own
+/// README tells its author to replace the sample slice before writing anything of their own.
+///
+/// The generator's own CI jobs never reach this suite — they build and test the generated module
+/// alone. The repository's build does, over whatever is committed, so a change that commits a
+/// generated module keeps this red until its samples are replaced. That is the intended answer.
 ///
 /// Like every rule here it is proven against a deliberately broken fixture, because the sweep over
 /// the real tree passes vacuously once the tree is clean.

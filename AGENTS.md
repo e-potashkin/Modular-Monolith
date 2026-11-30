@@ -52,8 +52,8 @@ reaching infrastructure or the API. For modules, `ModuleBoundaryTests.cs` enforc
 every module present — R1 every project under `src/Modules/` is a declared dependency of the host,
 R2 a module's domain references neither the mediator nor the ORM (rule 8), R3 no module reaches
 into another module's internals though its contracts are open (rule 4), R4 a module's application
-layer reaches neither its infrastructure nor its API, and R5 every module source file's namespace
-matches its folder. `SampleMarkerTests.cs` adds R6 over `src/` and `shared/` as a whole: no file
+project does not reference the shared kernel's Infrastructure, and R5 every module source file's
+namespace matches its folder. `SampleMarkerTests.cs` adds R6 over `src/` and `shared/` as a whole: no file
 still carries the generator's sample marker. They stopped being vacuous when the first module
 landed, and each one also has a test that fails against a deliberately broken fixture.
 
@@ -83,8 +83,10 @@ The generator emits a sample headed `// SAMPLE: delete this file`, and its autho
 Orders module is what that author's module should look like afterwards, so no file under `src/` or
 `shared/` carries the marker — boundary rule R6 (`SampleMarkerTests`) fails the build if one
 reappears, and the same rule checks that `.template/module/content/` still carries its own. **A
-freshly generated module arrives with its markers and turns that suite red until its author deletes
-the samples.** That is the rule working; the generator's own CI jobs never run this suite.
+freshly generated module arrives with its markers and turns that suite red until its author
+replaces the samples.** That is the rule working. The generator's own CI jobs never reach this
+suite, but the repository's build does, so a change that commits a generated module stays red
+until its samples are replaced.
 
 Five conventions are worked through rather than described. Copy these:
 
@@ -96,8 +98,8 @@ Five conventions are worked through rather than described. Copy these:
 | A transition safe when two callers race | the `xmin` concurrency token in `OrderConfiguration`, proved by `OrderRaceTests` |
 | A raised domain event reaching a handler | `DomainEventDispatchInterceptor` in the shared kernel — the Orders module registers no handler for its own events |
 
-The fifth is in the shared kernel on purpose: a module that handled its own domain events would
-teach the loop the skeleton does not want.
+The fifth is in the shared kernel on purpose: spec §1 holds the Orders module to registering no
+handler for its own events, so the only place a raised event can be seen reaching one is there.
 
 ## Conventions
 
