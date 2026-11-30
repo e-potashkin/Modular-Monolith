@@ -18,17 +18,18 @@ info:
     in the `code` extension, and a module maps no status code of its own
     (`AGENTS.md`; `.claude/rules/csharp.md`). The contract describes what the service emits.
 
-    **An order belongs to nobody.** The module reads no claim and no caller identity, so any
-    authenticated caller may act on any order whose identifier it holds. That is a decision about
-    the example, stated in `spec.md` §1 and §3 — and the first thing a service built from this
-    skeleton must close.
+    **This API requires no authentication, by decision** (`spec.md` AC-10). Every Orders endpoint
+    carries `[AllowAnonymous]`, because the skeleton registers no authentication scheme and an
+    example nobody can call teaches nothing. An order also belongs to nobody: the module reads no
+    claim and no caller identity. **So anyone who can reach this service can place, confirm, cancel
+    and read any order — it must not be deployed where it can be reached.** The shared
+    `ApiController` still carries `[Authorize]`, so the closed default a real endpoint inherits is
+    untouched; a service built from this skeleton deletes the opt-out with the example and adds the
+    scheme it chooses.
 
 servers:
   - url: /
     description: The service itself; the module declares no host of its own.
-
-security:
-  - BearerAuth: []
 
 tags:
   - name: Orders
@@ -83,8 +84,6 @@ paths:
                 id: "0199a0d0-1111-7000-8000-000000000001"
         '400':
           $ref: '#/components/responses/ValidationFailed'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
         '409':
           description: |
             The caller reference already names a **different** order — same reference, different
@@ -140,8 +139,6 @@ paths:
                 lines:
                   - productId: "0199a0d0-0000-7000-8000-000000000001"
                     quantity: 3
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/OrderNotFound'
 
@@ -163,8 +160,6 @@ paths:
       responses:
         '204':
           description: The order is confirmed.
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/OrderNotFound'
         '409':
@@ -184,30 +179,12 @@ paths:
       responses:
         '204':
           description: The order is cancelled.
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/OrderNotFound'
         '409':
           $ref: '#/components/responses/TransitionRefused'
 
 components:
-
-  securitySchemes:
-    BearerAuth:
-      type: http
-      scheme: bearer
-      description: |
-        **The skeleton chooses no authentication scheme.** `.claude/rules/security.md` states that a
-        scheme is a decision of the service built from this skeleton, and the host leaves the
-        pipeline position where a deployment adds its own. This entry is declared so the document is
-        usable by generators and so every operation can carry a `security` requirement; it is **not**
-        a claim that the skeleton selected bearer tokens. A deployment replaces it with the scheme it
-        chose. See `api-sync-report.md`, which records this as a deliberate deviation.
-
-        What the skeleton does decide is the posture: `ApiController` carries `[Authorize]`, the
-        Orders module adds no `[AllowAnonymous]`, and a deployment that registers no scheme gets a
-        service whose endpoints cannot be satisfied.
 
   parameters:
     OrderId:
@@ -221,19 +198,6 @@ components:
       example: "0199a0d0-1111-7000-8000-000000000001"
 
   responses:
-    Unauthenticated:
-      description: |
-        The deployment's authentication scheme did not authenticate the caller, so no action is
-        taken and nothing changes (AC-10, §6 flow 3). The module decides nothing here — the posture
-        is the shared `ApiController`'s.
-      content:
-        application/problem+json:
-          schema:
-            $ref: '#/components/schemas/ProblemDetails'
-          example:
-            title: "Unauthorized"
-            status: 401
-
     OrderNotFound:
       description: No order carries that identifier, and nothing changed (AC-07, AC-09).
       content:
