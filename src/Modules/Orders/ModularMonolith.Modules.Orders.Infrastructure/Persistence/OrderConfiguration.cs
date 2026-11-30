@@ -29,8 +29,6 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Aggregate>
         // The provider treats xmin as a system column, so no migration creates it.
         builder.Property<uint>("xmin").IsRowVersion();
 
-        builder.Ignore(aggregate => aggregate.DomainEvents);
-
         // The lines belong to the next migration; its OwnsMany mapping replaces this Ignore.
         builder.Ignore(aggregate => aggregate.Lines);
     }

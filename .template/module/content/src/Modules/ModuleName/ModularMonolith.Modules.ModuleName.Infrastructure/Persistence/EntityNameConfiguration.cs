@@ -19,6 +19,5 @@ public sealed class EntityNameConfiguration : IEntityTypeConfiguration<Aggregate
         builder.Property(aggregate => aggregate.Id).ValueGeneratedNever();
         builder.Property(aggregate => aggregate.Reference).IsRequired().HasMaxLength(Aggregate.ReferenceMaxLength);
         builder.Property(aggregate => aggregate.PlacedOn).IsRequired();
-        builder.Ignore(aggregate => aggregate.DomainEvents);
     }
 }
