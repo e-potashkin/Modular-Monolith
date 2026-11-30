@@ -7,7 +7,6 @@ using ModularMonolith.Modules.Orders.Application.Commands.ConfirmOrder;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Events;
 using ModularMonolith.SharedKernel.Application.Persistence;
-using ModularMonolith.SharedKernel.Infrastructure.Persistence;
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;

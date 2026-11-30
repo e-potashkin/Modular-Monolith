@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using ModularMonolith.Modules.Orders.Application.Queries.GetOrder;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Errors;
-using ModularMonolith.Modules.Orders.Infrastructure;
 using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 using static ModularMonolith.Modules.Orders.IntegrationTests.TransitionTestKit;
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;

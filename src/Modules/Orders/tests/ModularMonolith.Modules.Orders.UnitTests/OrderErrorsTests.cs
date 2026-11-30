@@ -1,10 +1,5 @@
 using System.Reflection;
 using ErrorOr;
-using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
-
-using ModularMonolith.Modules.Orders.Domain.Entities;
-using ModularMonolith.Modules.Orders.Domain.Errors;
-
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.UnitTests;

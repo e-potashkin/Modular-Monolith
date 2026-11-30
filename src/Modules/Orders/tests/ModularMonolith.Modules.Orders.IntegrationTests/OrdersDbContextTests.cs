@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using ModularMonolith.Modules.Orders.Api;
-using ModularMonolith.Modules.Orders.Infrastructure;
 using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
