@@ -406,6 +406,15 @@ the order carrying a fact that is no longer true, with nothing to prompt the cor
 calling service is told the order moved and can read it again — and a further retry clears the
 fact, because the work is safe to repeat, which this criterion already requires of it.
 
+**The first answer carries the same conflict for the opposite reason, and it is weaker.** Writing
+the unfinished-follow-up fact can itself lose a race, and the system re-reads and re-applies it a
+bounded number of times before giving up. If every attempt loses, the fact is never recorded: the
+follow-up work failed, the order looks healthy, and a later retry therefore reports success and
+re-runs nothing. The calling service is told the order moved, and that answer is **the only notice
+the owed work exists** — acting on it means reconciling that order by hand rather than retrying.
+This is the one path on which the guarantee above does not hold, and it is accepted here because
+every alternative loses the same work while saying less about it.
+
 The Orders module registers no handler for its own events, as §1 states. The handler that fails
 in this criterion is one the shared kernel's own tests register. The unfinished-follow-up fact is
 written by the placement path whenever any handler for that unit of work fails after the commit,

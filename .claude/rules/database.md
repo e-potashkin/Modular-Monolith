@@ -63,10 +63,13 @@ paths:
   - **Do not retry** when the winner's change may have made the operation invalid. A state
     transition is that case: the Orders module returns `OrderChangedConcurrently` for the caller to
     decide afresh — see ADR-0003 under `docs/features/orders-write-side/adr/`.
-  - A bounded retry needs an answer for exhausting its budget, and it is not the error the retry
-    was avoiding. The placement answers `OrderChangedConcurrently` there, because the mark is then
-    genuinely unwritten and telling the caller its follow-up is owed would invite a retry that
-    reports success.
+  - A bounded retry needs an answer for exhausting its budget, and that answer deserves the same
+    scrutiny as the retry. The placement returns `OrderChangedConcurrently`, which is honest about
+    what happened and nothing more: on that path the mark is genuinely unwritten, so the owed work
+    is lost whatever code is returned, and claiming the follow-up is recorded as owed would invite
+    a retry that reports success and runs nothing. **Decide what an exhausted budget answers, and
+    write down what it costs** — a retry that silently degrades into the failure it was added to
+    prevent is worse than no retry.
   - In a background job a concurrency failure usually means another writer won — log and skip
     rather than error.
 

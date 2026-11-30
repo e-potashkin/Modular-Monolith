@@ -498,7 +498,7 @@
       "acs": [
         "AC-02b"
       ],
-      "dod": "The validator answers with the catalog's wording, which is the wording openapi.yaml publishes, pinned by a test shaped like the AC-03 one. DuplicateProductFor goes through Carrying with a productId metadata key, so Orders.DuplicateProduct carries one description.",
+      "dod": "The validator answers with the catalog's wording, which is the wording openapi.yaml publishes, pinned by a test shaped like the AC-03 one. DuplicateProductFor keeps the product in its description rather than moving it to metadata: ValidationBehavior rebuilds a validator failure as Error.Validation(propertyName, message) and keeps no metadata, so the description is the only channel that reaches the caller, and AC-02b requires telling them which product is repeated. Deviation from the review's G5 verdict, decided by the owner on 2026-11-30; the catalog header records why this entry differs from every other \u2026For helper.",
       "files_hint": [
         "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/PlaceOrder/PlaceOrderCommandValidator.cs",
         "src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Errors/OrderErrors.cs",

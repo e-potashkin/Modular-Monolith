@@ -90,11 +90,17 @@ paths:
 
             - `Orders.ReferenceAlreadyUsed` — the caller reference already names a **different**
               order: same reference, different lines or quantities (AC-04c, §6 flow 1).
-            - `Orders.OrderChangedConcurrently` — a retry re-ran the owed follow-up work
-              successfully, and something moved the order's row before the mark could be cleared
-              (AC-13b). The work is done; the order still carries `followUpPending`. Send the
-              placement again to clear it — the work is safe to repeat, which is what AC-13b
-              requires of it.
+            - `Orders.OrderChangedConcurrently` — another request moved the order's row while
+              this one was writing the unfinished-follow-up fact (AC-13b). Two situations answer
+              this way, and they differ in what the caller should do:
+              - **A retry's mark could not be cleared.** The owed work ran successfully; only the
+                fact is stale. The order still carries `followUpPending`, so sending the placement
+                again clears it — the work is safe to repeat, which AC-13b requires of it.
+              - **A first placement's mark could not be written at all**, after a bounded
+                re-read-and-re-apply lost every attempt. The follow-up work **failed** and the
+                order does **not** carry `followUpPending`, so sending the placement again reports
+                success and re-runs nothing. The owed work is not recorded anywhere; this answer is
+                the only notice of it, and acting on it means reconciling the order by hand.
           content:
             application/problem+json:
               schema:

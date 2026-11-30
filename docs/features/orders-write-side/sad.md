@@ -449,10 +449,20 @@ sequenceDiagram
     Note over SK: every handler runs even after one of them fails
     SK-->>Orders: the collected handler failures
     Orders->>SK: leave this order marked as owing follow-up work
-    SK->>DB: persist that the follow-up work is unfinished
-    Note over Orders,DB: whether the mark is written here or already with the insert is open, see section 11
-    Orders-->>Host: failure, naming the order as stored but incomplete
-    Host-->>Caller: failure, and the order identifier it did record
+    alt the mark is written
+        SK->>DB: persist that the follow-up work is unfinished
+        Orders-->>Host: failure, naming the order as stored but incomplete
+    else a rival moved the row first
+        Orders->>SK: re-read the order and apply the mark again, bounded
+        alt an attempt wins
+            SK->>DB: persist that the follow-up work is unfinished
+            Orders-->>Host: failure, naming the order as stored but incomplete
+        else every attempt loses
+            Orders-->>Host: a conflict — the work is owed and could not be recorded (AC-13b)
+            Note over Orders,Host: this answer is the only notice the work exists; a later retry sees a healthy order
+        end
+    end
+    Host-->>Caller: the outcome, and the order identifier it did record
 
     Caller->>Host: retry the same placement
     Host->>Orders: place-order command
@@ -770,7 +780,7 @@ such a service uses.
 | ID strategy | GUID version 7 from `Guid.CreateVersion7()`, assigned in the application, never by the database. | `AGENTS.md` |
 | Validation layering | Shape and range in a FluentValidation validator run by `ValidationBehavior` — reference length, quantity bounds, line count, product identifier shape, duplicate product. Business rules as guard predicates on the aggregate. Uniqueness in the database, as a unique index. A query takes no validator. | `.claude/rules/system-design.md`; ADR-0002 |
 | Lifecycle guards | One predicate, `IsValidTransition(OrderStatus target)`, holding the table of permitted moves, rather than a `CanConfirm()` / `CanCancel()` pair. A new state needs no new predicate. Guards never throw; the handler asks and returns the matching `OrderErrors` value. | `.claude/rules/system-design.md`; this row |
-| Concurrency | Optimistic, with `xmin` as the token. On conflict the handler returns `OrderErrors.OrderChangedConcurrently` and does **not** retry. This deviates from `.claude/rules/database.md` — see §11. | ADR-0003 |
+| Concurrency | Optimistic, with `xmin` as the token. Whether to retry is the use case's decision, and this module works both answers: a **transition** returns `OrderErrors.OrderChangedConcurrently` without retrying, because the winner's change may have made the move invalid (ADR-0003), while writing the **unfinished-follow-up fact** is re-read and re-applied, bounded, because it stays true however the rival left the row. `.claude/rules/database.md` names both as its worked examples. | ADR-0003 |
 | Domain events | Raised by named aggregate methods, never assigned. Dispatched by the shared-kernel interceptor after the unit of work commits, in **one pass** — an event raised by a handler is not dispatched in the same pass. Every handler runs even after one fails; failures are collected and returned, not thrown. | ADR-0001 |
 | Persistence access | A command that mutates an order loads it through `GetTrackingQueryable()`, mutates through a named aggregate method, and saves through the module's `IUnitOfWork` — tracked, so EF sees the change and the dispatcher finds the aggregate in the `ChangeTracker`. ADR-0002's check-before-execute uses `GetTrackingQueryable()` too: one read serves both the comparison and the re-raise a retry owing follow-up work performs, which is what keeps the command inside §6's round-trip budget. `.claude/rules/performance.md` records that as its one sanctioned exception to the untracked-read rule. The query reads through `GetQueryable()` — untracked — and projects into its DTO before materialising. No EF entity is ever serialised. | ADR-0006; `.claude/rules/performance.md` |
 | Observability | Serilog plus OTLP behind `OTEL_EXPORTER_OTLP_ENDPOINT`. One span per use case plus the database boundary. No identifier, caller reference or payload as a span attribute — high cardinality and caller-supplied at once. | `.claude/rules/performance.md`; `.claude/rules/security.md` |
@@ -836,8 +846,8 @@ round-trip counter and the two concurrency tests are deterministic and **do fail
   and assert that the second still ran, that the command returned failure, and that the order
   carries the unfinished-follow-up fact; then a second pass asserting the retry clears it on success
   and leaves it on failure. `spec.md` §6 sets no number here — the guarantee is behavioural, and the
-  test is the specification. The **storage** of that fact is the §11 open question; the behaviour
-  these tests assert is not open.
+  test is the specification. The **storage** of that fact was settled on 2026-11-28 — a
+  `FollowUpPending` boolean on the order, §11 — and the behaviour these tests assert never was.
 
 **QG-4. Efficiency of the command and query paths** *(serving quality goal 1 — a correctness
 mechanism nobody can afford is a mechanism that gets removed)*

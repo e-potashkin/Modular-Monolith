@@ -150,9 +150,12 @@ public sealed class PlaceOrderCommandHandler(
             }
         }
 
-        // The budget is spent and the mark is genuinely unwritten, so the caller is told the order
-        // moved rather than that its follow-up is owed — the latter invites a retry that would
-        // report success and run nothing.
+        // The budget is spent and the mark is genuinely unwritten. Be clear about what this costs:
+        // the owed work is lost on this path whatever is returned, because a later retry reads a
+        // healthy order and reports success. This answer is the only notice the work exists, so it
+        // says the one thing that is true — the order moved under us — rather than claiming the
+        // follow-up is recorded as owed, which would invite exactly the retry that runs nothing.
+        // AC-13b names this path and the contract's 409 separates it from the recoverable case.
         return Refuse(orderId, OrderErrors.OrderChangedConcurrently);
     }
 
