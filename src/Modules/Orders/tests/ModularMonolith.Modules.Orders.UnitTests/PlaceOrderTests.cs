@@ -1,11 +1,14 @@
+using System.Linq.Expressions;
 using ErrorOr;
 using MediatR;
+using Microsoft.EntityFrameworkCore.Query;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ModularMonolith.Modules.Orders.Application;
 using ModularMonolith.Modules.Orders.Domain;
 using ModularMonolith.SharedKernel.Application;
 using ModularMonolith.SharedKernel.Application.Persistence;
+using ModularMonolith.SharedKernel.Infrastructure.Persistence;
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
 
 namespace ModularMonolith.Modules.Orders.UnitTests;
@@ -73,6 +76,9 @@ public sealed class PlaceOrderTests
             .AddApplication()
             .AddSingleton<IRepository<Aggregate>>(repository)
             .AddSingleton<IUnitOfWork>(unitOfWork)
+
+            // The host registers the dispatcher's outcome scoped; no dispatcher runs here, so it stays empty.
+            .AddScoped<DomainEventDispatchResult>()
             .AddSingleton<TimeProvider>(new FixedTimeProvider(Now))
             .BuildServiceProvider();
 
@@ -91,9 +97,10 @@ public sealed class PlaceOrderTests
         public Task<Aggregate?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult(Added.FirstOrDefault(a => a.Id == id));
 
-        public IQueryable<Aggregate> GetQueryable() => Added.AsQueryable();
+        // The handler reads through EF's async operators, which refuse a plain in-memory query.
+        public IQueryable<Aggregate> GetQueryable() => new AsyncQueryable<Aggregate>(Added.AsQueryable());
 
-        public IQueryable<Aggregate> GetTrackingQueryable() => Added.AsQueryable();
+        public IQueryable<Aggregate> GetTrackingQueryable() => new AsyncQueryable<Aggregate>(Added.AsQueryable());
 
         public void Add(Aggregate aggregate) => Added.Add(aggregate);
 
@@ -109,5 +116,43 @@ public sealed class PlaceOrderTests
             Saves++;
             return Task.FromResult(1);
         }
+    }
+
+    /// <summary>Wraps an in-memory query so EF's async operators can run over it.</summary>
+    /// <typeparam name="T">The element type.</typeparam>
+    private sealed class AsyncQueryable<T>(IQueryable<T> inner) : IOrderedQueryable<T>, IAsyncQueryProvider
+    {
+        public Type ElementType => inner.ElementType;
+
+        public Expression Expression => inner.Expression;
+
+        public IQueryProvider Provider => this;
+
+        public IQueryable CreateQuery(Expression expression) => inner.Provider.CreateQuery(expression);
+
+        public IQueryable<TElement> CreateQuery<TElement>(Expression expression) =>
+            new AsyncQueryable<TElement>(inner.Provider.CreateQuery<TElement>(expression));
+
+        public object? Execute(Expression expression) => inner.Provider.Execute(expression);
+
+        public TResult Execute<TResult>(Expression expression) => inner.Provider.Execute<TResult>(expression);
+
+        public TResult ExecuteAsync<TResult>(Expression expression, CancellationToken cancellationToken)
+        {
+            var resultType = typeof(TResult).GetGenericArguments()[0];
+            var result = typeof(IQueryProvider)
+                .GetMethod(nameof(IQueryProvider.Execute), 1, [typeof(Expression)])!
+                .MakeGenericMethod(resultType)
+                .Invoke(inner.Provider, [expression]);
+
+            return (TResult)typeof(Task)
+                .GetMethod(nameof(Task.FromResult))!
+                .MakeGenericMethod(resultType)
+                .Invoke(null, [result])!;
+        }
+
+        public IEnumerator<T> GetEnumerator() => inner.GetEnumerator();
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 }

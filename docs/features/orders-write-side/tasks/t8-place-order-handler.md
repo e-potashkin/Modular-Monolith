@@ -9,8 +9,8 @@ files_hint: ["src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Orde
 owner: "Eugene Potashkin"
 estimate: "L"
 context_budget: "L"   # justified: the retry, the race backstop and the post-commit failure are one indivisible path — splitting them leaves a handler that cannot be committed green
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 # T8 — Place an order retry-safely, with the module's error catalog
 

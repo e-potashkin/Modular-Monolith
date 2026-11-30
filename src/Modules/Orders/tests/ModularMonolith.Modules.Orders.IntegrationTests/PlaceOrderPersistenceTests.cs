@@ -27,12 +27,13 @@ public sealed class PlaceOrderPersistenceTests
     {
         OrdersDatabase.SkipIfUnavailable();
 
-        await using var context = OrdersDatabase.NewContext();
-        var placedOn = new DateTimeOffset(2026, 11, 27, 10, 15, 0, TimeSpan.Zero);
-        var handler = new PlaceOrderCommandHandler(new OrderRepository(context), context, new FixedTimeProvider(placedOn));
+        // The handler's dependencies are the container's business, so the test composes the module
+        // as the host does and places through the mediator rather than constructing the handler.
+        await using var harness = PlaceOrderHarness.Create();
+        var placedOn = PlaceOrderHarness.Now;
         var line = new OrderLine(Guid.CreateVersion7(), 3);
 
-        var result = await handler.Handle(new PlaceOrderCommand("reference-1", [line]), cancellationToken);
+        var result = await harness.PlaceAsync("reference-1", [line], cancellationToken);
 
         await using var reading = OrdersDatabase.NewContext();
         var stored = await reading.Set<Aggregate>().SingleAsync();
@@ -84,10 +85,5 @@ public sealed class PlaceOrderPersistenceTests
 
         await Assert.That(async () => await context.SaveChangesAsync(cancellationToken))
             .Throws<DbUpdateException>();
-    }
-
-    private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
     }
 }

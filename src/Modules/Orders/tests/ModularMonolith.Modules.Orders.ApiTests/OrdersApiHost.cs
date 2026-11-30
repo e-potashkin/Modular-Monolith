@@ -8,6 +8,7 @@ using ModularMonolith.Modules.Orders.Api;
 using ModularMonolith.Modules.Orders.Application;
 using ModularMonolith.SharedKernel.Application;
 using ModularMonolith.SharedKernel.Application.Persistence;
+using ModularMonolith.SharedKernel.Infrastructure.Persistence;
 using NSubstitute;
 
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
@@ -50,9 +51,13 @@ internal sealed class OrdersApiHost : IAsyncDisposable
 
         var repository = Substitute.For<IRepository<Aggregate>>();
 
+        // The handler checks for the reference first: no order holds it.
+        repository.GetQueryable().Returns(_ => new AsyncQueryable<Aggregate>(Array.Empty<Aggregate>().AsQueryable()));
+
         builder.Services.AddSharedApplication(typeof(PlaceOrderCommand).Assembly);
         builder.Services.AddScoped(_ => repository);
         builder.Services.AddScoped(_ => Substitute.For<IUnitOfWork>());
+        builder.Services.AddScoped<DomainEventDispatchResult>();
         builder.Services.AddApi();
         builder.Services.AddControllers()
             .AddApplicationPart(typeof(OrdersController).Assembly)

@@ -158,7 +158,7 @@
         "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"
       ],
       "file": "docs/features/orders-write-side/tasks/t8-place-order-handler.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T9",

@@ -104,9 +104,36 @@ public class Order : AggregateRoot
         Raise(new OrderCancelled(Id, occurredOn));
     }
 
+    /// <summary>
+    /// Whether <paramref name="other"/> holds the same products in the same quantities. The order
+    /// of the lines does not matter.
+    /// </summary>
+    /// <param name="other">The lines to compare with this order's.</param>
+    /// <returns><c>true</c> when every product has the same total quantity on both sides.</returns>
+    public bool HasSameLines(IReadOnlyCollection<OrderLine> other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+
+        var mine = Totals(_lines);
+        var theirs = Totals(other);
+
+        return mine.Count == theirs.Count
+            && mine.All(pair => theirs.TryGetValue(pair.Key, out var quantity) && quantity == pair.Value);
+    }
+
+    /// <summary>
+    /// Raises <see cref="OrderPlaced"/> again so a retry can re-deliver follow-up work that failed
+    /// after the first commit. The dispatcher clears an event before it publishes, so a failed
+    /// handler leaves nothing on the aggregate for the retry to find; this puts it back.
+    /// </summary>
+    public void ReraisePlaced() => Raise(new OrderPlaced(Id, PlacedOn, [.. _lines]));
+
     /// <summary>Records that a follow-up for this order is owed.</summary>
     public void MarkFollowUpPending() => FollowUpPending = true;
 
     /// <summary>Records that the owed follow-up was handled.</summary>
     public void ClearFollowUpPending() => FollowUpPending = false;
+
+    private static Dictionary<Guid, int> Totals(IEnumerable<OrderLine> lines) =>
+        lines.GroupBy(line => line.ProductId).ToDictionary(group => group.Key, group => group.Sum(line => line.Quantity));
 }
