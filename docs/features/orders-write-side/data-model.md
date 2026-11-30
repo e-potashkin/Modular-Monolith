@@ -62,7 +62,7 @@ Aggregate root. Every column below is created by this feature's first migration.
 | `PlacedOn` | `timestamp with time zone` | NOT NULL | The system's own moment, never the caller's (AC-01) |
 | `Status` | `integer` | NOT NULL | `0` placed, `1` confirmed, `2` cancelled. EF Core's default enum mapping; the repository has no enum precedent and no naming convention configured, so no conversion is added |
 | `FollowUpPending` | `boolean` | NOT NULL | AC-13b's unfinished-follow-up fact. Written only when a handler fails after the commit, cleared when a retry's handlers succeed — the optimistic variant, chosen because the pessimistic one costs a third round trip on every successful placement and spec §6 budgets two |
-| `xmin` | `xid` | system column | **no DDL.** PostgreSQL maintains it. EF maps it with `UseXminAsConcurrencyToken()` (ADR-0003); it is the token AC-06b's race turns on and the module never exposes it |
+| `xmin` | `xid` | system column | **no DDL.** PostgreSQL maintains it. EF maps it as a shadow property, `Property<uint>("xmin").IsRowVersion()` (ADR-0003); `UseXminAsConcurrencyToken()` was the old spelling and the pinned provider no longer has it; it is the token AC-06b's race turns on and the module never exposes it |
 
 Neither `Status` nor `FollowUpPending` carries a database `DEFAULT`. The table is created empty, so
 there are no rows to backfill, and the application writes both on every insert. The earlier design

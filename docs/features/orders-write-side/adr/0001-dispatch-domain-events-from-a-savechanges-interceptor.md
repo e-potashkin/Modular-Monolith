@@ -81,8 +81,13 @@ enclosing transaction commits, and ADR-0002 lets the placement path wrap its ins
 T2 and T8 carry this as an explicit constraint.
 
 Events are held as `IDomainEvent`, while MediatR needs the closed generic
-`DomainEventNotification<TConcreteEvent>`. The interceptor therefore closes the generic at runtime
-and caches the resulting delegate per event type.
+`DomainEventNotification<TConcreteEvent>`. The interceptor therefore closes the generic at runtime,
+per event, with no cache. This ADR originally said it cached the resulting delegate per event type;
+it does not, and the claim was dropped at the `review` gate rather than built, because nothing has
+measured the reflection as a cost. A dispatch is one `MakeGenericType`, one service resolution and
+one `GetMethod` against a database round trip and the handler's own work. If the p95 budget is ever
+missed, caching `(event type → handler type, MethodInfo)` is the first thing to try — but adding it
+unmeasured would be the ceremony this skeleton is meant to avoid.
 
 Handler failures are collected, not thrown: the interceptor records them on a scoped accumulator the
 command handler reads after `SaveChangesAsync` returns, so the handler can return `ErrorOr` rather

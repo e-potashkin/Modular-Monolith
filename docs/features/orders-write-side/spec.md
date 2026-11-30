@@ -1,8 +1,8 @@
 ---
-status: Draft
+status: Implemented
 owner: "Eugene Potashkin"
 reviewers: ["Tech Lead"]
-updated_at: "2026-11-28"
+updated_at: "2026-11-30"
 feature_size: "L"
 ---
 
@@ -526,13 +526,20 @@ repository rather than something a person did. A usage metric here would be inve
 
 ## 8. Open questions
 
-- [ ] The dispatch point is decided — handlers run after the unit of work commits, as AC-13 states
+- [x] **Resolved 2026-11-28 at the `design` stage — the default was taken; see
+  [ADR-0001](./adr/0001-dispatch-domain-events-from-a-savechanges-interceptor.md), Consequences.**
+  The dispatch point stays as decided and roadmap step 5 carries the conflict; if step 5 needs
+  atomicity it supersedes ADR-0001 rather than amending it, and the module code barely moves
+  because the mechanism lives in the shared kernel. The dispatch point is decided — handlers run after the unit of work commits, as AC-13 states
   and `.claude/rules/system-design.md` already describes. What is open is whether step 5's outbox
   can live with it: an outbox row is normally written inside the same transaction as the change
   it describes, and a handler running after the commit writes it in a second one. If step 5 needs
   atomicity, it reverses the dispatch point this feature teaches. Default now: leave the dispatch
   point as decided and let step 5 carry the conflict. — owner: Tech Lead, due: before `sdd:design`
-- [ ] What must a domain event carry, given that no module consumes one yet? Step 8's stock
+- [x] **Resolved 2026-11-28 at the `design` stage — the default was taken; see
+  [ADR-0005](./adr/0005-carry-order-lines-on-order-placed-only.md).** `OrderPlaced` carries the
+  order's lines and quantities; the transition events carry the identifier and the moment.
+  What must a domain event carry, given that no module consumes one yet? Step 8's stock
   projection needs the order's lines; the sample's event carries only an identifier and a
   timestamp. Once an event crosses a module boundary its shape is a contract to version, so
   guessing small is expensive. Default now: carry the order's lines and quantities. — owner: Tech

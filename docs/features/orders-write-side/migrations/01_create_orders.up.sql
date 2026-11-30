@@ -35,5 +35,5 @@ CREATE UNIQUE INDEX IF NOT EXISTS "IX_orders_Reference"
 --
 -- No DDL for the concurrency token. xmin is a PostgreSQL system column that the
 -- server already maintains on every row; EF maps it with
--- UseXminAsConcurrencyToken() (ADR-0003). It is named here so a reader does not
+-- Property<uint>("xmin").IsRowVersion() (ADR-0003). It is named here so a reader does not
 -- go looking for the column this migration forgot to add.

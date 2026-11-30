@@ -326,7 +326,7 @@
         "AC-13",
         "AC-13b"
       ],
-      "dod": "Confirm and cancel return FollowUpIncompleteFor(order.Id) when a domain-event handler failed after the commit; openapi.yaml declares the 500 on both routes; the characterisation test in ConfirmCancelOrderTests is replaced by one that pins the caller's answer and runs both argument rows",
+      "dod": "Confirm and cancel return OrderErrors.TransitionFollowUpIncompleteFor(order.Id) when a domain-event handler failed after the commit — a code of their own, because AC-06 refuses the repeated move that FollowUpIncomplete's description tells a caller to send; openapi.yaml declares the 500 on both routes; the characterisation test is replaced by one that pins the caller's answer and runs both argument rows, plus an HTTP test at the endpoint",
       "files_hint": [
         "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/ConfirmOrder",
         "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/CancelOrder",
@@ -349,7 +349,7 @@
         "AC-13b",
         "AC-02b"
       ],
-      "dod": "A lost race whose winner has FollowUpPending returns FollowUpIncomplete rather than success; the MarkFollowUpPending save uses CancellationToken.None; the clearing save is guarded and returns OrderChangedConcurrently; the 23505 catch is narrowed by constraint name; Order.Place carries the at-most-one-line-per-product guard",
+      "dod": "A lost race whose winner has FollowUpPending returns FollowUpIncomplete rather than success; the MarkFollowUpPending save uses CancellationToken.None; the clearing save is guarded and returns OrderChangedConcurrently; a unique violation that no stored order accounts for is rethrown untouched rather than told apart by constraint name, which would mean naming the provider's exception type in the application layer; Order.Place carries the at-most-one-line-per-product guard",
       "files_hint": [
         "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/PlaceOrder/PlaceOrderCommandHandler.cs",
         "src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Entities/Order.cs"
@@ -441,7 +441,7 @@
         "docs/features/orders-write-side/adr"
       ],
       "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
-      "status": "todo",
+      "status": "done",
       "origin": "review-2026-11-30: F5, F8, F20, F21, F22, F23, F24, F25, F26, F32"
     }
   ]

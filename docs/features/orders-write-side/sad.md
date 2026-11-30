@@ -221,8 +221,10 @@ after this one.
    quality goal 1.
 
 3. **Refuse the losing transition rather than retrying it, using `xmin` as the concurrency token**
-   (→ [ADR-0003](./adr/0003-refuse-the-losing-transition-with-xmin.md)). `UseXminAsConcurrencyToken()`
-   is the repository's stated shape for PostgreSQL and costs no column. On
+   (→ [ADR-0003](./adr/0003-refuse-the-losing-transition-with-xmin.md)). The `xmin` system column
+   is the repository's stated shape for PostgreSQL and costs no column of its own; it is mapped as
+   a shadow property, `Property<uint>("xmin").IsRowVersion()`, because the pinned provider no
+   longer carries `UseXminAsConcurrencyToken()`. On
    `DbUpdateConcurrencyException` the handler returns `Error.Conflict` rather than re-reading and
    re-applying, because AC-06b requires the loser to be told the order changed and must be read
    again. **This deviates from `.claude/rules/database.md`**, which prescribes a bounded retry; the
@@ -307,13 +309,11 @@ src/Modules/Orders/
 │       ├── ConfirmOrder{Command,Handler,Validator}.cs  guard + concurrency (ADR-0003)
 │       ├── CancelOrder{Command,Handler,Validator}.cs
 │       ├── GetOrder{Query,Handler}.cs                  projected read, no validator
-│       ├── IOrderRepository.cs                         marker over IRepository<Order> (ADR-0006)
 │       └── OrderErrors.cs                              the module's error catalog (§8)
 ├── …Orders.Infrastructure/
 │   └── Persistence/
 │       ├── OrdersDbContext.cs        the module's IUnitOfWork
 │       ├── OrderConfiguration.cs     table, unique index, OwnsMany lines (ADR-0004), xmin
-│       ├── OrderRepository.cs        derives the shared Repository<Order> (ADR-0006)
 │       └── Migrations/               module-owned, its own schema
 ├── …Orders.Api/
 │   ├── OrdersController.cs           [AllowAnonymous] by decision (AC-10); the base
@@ -748,7 +748,7 @@ such a service uses.
 | Logging | Structured, through Serilog from the `Serilog` configuration section. `LoggingBehavior` records every request, its duration and the error codes returned — **codes and types only, never a description**, which can carry caller input. In addition, a handler writes one `LogWarning` before returning a business refusal, carrying **identifiers only**: the order identifier and the error code, never the caller reference or the line contents. | `AGENTS.md`; `.claude/rules/security.md`; this row |
 | Authentication | **None, by decision (AC-10).** Every Orders endpoint carries `[AllowAnonymous]`, so the example is callable in a fresh checkout where the skeleton registers no scheme. The shared `ApiController` keeps `[Authorize]`, and its closed-by-default test still proves it on a controller that does not opt out — so the default a module author inherits is unchanged. `security.md` requires a deliberate human decision behind every `[AllowAnonymous]`; AC-10 is that decision. | `spec.md` AC-10; §11 |
 | Authorization | **None at all.** The module reads no claim and no caller identity, and an order belongs to nobody — so anyone who can reach the service can act on any order. Deliberate — §1 ¶2, `spec.md` §1 ¶4, §3 and §6.1. **This example must not be deployed where it can be reached.** | `spec.md` §3, §6.1, AC-10 |
-| Error handling | Handlers return `ErrorOr<T>`; no exceptions for expected failures. The module declares **one static `OrderErrors` catalog** — `OrderNotFound`, `StateTransitionNotAllowed`, `ReferenceAlreadyUsed`, `OrderChangedConcurrently`, `FollowUpIncomplete` — and handlers return its values rather than constructing an `Error` at the call site, so one code never gets two descriptions. `FollowUpIncomplete` is the fifth: AC-13b's answer for an order that was stored while a handler failed after the commit, added when `sdd:api` found §6 flow 2's failure path had no code. `ApiController` maps error type to status and puts `code` in the `ProblemDetails` extensions; the module maps no status codes. | `AGENTS.md`; this row |
+| Error handling | Handlers return `ErrorOr<T>`; no exceptions for expected failures. The module declares **one static `OrderErrors` catalog** — `OrderNotFound`, `StateTransitionNotAllowed`, `ReferenceAlreadyUsed`, `OrderChangedConcurrently`, `FollowUpIncomplete`, `TransitionFollowUpIncomplete`, `DuplicateProduct` — and handlers return its values rather than constructing an `Error` at the call site, so one code never gets two descriptions. `FollowUpIncomplete` is AC-13b's answer for an order that was stored while a handler failed after the commit, added when `sdd:api` found §6 flow 2's failure path had no code. `TransitionFollowUpIncomplete` is flow 4's equivalent, added at the `review` gate: it is a separate code precisely because the two carry different advice — a placement is retry-safe and says so, while AC-06 refuses a repeated transition, so that one promises no retry. `DuplicateProduct` is AC-02b's construction guard on the factory. `ApiController` maps error type to status and puts `code` in the `ProblemDetails` extensions; the module maps no status codes. | `AGENTS.md`; this row |
 | ID strategy | GUID version 7 from `Guid.CreateVersion7()`, assigned in the application, never by the database. | `AGENTS.md` |
 | Validation layering | Shape and range in a FluentValidation validator run by `ValidationBehavior` — reference length, quantity bounds, line count, product identifier shape, duplicate product. Business rules as guard predicates on the aggregate. Uniqueness in the database, as a unique index. A query takes no validator. | `.claude/rules/system-design.md`; ADR-0002 |
 | Lifecycle guards | One predicate, `IsValidTransition(OrderStatus target)`, holding the table of permitted moves, rather than a `CanConfirm()` / `CanCancel()` pair. A new state needs no new predicate. Guards never throw; the handler asks and returns the matching `OrderErrors` value. | `.claude/rules/system-design.md`; this row |
@@ -870,7 +870,7 @@ carried forward from `spec.md` §8. Both kinds carry a mandatory owner and a due
 
 | Risk / debt | Severity | Mitigation | Owner |
 |---|---|---|---|
-| ~~Open architectural decision: where and how the unfinished-follow-up fact of AC-13b is recorded on an order~~ **Closed 2026-11-28** | Low | **Resolved in `data-model.md`: the optimistic variant.** `orders.FollowUpPending`, a `boolean NOT NULL DEFAULT false`, written only when a handler fails after the commit and cleared when a retry's handlers succeed. The pessimistic variant was refused because clearing the flag costs a third round trip on every successful placement, and `spec.md` §6 budgets two with QG-4 failing the build over it. Residual risk, accepted: a process that dies between the commit and the flag write leaves the order looking healthy, and the owed work waits for the caller's retry — which AC-13b already instructs | Tech Lead |
+| ~~Open architectural decision: where and how the unfinished-follow-up fact of AC-13b is recorded on an order~~ **Closed 2026-11-28** | Low | **Resolved in `data-model.md`: the optimistic variant.** `orders.FollowUpPending`, a `boolean NOT NULL` carrying no database default — the aggregate's factory sets it false, so a default would be a second place to change it — written only when a handler fails after the commit and cleared when a retry's handlers succeed. The pessimistic variant was refused because clearing the flag costs a third round trip on every successful placement, and `spec.md` §6 budgets two with QG-4 failing the build over it. Residual risk, accepted: a process that dies between the commit and the flag write leaves the order looking healthy, and the owed work waits for the caller's retry — which AC-13b already instructs | Tech Lead |
 | Open architectural decision: retargeting `verify-parity.sh`, which asserts the Orders module is still the generator's output and which this feature makes false by design | Open question | Resolve before `sdd:tasks`. `spec.md` §8 states the default: point the check at the throwaway module the build already generates on every run, and record in `AGENTS.md` that Orders is no longer the parity target | Eugene Potashkin |
 | The domain-event dispatcher ships with **no module consuming its own events**, so a capability nobody exercises reaches step 5 with its gaps undiscovered | Medium | Accepted knowingly in `spec.md` §1 ¶6. The shared kernel's own tests register handlers, including one that fails, so the mechanism is evidenced even though no module uses it. Step 5 is the first real consumer and is the next roadmap step, which keeps the gap short | Skeleton maintainer |
 | Post-commit dispatch may not survive step 5's outbox, which normally writes its row inside the transaction it describes | Medium | `spec.md` §8 resolved this by default — keep the dispatch point, let step 5 carry the conflict. Recorded in ADR-0001's Consequences. If step 5 needs atomicity it supersedes ADR-0001 rather than amending it, and the module code barely moves because the mechanism is in the shared kernel | Tech Lead |
@@ -890,8 +890,11 @@ carried forward from `spec.md` §8. Both kinds carry a mandatory owner and a due
 - **The unfinished-follow-up marker is a hand-rolled precursor to the outbox.** `spec.md` §3 names
   it as such and expects step 5 to replace it rather than build beside it. Accepted because the
   alternative is teaching a silently lost side effect.
-- **The empty `IOrderRepository` marker adds ceremony** until the first module-specific method
-  arrives. Kept so that method has a home that does not touch the shared interface (ADR-0006).
+- ~~**The empty `IOrderRepository` marker adds ceremony**~~ **Withdrawn at the `review` gate,
+  2026-11-30.** The marker and `OrderRepository` were never built: `.claude/rules/csharp.md` says a
+  module registers the shared `Repository<T>` directly and that a subclass adding no method is a
+  type with nothing to say. ADR-0006 carries a superseding note; what it decided about the shared
+  repository exposing both queryables stands.
 - **No rate limit on placing orders.** `spec.md` §6.1 accepts this explicitly: a limit is a
   deployment's decision about its own callers, and a number chosen here would have no traffic
   behind it.

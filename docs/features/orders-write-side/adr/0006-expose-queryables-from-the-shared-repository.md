@@ -102,3 +102,18 @@ interface or every handler's constructor.
 - Spec: [[../spec.md]] §5 AC-04, AC-08
 - SAD: [[../sad.md]] §5, §8
 - Related ADR: [[0001-dispatch-domain-events-from-a-savechanges-interceptor]], [[0002-key-retry-safety-on-a-unique-caller-reference]]
+
+## Superseded in implementation, 2026-11-30
+
+**The empty `IOrderRepository` marker was not built, and neither was `OrderRepository`.** The module
+registers the shared `IRepository<Order>` directly.
+
+The decision above kept the marker so that a first module-specific method would have a home that
+did not touch the shared interface. `.claude/rules/csharp.md` has since written the opposite rule
+down: "a module's repository is the shared `Repository<T>`. Register it directly; a named subclass
+that adds no method is a type with nothing to say. Derive only to add one." A type kept for a method
+nobody has written yet is exactly that.
+
+What this ADR actually decided — that the shared repository exposes both a tracked and an untracked
+queryable, rather than each module deriving its own to get one — stands and is what the module uses.
+The marker was the part that did not survive contact with the rule.

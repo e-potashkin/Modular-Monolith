@@ -28,13 +28,28 @@ paths:
 
 - Load through the repository, mutate through aggregate methods, save through the module's `IUnitOfWork`. Domain events dispatch after `SaveChanges`.
 - One command, one `SaveChanges`, one transaction. No HTTP or broker call inside the transaction.
+  **One sanctioned exception:** a command that must record the outcome of post-commit domain-event
+  handlers saves a second time to write that fact, because the first save is what runs them. The
+  compensating write uses `CancellationToken.None` — the first save is already committed, and a
+  caller that disconnects must not be able to skip the record that work is owed.
+  `PlaceOrderCommandHandler` is the worked example; the behaviour it serves is AC-13b.
 - Bulk changes may use `ExecuteUpdateAsync` / `ExecuteDeleteAsync`, but they bypass the change tracker and domain events — only for data with no domain behaviour.
 - The context is scoped and stateless between requests. Never cache an entity on it or share it between command and query work.
 
 ## Concurrency
 
-- For optimistic concurrency on PostgreSQL use `UseXminAsConcurrencyToken()`. `IsRowVersion()` is the SQL Server shape and does not apply.
-- Handle `DbUpdateConcurrencyException` with a bounded retry that re-reads fresh state and re-applies. In a background job a concurrency failure usually means another writer won — log and skip rather than error.
+- For optimistic concurrency on PostgreSQL, map the system column `xmin` as a shadow property:
+  `builder.Property<uint>("xmin").IsRowVersion();`. The provider treats `xmin` as a system column,
+  so no migration creates it. `UseXminAsConcurrencyToken()` was the old spelling and **the pinned
+  provider no longer has it** — it went after Npgsql.EntityFrameworkCore.PostgreSQL 8, and
+  `Directory.Packages.props` pins 11. `OrderConfiguration` is the worked example.
+- Handle `DbUpdateConcurrencyException`; never let it escape as an unmapped 500. **Whether to retry
+  is the use case's decision, not a default.** A bounded retry that re-reads fresh state and
+  re-applies suits a change that is still correct against the row as it now is. A state transition
+  is the opposite case: the winner's change may have made the move invalid, so the Orders module
+  deliberately does not retry and returns `OrderChangedConcurrently` for the caller to decide
+  afresh — see ADR-0003 under `docs/features/orders-write-side/adr/`. In a background job a
+  concurrency failure usually means another writer won — log and skip rather than error.
 
 ## Migrations
 

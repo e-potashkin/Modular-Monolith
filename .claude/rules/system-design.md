@@ -21,13 +21,16 @@
 
 ## Events
 
-- **Domain events** are in-module and past tense. The intended design is that the unit of work dispatches them after `SaveChanges`, with handlers in the application layer. **That dispatcher is not built yet** — the shared kernel has `IDomainEvent`, `AggregateRoot.Raise`, `DomainEventNotification` and `IDomainEventHandler`, and nothing that publishes them. An aggregate that raises an event today accumulates it and nothing reads it. Do not write code that assumes otherwise.
+- **Domain events** are in-module and past tense. The unit of work dispatches them after `SaveChanges`, with handlers in the application layer. **`DomainEventDispatchInterceptor` in the shared kernel is what does it** — a `SaveChangesInterceptor` that snapshots the raised events before the save and publishes them once it has committed. Two behaviours are worth knowing before you rely on it:
+  - **It defers while an explicit transaction is open.** The hook fires when the save returns, not when an enclosing transaction commits, so dispatching there would run handlers before the commit. The events stay on the aggregates and the first save outside a transaction delivers them. Accepted failure mode: if nothing saves again, they are never delivered.
+  - **It clears each aggregate's events before publishing**, so an event a handler raises in turn is left for the next pass rather than dispatched in this one. Accepted failure mode: a handler that fails has already lost its event from the aggregate, so a retry has to re-raise it — `Order.ReraisePlaced` is the worked example.
+  - A handler that throws does not stop the others, and no failure propagates out of the save. The failures are collected on a scoped `IDomainEventDispatchResult`, and **the command handler must read it** and return an error if it grew; nothing else reports them.
 - **Integration events** cross a module boundary: primitives only, published **after** the transaction commits. Publishing before the commit lets a consumer act on state that then rolls back.
 - The domain event handler is the translation point from domain event to integration event.
 - Event handlers must be **idempotent**. Delivery may repeat or, with an in-memory transport, be lost. Never build a money-critical flow on fire-and-forget: persist state first and treat the event as a notification.
 - Keep an event small — one fact — but carry enough context that the handler need not re-query.
 
-**Status here:** the `core` schema has an outbox table, but the broker, the outbox dispatcher and the idempotent consumer are not built — and neither is the in-module domain-event dispatcher described above. Those are later roadmap steps. Do not write code that assumes the machinery exists.
+**Status here:** the in-module domain-event dispatcher described above **is built** and the Orders module relies on it. The `core` schema has an outbox table, but the broker, the outbox dispatcher and the idempotent consumer are **not** built. Those are later roadmap steps; do not write code that assumes that machinery exists.
 
 ## Module boundaries
 

@@ -155,3 +155,17 @@ reference. Worth wiring `spectral` into the repository's check target; nothing d
 
 **Next stage:** `/sdd:tasks orders-write-side`. `screens` is N/A — `target_surfaces` declares no UI
 surface.
+
+## Re-synced at the `review` gate, 2026-11-30
+
+Three wire outcomes changed after this report was written. The contract carries all three; this
+section records why, so the next drift check starts from the truth.
+
+| Route | Added | Why |
+|---|---|---|
+| `POST /orders/{id}/confirm`, `POST /orders/{id}/cancel` | `500 Orders.TransitionFollowUpIncomplete` | AC-13 ¶2 and §6 flow 4 both say a transition reports failure when a post-commit handler failed; the handlers answered 204 and the contract had followed the code. It is a **separate code** from `Orders.FollowUpIncomplete` because the advice differs: a placement is retry-safe and its description says to send the same request again, while AC-06 refuses a repeated transition, so this one promises no retry |
+| `POST /orders` | `409 Orders.OrderChangedConcurrently` | The retry that re-runs owed follow-up work clears the mark afterwards, and that write carries the order's concurrency token. Something moving the row first used to escape as an unmapped 500 after the work had already succeeded |
+| the `code` enum | `Orders.TransitionFollowUpIncomplete`, `Orders.DuplicateProduct` | `DuplicateProduct` is AC-02b's guard moved onto the factory, where `.claude/rules/system-design.md` asks for a construction guard |
+
+The catalog therefore holds **seven** entries, not the five this report's finding 1 reconciled.
+`OrderErrorsTests` pins the count and the `Orders.<Name>` shape of each.

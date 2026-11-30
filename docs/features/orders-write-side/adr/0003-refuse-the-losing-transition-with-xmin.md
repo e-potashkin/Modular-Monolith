@@ -26,7 +26,7 @@ Nothing in this repository uses optimistic concurrency today: the scan found no 
 `DbUpdateConcurrencyException`. There is no in-repo precedent to copy.
 
 There is also a direct conflict to settle. `.claude/rules/database.md` says to use
-`UseXminAsConcurrencyToken()` **and** to "handle `DbUpdateConcurrencyException` with a bounded retry
+the `xmin` system column as the token **and** to "handle `DbUpdateConcurrencyException` with a bounded retry
 that re-reads fresh state and re-applies". AC-06b says the loser is told to read again. Those are
 different answers to the caller.
 
@@ -36,7 +36,7 @@ different answers to the caller.
   racing on one order exactly 1 takes effect, verified by a test that fails the build.
 - `spec.md` AC-06b states what the loser is told, in words: the order changed and must be read
   again.
-- `.claude/rules/database.md` names `UseXminAsConcurrencyToken()` as the PostgreSQL shape and says
+- `.claude/rules/database.md` names the `xmin` system column as the PostgreSQL shape and says
   `IsRowVersion()` does not apply.
 - §2 Constraints: no new NuGet package; `spec.md` §6 budgets p95 ≤ 200 ms on the write path.
 
@@ -93,3 +93,17 @@ objection ADR-0001 makes against a per-module override.
 - Spec: [[../spec.md]] §5 AC-06, AC-06b; §6 NFR
 - SAD: [[../sad.md]] §4, §11
 - Related ADR: [[0002-key-retry-safety-on-a-unique-caller-reference]]
+
+## Amended in implementation, 2026-11-30
+
+Two things this ADR wrote down are no longer true as written, and neither changes the decision:
+
+- **The API.** `UseXminAsConcurrencyToken()` went after
+  Npgsql.EntityFrameworkCore.PostgreSQL 8, and `Directory.Packages.props` pins 11. The same token
+  is mapped as a shadow property instead — `builder.Property<uint>("xmin").IsRowVersion()` — which
+  produces the same model and the same DDL, which is none: the provider treats `xmin` as a system
+  column. `.claude/rules/database.md` and `data-model.md` were corrected in the same change.
+- **The rule this ADR argued against.** `database.md` said to handle
+  `DbUpdateConcurrencyException` with a bounded retry; this ADR refused that for a transition,
+  because the winner's change may have made the move invalid. That rule now says the choice belongs
+  to the use case and names this ADR as the worked counter-example, so the two no longer disagree.
