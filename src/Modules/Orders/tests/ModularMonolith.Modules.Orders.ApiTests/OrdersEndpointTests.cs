@@ -82,6 +82,36 @@ public sealed class OrdersEndpointTests
         await Assert.That(body.RootElement.GetProperty("code").GetString()).IsEqualTo("Orders.ReferenceAlreadyUsed");
     }
 
+    /// <summary>
+    /// AC-02 lists five invalid inputs. Three are the validator's, but a product identifier that is
+    /// not a GUID and a quantity that is not a whole number never reach it: the wire record types
+    /// them <c>Guid</c> and <c>int</c>, so model binding refuses them first. The rule is real
+    /// either way, and AC-02 requires the caller be told which field is wrong — so it is pinned
+    /// here, by posting the raw JSON a typed client cannot produce.
+    /// </summary>
+    /// <param name="json">The malformed body.</param>
+    /// <param name="field">The field the answer must name.</param>
+    /// <returns>The running test.</returns>
+    [Test]
+    [Arguments("""{"reference":"ref-1","lines":[{"productId":"not-a-guid","quantity":2}]}""", "productId")]
+    [Arguments("""{"reference":"ref-1","lines":[{"productId":"0199a0d0-1111-7000-8000-000000000001","quantity":2.5}]}""", "quantity")]
+    public async Task A_placement_whose_field_cannot_even_be_bound_answers_400_and_names_that_field(
+        string json,
+        string field)
+    {
+        await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
+        using var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
+
+        var response = await host.Client.PostAsync("api/v1/orders", content);
+        var body = await ReadAsync(response);
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        var named = body.RootElement.GetProperty("errors").EnumerateObject()
+            .Any(property => property.Name.Contains(field, StringComparison.OrdinalIgnoreCase));
+        await Assert.That(named).IsTrue();
+        host.Repository.DidNotReceive().Add(Arg.Any<Aggregate>());
+    }
+
     [Test]
     public async Task A_placement_that_fails_validation_answers_400_with_the_failing_fields()
     {
