@@ -82,6 +82,13 @@ retry runs the owed work again. That is the only way a retry is not invisible, a
 because reporting success would lose the handler's work while the order looked healthy in every
 query.
 
+The retry works because the fact is recorded. Writing it carries no concurrency token, so a
+concurrent request moving the order cannot cost it — see `.claude/rules/database.md` on asking
+first whether a write needs a token. The one way it goes unrecorded is the process dying between
+the commit and the write, and an order left that way reports success on the next retry and
+re-runs nothing, so it needs reconciling rather than retrying. `sad.md` §11 records that
+residual.
+
 ## This module's domain events
 
 The aggregate raises `OrderPlaced`, `OrderConfirmed` and `OrderCancelled`, and the shared kernel's

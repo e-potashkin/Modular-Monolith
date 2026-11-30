@@ -85,6 +85,7 @@ Internal — no API surface.
 
 > **Given** a calling service whose first attempt has not yet completed
 > **When** a second attempt carrying the same caller reference arrives at the same time
+> *(Amended at the `review` gate, 2026-11-30: both attempts return the same identifier, reporting success unless the storing attempt has already recorded unfinished follow-up work. The text below is the pre-amendment quote.)*
 > **Then** exactly one order exists for that reference afterwards, and both attempts report success
 > and return the same identifier
 >

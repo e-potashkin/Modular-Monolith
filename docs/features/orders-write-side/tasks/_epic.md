@@ -79,7 +79,7 @@ See [tracker.md](./tracker.md) for status. Machine contract: [tasks.json](../tas
 
 | # | Task | Layer | Blocked by | DoD (short) |
 |---|---|---|---|---|
-| T1 | Expose tracked and untracked queryables from the shared repository | infra | — | Both queryables exist and `OrderRepository` derives from the shared implementation |
+| T1 | Expose tracked and untracked queryables from the shared repository | infra | — | Both queryables exist and the module registers the shared `Repository<Order>` directly |
 | T2 | Dispatch domain events from a SaveChanges interceptor | infra | — | A committed save reaches every handler; a rolled-back one reaches none |
 | T3 | Model the order aggregate, its lines and its placement event | domain | — | `Place` builds an order with its lines and refuses an empty line set |
 | T4 | Add the lifecycle guard and the confirm and cancel moves | domain | T3 | All nine source-target transition pairs behave as the table says |

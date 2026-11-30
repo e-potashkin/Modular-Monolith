@@ -58,9 +58,10 @@ Option 3 is rejected because it answers the caller with the wrong thing. After t
 predicate refuses anyway — a confirmed order cannot be cancelled — so the loser receives a lifecycle
 error rather than "the order changed, read it again". That contradicts AC-06b, and a retry inside
 the request also spends the p95 budget on work that is going to fail. Where `database.md` and the
-spec disagree, the spec's criterion wins here, and §11 of the SAD carries the deviation explicitly
-so the next reader does not take it for an oversight. The rules file's retry guidance remains right
-for the case it describes — a background job where another writer winning is normal.
+spec disagree, the spec's criterion wins here. *(Corrected 2026-11-30: `database.md` no longer
+prescribes a retry by default. It asks first whether the write needs a concurrency token at all,
+and names this transition as its worked do-not-retry case, so the two no longer disagree and §11
+records the deviation row closed.)*
 
 Option 2 is the better *teaching* shape, because a module author sees the token in the aggregate and
 in the table rather than in a configuration call. It was rejected because it deviates from
@@ -78,9 +79,10 @@ objection ADR-0001 makes against a per-module override.
 **Negative**
 - `xmin` is PostgreSQL-specific. A service built from this skeleton on another database loses this
   mechanism, and the test that guards it goes with it.
-- The deviation from `.claude/rules/database.md` is now something a reader must be told about
-  rather than something the rules file states. §11 carries it; the rules file itself is not edited
-  by this feature.
+- ~~The deviation from `.claude/rules/database.md` is now something a reader must be told about
+  rather than something the rules file states.~~ *Resolved 2026-11-30:* the rules file was edited.
+  It now names this transition as its worked do-not-retry case, so a reader comparing the two
+  finds agreement rather than a deviation.
 - A caller that decided from a reading taken long ago still wins when nothing raced, because
   nothing it sends says which version it decided about. `spec.md` AC-06b accepts this cost
   explicitly.

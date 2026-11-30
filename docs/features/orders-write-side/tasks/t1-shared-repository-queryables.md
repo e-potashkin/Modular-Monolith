@@ -5,7 +5,7 @@ layer: "infra"
 deps: []
 blocks: ["T8"]
 acs: ["AC-04", "AC-08"]
-files_hint: ["src/SharedKernel/ModularMonolith.SharedKernel.Application/Persistence", "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Persistence", "src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/Persistence/OrderRepository.cs"]
+files_hint: ["src/SharedKernel/ModularMonolith.SharedKernel.Application/Persistence", "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Persistence", "src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/DependencyInjection.cs"]
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
@@ -17,7 +17,7 @@ step: "COMMIT"
 ## Place in the sequence
 
 - **Blocked by:** nothing · **Blocks:** T8 — Place an order retry-safely · **Wave:** 1, it has no upstream and every handler needs it.
-- **Lane:** own lane, but it is a **compile-coupled change**: `IRepository<T>` is an interface the module's `OrderRepository` already implements, so the interface change and its implementer move in **one commit** — a standalone interface task could not build green.
+- **Lane:** own lane, but it is a **compile-coupled change**: `IRepository<T>` is an interface the shared `Repository<T>` implements, so the interface change and its implementer move in **one commit** — a standalone interface task could not build green. *Superseded in implementation:* no module-owned `OrderRepository` was built; the module registers the shared implementation directly.
 
 ## Why (user story)
 
@@ -27,7 +27,7 @@ step: "COMMIT"
 >
 > — `spec.md §4, US-02, verbatim` · full text: [spec.md](../spec.md)
 
-This task provides the access path the retry comparison reads through: an **untracked** queryable for the check-before-execute read, and a **tracked** one for the mutating path. The retry behaviour itself lands in T8.
+This task provides the access path the retry comparison reads through: an **untracked** queryable and a **tracked** one. The retry behaviour itself lands in T8. *Superseded in implementation:* the check-before-execute read uses the **tracked** queryable, so one read serves both the comparison and a retry's re-raise — see `sad.md` §8 and `.claude/rules/performance.md`.
 
 ## Inlined context
 
@@ -35,7 +35,10 @@ This task provides the access path the retry comparison reads through: an **untr
 >
 > — `sad.md §5, building block view, abridged` · full text: [sad.md](../sad.md)
 
-> A command that **mutates** an order loads it through `GetTrackingQueryable()` … tracked, because EF must see the change and because the domain-event dispatcher of ADR-0001 finds the aggregate in the `ChangeTracker`. A command's **comparison-only** read is untracked … The one query reads through `GetQueryable()` — untracked — and projects straight into its DTO.
+> A command that **mutates** an order loads it through `GetTrackingQueryable()` … tracked, because EF must see the change and because the domain-event dispatcher of ADR-0001 finds the aggregate in the `ChangeTracker`. … The one query reads through `GetQueryable()` — untracked — and projects straight into its DTO.
+>
+> *Superseded in implementation, 2026-11-30:* the check-before-execute read is **tracked**. One read serves both the comparison and the re-raise a retry owing follow-up work performs, which is what keeps the command inside the round-trip budget. See `sad.md` §8 and `.claude/rules/performance.md`.
+
 >
 > — `sad.md §5, "How a handler reaches data", abridged` · full text: [sad.md](../sad.md)
 
@@ -93,7 +96,7 @@ Internal — no API surface.
 
 | Case | Behaviour |
 |---|---|
-| A handler calls `GetQueryable()` and then mutates the result | EF does not see the change, so nothing is saved. The untracked path is for comparison and projection only |
+| A handler calls `GetQueryable()` and then mutates the result | EF does not see the change, so nothing is saved. The untracked path is for projection, and for a comparison with no follow-on write |
 | A handler projects a fragment of an order around the root | Compiles and runs. Nothing stops it today — the §11 risk above records this, and an architecture test closing it is roadmap step 6 |
 
 ## Definition of Done

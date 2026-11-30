@@ -5,7 +5,7 @@ layer: "app"
 deps: ["T3"]
 blocks: ["T8"]
 acs: ["AC-02", "AC-02b", "AC-03"]
-files_hint: ["src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Orders", "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests"]
+files_hint: ["src/Modules/Orders/ModularMonolith.Modules.Orders.Application", "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests"]
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "M"
@@ -103,7 +103,7 @@ No DB changes.
 
 ## Checklist
 
-- [ ] Rewrite `PlaceOrderCommand` as a positional record carrying the reference and the lines — no `PlacedOn`, the moment is the system's (AC-01) — `…Orders.Application/Orders/PlaceOrderCommand.cs`
+- [ ] Rewrite `PlaceOrderCommand` as a positional record carrying the reference and the lines — no `PlacedOn`, the moment is the system's (AC-01) — `…Orders.Application/Commands/PlaceOrder/PlaceOrderCommand.cs`
 - [ ] Write `PlaceOrderCommandValidator` with every rule above in **one pass**, so all failures are reported together — same folder
 - [ ] Add the duplicate-product rule over the whole line collection — same file
 - [ ] Unit-test each rule at its boundary: 0, 1, 64, 65 characters; 0, 1, 10000, 10001 quantity; 0, 1, 100, 101 lines

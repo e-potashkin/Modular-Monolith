@@ -5,7 +5,7 @@ layer: "app"
 deps: ["T8"]
 blocks: ["T11"]
 acs: ["AC-08", "AC-09"]
-files_hint: ["src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Orders", "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"]
+files_hint: ["src/Modules/Orders/ModularMonolith.Modules.Orders.Application", "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"]
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "M"
@@ -99,8 +99,8 @@ Latency target: **p95 ≤ 100 ms** for this read (`spec.md` §6). Nothing is wri
 
 ## Checklist
 
-- [ ] Add `GetOrderQuery` as a positional record carrying the identifier — **no validator** — `…Orders.Application/Orders/GetOrderQuery.cs`
-- [ ] Add the response DTO carrying exactly the seven facts above — `…Orders.Application/Orders/`
+- [ ] Add `GetOrderQuery` as a positional record carrying the identifier — **no validator** — `…Orders.Application/Queries/GetOrder/GetOrderQuery.cs`
+- [ ] Add the response DTO carrying exactly the seven facts above — `…Orders.Application/Commands/<UseCase>/` or `Queries/<UseCase>/`
 - [ ] Write `GetOrderQueryHandler` projecting through `GetQueryable()` before materialising — same folder
 - [ ] Map `Status` to its string form in the projection, or register `JsonStringEnumConverter` — decide and record which
 - [ ] An integration test asserting the generated SQL selects no column the response does not carry

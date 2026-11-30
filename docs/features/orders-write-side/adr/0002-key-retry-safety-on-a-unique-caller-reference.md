@@ -76,7 +76,7 @@ AC-04b exists to catch.
   provider. It is confined to one place in the module's infrastructure.
 - The savepoint (or fresh context) around the insert is a subtlety a reader can miss, and missing it
   produces a bug visible only under concurrency.
-- The uniqueness predicate lives in the handler as LINQ over `GetQueryable()` (ADR-0006) rather
+- The uniqueness predicate lives in the handler as LINQ over `GetTrackingQueryable()` (ADR-0006) rather
   than behind a named repository method, so the natural key is visible at the call site and
   nowhere declared as the aggregate's key except in the entity configuration.
 
@@ -90,3 +90,11 @@ AC-04b exists to catch.
 - Spec: [[../spec.md]] §5 AC-04, AC-04b, AC-04c; §6 NFR
 - SAD: [[../sad.md]] §4
 - Related ADR: [[0003-refuse-the-losing-transition-with-xmin]]
+
+## Superseded in implementation
+
+The read this ADR describes is **tracked**, not untracked. The retry that owes follow-up work
+re-raises on the aggregate the comparison just read, and reading it untracked would cost a second
+load and put the command over `spec.md` §6's round-trip budget. One tracking read serves both.
+`.claude/rules/performance.md` records the exception to its own untracked-read rule, and
+`sad.md` §8 carries the same.

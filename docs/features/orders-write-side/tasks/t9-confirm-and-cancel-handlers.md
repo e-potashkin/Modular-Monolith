@@ -5,7 +5,7 @@ layer: "app"
 deps: ["T4", "T8"]
 blocks: ["T11", "T12"]
 acs: ["AC-05", "AC-05b", "AC-06", "AC-06b", "AC-07"]
-files_hint: ["src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Orders", "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"]
+files_hint: ["src/Modules/Orders/ModularMonolith.Modules.Orders.Application", "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"]
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
@@ -39,7 +39,7 @@ This task writes the two handlers: each loads the order tracked, asks the aggreg
 >
 > — `adr/0003-refuse-the-losing-transition-with-xmin.md, decision, abridged`
 
-> **Deviation you must not "fix":** `.claude/rules/database.md` prescribes a bounded retry on `DbUpdateConcurrencyException`; this feature returns a conflict instead and does not retry. Deliberate — AC-06b requires the loser to be told to read again, and a retry would answer with a lifecycle error instead.
+> **Do not add a retry here.** A transition that loses the race returns a conflict and does not retry, because the winner's change may have made the move invalid — AC-06b requires the loser to be told to read again. *Resolved 2026-11-30:* this was recorded as a deviation from `.claude/rules/database.md`; that rule now asks first whether a write needs a token at all, and names this transition as its worked do-not-retry case, so the two agree.
 >
 > — `sad.md §11, deviation row, verbatim` · full text: [sad.md](../sad.md)
 
@@ -122,7 +122,7 @@ This task writes the two handlers: each loads the order tracked, asks the aggreg
 
 ## Checklist
 
-- [ ] Add `ConfirmOrderCommand` and `CancelOrderCommand`, each carrying only the identifier — `…Orders.Application/Orders/`
+- [ ] Add `ConfirmOrderCommand` and `CancelOrderCommand`, each carrying only the identifier — `…Orders.Application/Commands/<UseCase>/` or `Queries/<UseCase>/`
 - [ ] Add their validators for the identifier's shape — same folder
 - [ ] Write both handlers: tracked load, guard ask, named move, save — same folder
 - [ ] Catch `DbUpdateConcurrencyException` and return `OrderErrors.OrderChangedConcurrently`. **Do not retry**

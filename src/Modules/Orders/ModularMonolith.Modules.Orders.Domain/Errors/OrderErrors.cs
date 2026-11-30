@@ -66,8 +66,7 @@ public static class OrderErrors
     /// </summary>
     /// <param name="orderId">The order whose move is stored.</param>
     /// <returns>The catalog error carrying the order identifier.</returns>
-    public static Error TransitionFollowUpIncompleteFor(Guid orderId) =>
-        Carrying(TransitionFollowUpIncomplete, orderId);
+    public static Error TransitionFollowUpIncompleteFor(Guid orderId) => Carrying(TransitionFollowUpIncomplete, orderId);
 
     /// <summary>
     /// <see cref="DuplicateProduct"/> naming the product that is repeated. The product goes in the

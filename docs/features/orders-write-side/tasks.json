@@ -127,7 +127,7 @@
       ],
       "dod": "Every bound in AC-02 is asserted at its boundary, and all failures report together",
       "files_hint": [
-        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Orders",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application",
         "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests"
       ],
       "file": "docs/features/orders-write-side/tasks/t7-placement-validator.md",
@@ -154,7 +154,7 @@
       ],
       "dod": "Two identical placements leave one row and return one identifier",
       "files_hint": [
-        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Orders",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application",
         "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"
       ],
       "file": "docs/features/orders-write-side/tasks/t8-place-order-handler.md",
@@ -177,7 +177,7 @@
       ],
       "dod": "Each refused transition returns its code and leaves the order unmoved",
       "files_hint": [
-        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Orders",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application",
         "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"
       ],
       "file": "docs/features/orders-write-side/tasks/t9-confirm-and-cancel-handlers.md",
@@ -196,7 +196,7 @@
       ],
       "dod": "The read returns all seven facts and writes nothing",
       "files_hint": [
-        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Orders",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application",
         "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"
       ],
       "file": "docs/features/orders-write-side/tasks/t10-get-order-query.md",
@@ -820,7 +820,7 @@
         ".claude/rules"
       ],
       "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
-      "status": "todo",
+      "status": "done",
       "origin": "review",
       "findings": [
         "H7",

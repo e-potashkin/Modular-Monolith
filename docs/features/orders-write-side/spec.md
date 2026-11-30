@@ -649,7 +649,7 @@ document wording that overstates what a script or a quality gate covers.
   `SampleMarkerTests.cs:77-84` asserts only `IsNotEmpty()`, so a template that lost 17 of its 18
   markers still goes green. — owner: Eugene Potashkin, due: before roadmap step 5
 - [ ] **F30 — minor.** "ADR-000N" names two different documents from one assembly (a feature ADR
-  and a repository ADR) — worst at `ModuleBoundaryRules.cs:87`, a file that outlives the feature
+  and a repository ADR) — worst at `ModuleBoundaryRules.cs` (the `ADR-000N` comment, moved by T29), a file that outlives the feature
   folder. Named arguments are missing where two same-typed parameters are passed positionally
   (`OrdersController.cs:81-87`, `GetOrderQueryHandler.cs:40`). Task ids lead four test summaries,
   which `.claude/rules/csharp.md:18` forbids. `FollowUpProbe._calls` is an unsynchronised `List`

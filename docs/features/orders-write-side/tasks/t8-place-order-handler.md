@@ -5,7 +5,7 @@ layer: "app"
 deps: ["T1", "T2", "T5", "T6", "T7"]
 blocks: ["T9", "T10", "T11", "T12", "T13"]
 acs: ["AC-01", "AC-04", "AC-04b", "AC-04c", "AC-11", "AC-13b"]
-files_hint: ["src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Orders", "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"]
+files_hint: ["src/Modules/Orders/ModularMonolith.Modules.Orders.Application", "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"]
 owner: "Eugene Potashkin"
 estimate: "L"
 context_budget: "L"   # justified: the retry, the race backstop and the post-commit failure are one indivisible path — splitting them leaves a handler that cannot be committed green
@@ -31,7 +31,7 @@ This task is the retry-safe placement itself: check-before-execute, the unique-i
 
 ## Inlined context
 
-> `alt` an order with that reference already exists → compare the requested lines with the stored lines → same contents, so the identifier recorded the first time; different contents means a refusal instead, naming the reused reference. `else` no order with that reference → build the order through its factory, raising `OrderPlaced` → save → `alt` another attempt took the reference in between → the unique index refuses the insert → read that order again **on a clean transaction** → the same identifier, so both attempts agree.
+> `alt` an order with that reference already exists → compare the requested lines with the stored lines → same contents, so the identifier recorded the first time; different contents means a refusal instead, naming the reused reference. `else` no order with that reference → build the order through its factory, raising `OrderPlaced` → save → `alt` another attempt took the reference in between → the unique index refuses the insert → read that order again **on a clean transaction** → the same identifier, reported incomplete when the winner has already recorded owed follow-up work, and agreeing otherwise. *Quoted before the `review` gate amended flow 1; `sad.md` §6 carries the current form.*
 >
 > — `sad.md §6, flow 1, abridged` · full text: [sad.md](../sad.md)
 
@@ -109,6 +109,7 @@ This task is the retry-safe placement itself: check-before-execute, the unique-i
 
 > **Given** a calling service whose first attempt has not yet completed
 > **When** a second attempt carrying the same caller reference arrives at the same time
+> *(Amended at the `review` gate, 2026-11-30: both attempts return the same identifier, reporting success unless the storing attempt has already recorded unfinished follow-up work. The text below is the pre-amendment quote.)*
 > **Then** exactly one order exists for that reference afterwards, and both attempts report success
 > and return the same identifier
 >
@@ -147,8 +148,8 @@ This task is the retry-safe placement itself: check-before-execute, the unique-i
 
 ## Checklist
 
-- [ ] Add `OrderErrors` with all five codes, each `Orders.<Name>` — `…Orders.Application/Orders/OrderErrors.cs`
-- [ ] Write `PlaceOrderCommandHandler`: untracked read by reference through `GetQueryable()`, compare, then insert through the unit of work — `…Orders.Application/Orders/PlaceOrderCommandHandler.cs`
+- [ ] Add `OrderErrors`, each code `Orders.<Name>` — `…Orders.Domain/Errors/OrderErrors.cs`. *Superseded in implementation:* the catalog is **Domain**, not Application (`.claude/rules/csharp.md`), and holds seven codes, not five.
+- [ ] Write `PlaceOrderCommandHandler`: **tracked** read by reference through `GetTrackingQueryable()` — one read serves the comparison and a retry's re-raise — compare, then insert through the unit of work — `…Orders.Application/Commands/PlaceOrder/PlaceOrderCommandHandler.cs`
 - [ ] Compare lines as a product-to-quantity match, order-independent — same file
 - [ ] Wrap the insert in a savepoint, or re-read on a fresh context, so the unique violation does not poison the transaction. **This choice is not free: a savepoint is an explicit transaction, and the dispatcher fires when the save returns, not when that transaction commits** — so the savepoint route publishes `OrderPlaced` before the commit and breaks AC-13. Prefer the fresh-context re-read, or make T2 defer while a transaction is open
 - [ ] On collected handler failures after the commit: mark the order, save, return `Orders.FollowUpIncomplete` carrying the order identifier

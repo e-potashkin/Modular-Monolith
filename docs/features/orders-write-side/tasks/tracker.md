@@ -45,7 +45,7 @@
 | T35 | Let the template teach what it says | infra | Eugene Potashkin | S | T34 | done | COMMIT |
 | T36 | Make the tests pin the claims rather than the code | test | Eugene Potashkin | S | T32, T33 | done | COMMIT |
 | T37 | Let AC-04b match what ships | docs | Eugene Potashkin | S | — | done | COMMIT |
-| T38 | Sweep every claim by grepping the repository, not the cited file | docs | Eugene Potashkin | L | T32, T37 | todo | — |
+| T38 | Sweep every claim by grepping the repository, not the cited file | docs | Eugene Potashkin | L | T32, T37 | done | COMMIT |
 
 > **Added at the `review` gate, 2026-11-30.** T17–T22 are the first pass of
 > `_review/review-2026-11-30.md` — the nine stage-1 findings and the ten documentation

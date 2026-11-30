@@ -258,9 +258,10 @@ keeps its closed-by-default `[Authorize]`, so this is the example opting out rat
 skeleton changing its posture. A service built from this skeleton adds authentication and ownership
 together, following the guard-predicate pattern decision 3 and §5 demonstrate on the lifecycle.
 
-**One decision was deferred rather than taken** — how the unfinished-follow-up fact of AC-13b is
-recorded on an order. See the §11 row; it must be resolved before `sdd:data-model`, because that
-stage fixes the `orders` table.
+**One decision was deferred at this stage and has since closed** — how the unfinished-follow-up
+fact of AC-13b is recorded on an order. The §11 row records it closed on 2026-11-28: a
+`FollowUpPending` boolean on the order, carrying no database default, specified in
+`data-model.md`.
 
 Each tactical decision in later sections should trace to one of these seeds. Tactical decisions
 that *contradict* a strategic choice are red flags — surface them in §11.
@@ -736,7 +737,9 @@ packages.
 - **Alerts** — the signal that matters for this feature is **orders left with unfinished follow-up
   work**: a non-zero and growing count means handlers are failing after the commit, which is the
   AC-13b path. The fact is the `FollowUpPending` column on `orders.orders`, so the alert counts
-  the rows where it is true.
+  the rows where it is true. That count cannot see the one case where the flag write itself never
+  ran — the process died between the commit and it — so pair it with an alert on the dispatcher's
+  own handler-failure records, which exist whether or not the flag landed.
 - **Tracing** — traces export over OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set and go to the
   console otherwise. One span per command or query — the use case — plus the database boundary.
   No order identifier, caller reference or request payload appears as a span attribute: those are
@@ -774,7 +777,7 @@ such a service uses.
 | Lifecycle guards | One predicate, `IsValidTransition(OrderStatus target)`, holding the table of permitted moves, rather than a `CanConfirm()` / `CanCancel()` pair. A new state needs no new predicate. Guards never throw; the handler asks and returns the matching `OrderErrors` value. | `.claude/rules/system-design.md`; this row |
 | Concurrency | Optimistic, with `xmin` as the token. Whether to retry is the use case's decision, and this module works both answers: a **transition** returns `OrderErrors.OrderChangedConcurrently` without retrying, because the winner's change may have made the move invalid (ADR-0003), while writing the **unfinished-follow-up fact** is re-read and re-applied, bounded, because it stays true however the rival left the row. `.claude/rules/database.md` names both as its worked examples. | ADR-0003 |
 | Domain events | Raised by named aggregate methods, never assigned. Dispatched by the shared-kernel interceptor after the unit of work commits, in **one pass** — an event raised by a handler is not dispatched in the same pass. Every handler runs even after one fails; failures are collected and returned, not thrown. | ADR-0001 |
-| Persistence access | A command that mutates an order loads it through `GetTrackingQueryable()`, mutates through a named aggregate method, and saves through the module's `IUnitOfWork` — tracked, so EF sees the change and the dispatcher finds the aggregate in the `ChangeTracker`. ADR-0002's check-before-execute uses `GetTrackingQueryable()` too: one read serves both the comparison and the re-raise a retry owing follow-up work performs, which is what keeps the command inside §6's round-trip budget. `.claude/rules/performance.md` records that as its one sanctioned exception to the untracked-read rule. The query reads through `GetQueryable()` — untracked — and projects into its DTO before materialising. No EF entity is ever serialised. | ADR-0006; `.claude/rules/performance.md` |
+| Persistence access | A command that mutates an order loads it tracked — through `GetByIdAsync` when it has the identifier, as confirm and cancel do, or through `GetTrackingQueryable()` when it must query — mutates through a named aggregate method, and saves through the module's `IUnitOfWork` — tracked, so EF sees the change and the dispatcher finds the aggregate in the `ChangeTracker`. ADR-0002's check-before-execute uses `GetTrackingQueryable()` too: one read serves both the comparison and the re-raise a retry owing follow-up work performs, which is what keeps the command inside §6's round-trip budget. `.claude/rules/performance.md` records that as its one sanctioned exception to the untracked-read rule. The query reads through `GetQueryable()` — untracked — and projects into its DTO before materialising. No EF entity is ever serialised. | ADR-0006; `.claude/rules/performance.md` |
 | Observability | Serilog plus OTLP behind `OTEL_EXPORTER_OTLP_ENDPOINT`. One span per use case plus the database boundary. No identifier, caller reference or payload as a span attribute — high cardinality and caller-supplied at once. | `.claude/rules/performance.md`; `.claude/rules/security.md` |
 | Health checks | Unchanged. The feature introduces no infrastructure dependency, so the readiness probe gains no check and liveness stays cheap. | `spec.md` §6 NFR |
 | Feature flags | Not used. `IFeatureGatedRequest` exists and this feature gates nothing behind a flag — the module is the example, and an example behind a flag that is off by default teaches a disabled module. | `AGENTS.md` |
@@ -856,7 +859,7 @@ mechanism nobody can afford is a mechanism that gets removed)*
   one batch — for the check-before-execute read and the write. Inserting an order and its lines is
   **one** round trip even though EF sends two `INSERT` statements in that batch. The commit, and any
   work a handler does after it, fall outside the budget — `spec.md` §6 says so in those words — so
-  any follow-up write on the failure path of QG-3 is not counted, whichever shape §11 settles on. A
+  any follow-up write on the failure path of QG-3 is not counted, the `FollowUpPending` write §11 settles on. A
   third round trip on the command path fails the test. §11 records that `spec.md` §6 names this aspect
   "round trips" while describing its measurement as counting statements.
 
@@ -890,7 +893,7 @@ carried forward from `spec.md` §8. Both kinds carry a mandatory owner and a due
 
 | Risk / debt | Severity | Mitigation | Owner |
 |---|---|---|---|
-| ~~Open architectural decision: where and how the unfinished-follow-up fact of AC-13b is recorded on an order~~ **Closed 2026-11-28** | Low | **Resolved in `data-model.md`: the optimistic variant.** `orders.FollowUpPending`, a `boolean NOT NULL` carrying no database default — the aggregate's factory sets it false, so a default would be a second place to change it — written only when a handler fails after the commit and cleared when a retry's handlers succeed. The pessimistic variant was refused because clearing the flag costs a third round trip on every successful placement, and `spec.md` §6 budgets two with QG-4 failing the build over it. Residual risk, accepted: a process that dies between the commit and the flag write leaves the order looking healthy, and the owed work waits for the caller's retry — which AC-13b already instructs | Tech Lead |
+| ~~Open architectural decision: where and how the unfinished-follow-up fact of AC-13b is recorded on an order~~ **Closed 2026-11-28** | Low | **Resolved in `data-model.md`: the optimistic variant.** `orders.FollowUpPending`, a `boolean NOT NULL` carrying no database default — the aggregate's factory sets it false, so a default would be a second place to change it — written only when a handler fails after the commit and cleared when a retry's handlers succeed. The pessimistic variant was refused because clearing the flag costs a third round trip on every successful placement, and `spec.md` §6 budgets two with QG-4 failing the build over it. Residual risk, accepted: a process that dies between the commit and the flag write leaves the order looking healthy, and a later retry then reports success and re-runs nothing, so that order needs reconciling rather than retrying. The flag write itself carries no concurrency token, so a concurrent writer cannot cause this; only the process dying can | Tech Lead |
 | Open architectural decision: retargeting `verify-parity.sh`, which asserts the Orders module is still the generator's output and which this feature makes false by design | Open question | Resolve before `sdd:tasks`. `spec.md` §8 states the default: point the check at the throwaway module the build already generates on every run, and record in `AGENTS.md` that Orders is no longer the parity target | Eugene Potashkin |
 | The domain-event dispatcher ships with **no module consuming its own events**, so a capability nobody exercises reaches step 5 with its gaps undiscovered | Medium | Accepted knowingly in `spec.md` §1 ¶6. The shared kernel's own tests register handlers, including one that fails, so the mechanism is evidenced even though no module uses it. Step 5 is the first real consumer and is the next roadmap step, which keeps the gap short | Skeleton maintainer |
 | Post-commit dispatch may not survive step 5's outbox, which normally writes its row inside the transaction it describes | Medium | `spec.md` §8 resolved this by default — keep the dispatch point, let step 5 carry the conflict. Recorded in ADR-0001's Consequences. If step 5 needs atomicity it supersedes ADR-0001 rather than amending it, and the module code barely moves because the mechanism is in the shared kernel | Tech Lead |
