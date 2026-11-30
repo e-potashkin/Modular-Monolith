@@ -45,7 +45,7 @@ public sealed class PlaceOrderEndToEndTests
 
         var response = await host.Client.PostAsJsonAsync(
             "api/v1/orders",
-            new PlaceOrderRequest("REF-000123", DateTimeOffset.UtcNow),
+            new PlaceOrderRequest("REF-000123", [new OrderLineRequest(Guid.CreateVersion7(), 1)]),
             cancellationToken);
         var body = await response.Content.ReadFromJsonAsync<PlaceOrderResponse>(cancellationToken);
 

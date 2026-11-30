@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ModularMonolith.Modules.Orders.Application;
+using ModularMonolith.Modules.Orders.Domain;
 using ModularMonolith.SharedKernel.Application;
 using ModularMonolith.SharedKernel.Application.Persistence;
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
@@ -11,21 +12,24 @@ namespace ModularMonolith.Modules.Orders.UnitTests;
 
 public sealed class PlaceOrderTests
 {
-    private static readonly DateTimeOffset PlacedOn = new(2026, 11, 27, 10, 15, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset Now = new(2026, 11, 27, 10, 15, 0, TimeSpan.Zero);
+
+    private static readonly OrderLine[] OneLine = [new OrderLine(Guid.CreateVersion7(), 1)];
 
     [Test]
     public async Task Valid_command_returns_the_new_identifier_and_stores_a_v7_aggregate(CancellationToken cancellationToken)
     {
         var (sender, repository, unitOfWork) = Build();
 
-        ErrorOr<Guid> result = await sender.Send(new PlaceOrderCommand("REF-000123", PlacedOn), cancellationToken);
+        ErrorOr<Guid> result = await sender.Send(new PlaceOrderCommand("REF-000123", OneLine), cancellationToken);
 
         await Assert.That(result.IsError).IsFalse();
         var stored = repository.Added.Single();
         await Assert.That(result.Value).IsEqualTo(stored.Id);
         await Assert.That(stored.Id.Version).IsEqualTo(7);
         await Assert.That(stored.Reference).IsEqualTo("REF-000123");
-        await Assert.That(stored.PlacedOn).IsEqualTo(PlacedOn);
+        await Assert.That(stored.Lines).IsEquivalentTo(OneLine);
+        await Assert.That(stored.PlacedOn).IsEqualTo(Now);
         await Assert.That(unitOfWork.Saves).IsEqualTo(1);
     }
 
@@ -36,7 +40,7 @@ public sealed class PlaceOrderTests
     {
         var (sender, repository, unitOfWork) = Build();
 
-        ErrorOr<Guid> result = await sender.Send(new PlaceOrderCommand(reference, PlacedOn), cancellationToken);
+        ErrorOr<Guid> result = await sender.Send(new PlaceOrderCommand(reference, OneLine), cancellationToken);
 
         await Assert.That(result.IsError).IsTrue();
         await Assert.That(result.FirstError.Type).IsEqualTo(ErrorType.Validation);
@@ -49,7 +53,7 @@ public sealed class PlaceOrderTests
     {
         var (sender, _, _) = Build();
 
-        ErrorOr<Guid> result = await sender.Send(new PlaceOrderCommand(new string('x', 65), PlacedOn), cancellationToken);
+        ErrorOr<Guid> result = await sender.Send(new PlaceOrderCommand(new string('x', 65), OneLine), cancellationToken);
 
         await Assert.That(result.IsError).IsTrue();
         await Assert.That(result.FirstError.Type).IsEqualTo(ErrorType.Validation);
@@ -69,10 +73,15 @@ public sealed class PlaceOrderTests
             .AddApplication()
             .AddSingleton<IRepository<Aggregate>>(repository)
             .AddSingleton<IUnitOfWork>(unitOfWork)
-            .AddSingleton(TimeProvider.System)
+            .AddSingleton<TimeProvider>(new FixedTimeProvider(Now))
             .BuildServiceProvider();
 
         return (provider.GetRequiredService<ISender>(), repository, unitOfWork);
+    }
+
+    private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     private sealed class FakeRepository : IRepository<Aggregate>

@@ -1,4 +1,3 @@
-// SAMPLE: delete this file when you build your own module.
 using Microsoft.EntityFrameworkCore;
 using ModularMonolith.Modules.Orders.Application;
 using ModularMonolith.Modules.Orders.Domain;
@@ -29,10 +28,11 @@ public sealed class PlaceOrderPersistenceTests
         OrdersDatabase.SkipIfUnavailable();
 
         await using var context = OrdersDatabase.NewContext();
-        var handler = new PlaceOrderCommandHandler(new OrderRepository(context), context);
-        var placedOn = DateTimeOffset.UtcNow;
+        var placedOn = new DateTimeOffset(2026, 11, 27, 10, 15, 0, TimeSpan.Zero);
+        var handler = new PlaceOrderCommandHandler(new OrderRepository(context), context, new FixedTimeProvider(placedOn));
+        var line = new OrderLine(Guid.CreateVersion7(), 3);
 
-        var result = await handler.Handle(new PlaceOrderCommand("reference-1", placedOn), cancellationToken);
+        var result = await handler.Handle(new PlaceOrderCommand("reference-1", [line]), cancellationToken);
 
         await using var reading = OrdersDatabase.NewContext();
         var stored = await reading.Set<Aggregate>().SingleAsync();
@@ -79,11 +79,15 @@ public sealed class PlaceOrderPersistenceTests
 
         await using var context = OrdersDatabase.NewContext();
 
-        // Interim: a single placeholder line; T7/T8 replace the sample command this exercises.
         var order = Aggregate.Place(new string('x', 65), [new OrderLine(Guid.CreateVersion7(), 1)], DateTimeOffset.UtcNow).Value;
         context.Set<Aggregate>().Add(order);
 
         await Assert.That(async () => await context.SaveChangesAsync(cancellationToken))
             .Throws<DbUpdateException>();
+    }
+
+    private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 }

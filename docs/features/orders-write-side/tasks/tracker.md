@@ -14,7 +14,7 @@
 | T4 | Add the lifecycle guard and the confirm and cancel moves | domain | Eugene Potashkin | S | T3 | done | COMMIT |
 | T5 | Create the orders table and its unique caller reference, in the module's first migration | migration | Eugene Potashkin | M | T3 | todo | — |
 | T6 | Map the order lines as an owned collection and add their migration | migration | Eugene Potashkin | M | T5 | todo | — |
-| T7 | Validate the placement request's shape and ranges | app | Eugene Potashkin | S | T3 | todo | — |
+| T7 | Validate the placement request's shape and ranges | app | Eugene Potashkin | S | T3 | done | COMMIT |
 | T8 | Place an order retry-safely, with the module's error catalog | app | Eugene Potashkin | L | T1, T2, T5, T6, T7 | todo | — |
 | T9 | Confirm and cancel an order under the guard and the concurrency token | app | Eugene Potashkin | M | T4, T8 | todo | — |
 | T10 | Read one order back through a projected query | app | Eugene Potashkin | S | T8 | todo | — |

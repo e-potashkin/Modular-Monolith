@@ -131,7 +131,7 @@
         "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests"
       ],
       "file": "docs/features/orders-write-side/tasks/t7-placement-validator.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T8",

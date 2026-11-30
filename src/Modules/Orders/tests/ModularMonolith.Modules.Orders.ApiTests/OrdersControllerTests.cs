@@ -1,4 +1,3 @@
-// SAMPLE: delete this file when you build your own module.
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Authorization;
@@ -20,7 +19,7 @@ namespace ModularMonolith.Modules.Orders.ApiTests;
 /// </summary>
 public sealed class OrdersControllerTests
 {
-    private static PlaceOrderRequest Valid => new("reference-1", DateTimeOffset.UtcNow);
+    private static PlaceOrderRequest Valid => new("reference-1", [new OrderLineRequest(Guid.CreateVersion7(), 1)]);
 
     [Test]
     public async Task The_operation_answers_when_no_authentication_scheme_is_configured()
@@ -54,7 +53,7 @@ public sealed class OrdersControllerTests
 
         var response = await host.Client.PostAsJsonAsync(
             "api/v1/orders",
-            new PlaceOrderRequest(string.Empty, DateTimeOffset.UtcNow));
+            new PlaceOrderRequest(string.Empty, [new OrderLineRequest(Guid.CreateVersion7(), 1)]));
         var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);

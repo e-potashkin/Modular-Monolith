@@ -1,7 +1,6 @@
-// SAMPLE: delete this file when you build your own module.
 namespace ModularMonolith.Contracts.Orders.Requests;
 
 /// <summary>The body of the place request.</summary>
 /// <param name="Reference">The caller's reference.</param>
-/// <param name="PlacedOn">When the item was placed.</param>
-public sealed record PlaceOrderRequest(string Reference, DateTimeOffset PlacedOn);
+/// <param name="Lines">The lines the order carries.</param>
+public sealed record PlaceOrderRequest(string Reference, IReadOnlyCollection<OrderLineRequest> Lines);
