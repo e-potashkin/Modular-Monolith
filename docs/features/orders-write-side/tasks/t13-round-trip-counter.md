@@ -9,8 +9,8 @@ files_hint: ["src/Modules/Orders/tests/ModularMonolith.Modules.Orders.Integratio
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 # T13 — Count the database round trips an order command issues
 
