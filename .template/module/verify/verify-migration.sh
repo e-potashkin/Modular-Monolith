@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
-# Verifies T11 (AC-13): a generated module gets an initial migration that matches the expected DDL in
+# Verifies T11 (AC-13): a generated module's FIRST migration — the one its author creates, with the
+# command the module README gives — matches the expected DDL in
 # docs/features/module-generator/data-model.md, applies and reverts against a real Postgres container,
 # keeps its history table in its own schema, and migrates after the platform's core schema.
+# The generator does not create that migration: it does not know the schema the author is about to
+# design. This script therefore does what the author does, and then asserts the rest.
 # AC-13 is given MORE THAN ONE module in the same service, so a second module is generated and both
 # are asserted: each history table in its own schema, neither depending on the other.
 # Runs in a scratch copy of the repository; the tracked working tree is never written to.
+# Needs a Docker daemon. Without one it reports SKIPPED and exits 0, unless REQUIRE_DATABASE=1,
+# which the automated build sets — see the guard below.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -14,9 +19,28 @@ REPO="$(cd "$HERE/../../.." && pwd -P)"
 fail() { echo "verify-migration.sh FAILED: $*" >&2; exit 1; }
 step() { echo "==> $*"; }
 
+# Without a reachable Docker daemon this script reports that it did not run, rather than failing:
+# a developer with no daemon is not a broken generator, and an exit code that cannot tell the two
+# apart makes the whole suite read as red on every machine that lacks one. The same rule the
+# module's integration fixture follows, for the same reason — and the same escape hatch.
+#
+# ONLY an absent or unreachable daemon skips. Everything after this point — an image that will not
+# pull, a container that never becomes ready, a migration that does not apply — still fails
+# loudly, because those are the failures this script exists to catch.
+#
+# REQUIRE_DATABASE=1 forbids skipping outright. The automated build sets it (ci.yml), so in CI a
+# missing daemon is a failure of the job rather than a quiet pass, and this script is mandatory
+# there on every change that touches the generator.
+skip() { echo "verify-migration.sh SKIPPED: $*"; exit 0; }
+database_required() { [ "${REQUIRE_DATABASE:-}" = "1" ] || [ "${REQUIRE_DATABASE:-}" = "true" ]; }
+no_docker() { # reason
+  database_required && fail "$1, and REQUIRE_DATABASE forbids skipping"
+  skip "$1. Set REQUIRE_DATABASE=1 to make this a failure instead."
+}
+
 command -v dotnet >/dev/null || fail "dotnet not found"
-command -v docker >/dev/null || fail "docker not found (this test needs a real container)"
-docker info >/dev/null 2>&1 || fail "docker is not reachable (this test needs a real container)"
+command -v docker >/dev/null || no_docker "docker not found (this test needs a real container)"
+docker info >/dev/null 2>&1 || no_docker "docker is not reachable (this test needs a real container)"
 
 SCRATCH="$(cd "$(mktemp -d)" && pwd -P)"
 W="$SCRATCH/repo"
@@ -57,8 +81,21 @@ step "Restore the scratch copy (the host references the generated module)"
 (cd "$W" && dotnet restore "$HOST/ModularMonolith.Host.csproj" >"$SCRATCH/restore.log" 2>&1) \
   || { tail -30 "$SCRATCH/restore.log" >&2; fail "dotnet restore of the host failed"; }
 
-step "The generator created the module's initial migration"
+step "Create each module's first migration, the way its author does"
 (cd "$W" && dotnet tool restore >/dev/null) || fail "dotnet tool restore failed"
+
+# Exactly the command the module's README gives. If this stops working, a module author following
+# the README is stuck at their first step, and that is what this part of the script is for.
+add_initial_migration() { # module-name
+  (cd "$W" && dotnet ef migrations add InitialCreate \
+    --project "src/Modules/$1/ModularMonolith.Modules.$1.Infrastructure" \
+    --startup-project "$HOST/ModularMonolith.Host.csproj" \
+    --context "${1}DbContext" \
+    --output-dir Persistence/Migrations >"$SCRATCH/mig-$1.log" 2>&1) \
+    || { tail -30 "$SCRATCH/mig-$1.log" >&2; fail "the README's migration command failed for $1"; }
+}
+add_initial_migration "$MODULE"
+add_initial_migration "$SECOND"
 
 MIG_DIR="$W/$INFRA/Persistence/Migrations"
 MIG="$(find "$MIG_DIR" -name '*_InitialCreate.cs' ! -name '*.Designer.cs' -print -quit 2>/dev/null || true)"

@@ -10,8 +10,8 @@
     reference. Nothing in this project may be referenced by a module other than its owner's
     presentation layer.
   -->
+  <!-- Packaging settings common to everything under shared/ live in shared/Directory.Build.props. -->
   <PropertyGroup>
-    <IsPackable>true</IsPackable>
     <PackageId>ModularMonolith.Contracts</PackageId>
     <Description>The service's public request and response contracts.</Description>
   </PropertyGroup>

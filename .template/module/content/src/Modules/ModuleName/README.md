@@ -12,6 +12,18 @@ src/Modules/ModuleName/
   tests/                                             this module's tests
 ```
 
+
+### The entity's name may not be the module's
+
+The sample writes the entity's own type — `IRepository<EntityName>` — rather than hiding it behind
+an alias, because the type's name is the one domain word a reader is looking for. That only works
+while the entity's name differs from the module's: inside `ModularMonolith.Modules.Billing`, a
+type also called `Billing` is shadowed by the namespace and every use of it fails to compile.
+
+The generator refuses that pairing before it writes anything, so you cannot get a module in that
+state. The entity defaults to the module name with one trailing `s` removed — `Orders` gives
+`Order` — and a module whose name has no trailing `s` needs `--entity`.
+
 ## Where tests live
 
 1. A module keeps its tests inside its own `tests/` folder. Find them next to the code.
@@ -22,26 +34,33 @@ Each test project in `tests/` runs on its own: `dotnet test --project <path to t
 
 ## Migrations
 
-The generator created this module's `InitialCreate` migration, under
-`ModularMonolith.Modules.ModuleName.Infrastructure/Persistence/Migrations`. It creates the table for
-the example entity in the module's own schema, and the module's migration-history table lives in
-that same schema.
-
-Apply it, and every other module's, with:
+**The generator creates no migration, and that is deliberate.** It does not know the schema you
+are about to design, so a migration of the sample entity would freeze a table you are going to
+replace, and you would delete it before writing your own. Model your aggregate first, then create
+this module's first migration:
 
 ```bash
-dotnet run --project src/Host/ModularMonolith.Host -- migrate
-```
-
-Add a later migration yourself:
-
-```bash
-dotnet ef migrations add <Name> \
+dotnet ef migrations add InitialCreate \
   --project src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Infrastructure \
   --startup-project src/Host/ModularMonolith.Host \
   --context ModuleNameDbContext \
   --output-dir Persistence/Migrations
 ```
+
+That command is also how you add every later migration — only the name changes. The migration
+lands in this module's own Infrastructure project, never in a central migrations project, and the
+module's migration-history table lives in the module's own schema.
+
+Apply this module's migrations, and every other module's, with:
+
+```bash
+dotnet run --project src/Host/ModularMonolith.Host -- migrate
+```
+
+**While this module has no migration**, its integration tests build their schema from the model
+instead, so they still prove the mapping. The one test that proves the history table lands in this
+module's own schema skips itself and says so. Creating the first migration is what switches both
+over; nothing else needs changing.
 
 Migrations must be backward compatible: expand first, contract in a later release. See
 `docs/adr/0006-migration-failure-policy.md`.
@@ -59,10 +78,22 @@ command twice and asserting one row. See `.claude/rules/system-design.md` and
 
 ## The sample's domain event
 
-The example aggregate raises a domain event when it is placed. Nothing dispatches it yet: the
-shared kernel carries `IDomainEvent`, `AggregateRoot.Raise`, `DomainEventNotification` and
-`IDomainEventHandler`, and no publisher. The event accumulates on the tracked aggregate and no
-handler runs. Publishing it is a later roadmap step, so do not build a flow that depends on it.
+The example aggregate raises a domain event when it is placed, and the shared kernel's
+`DomainEventDispatchInterceptor` publishes it **after** the unit of work commits — so a handler you
+register for it really runs. Two behaviours to know before you depend on it:
+
+- It **defers while an explicit transaction is open**: the hook fires when the save returns, not
+  when an enclosing transaction commits. The events stay on the aggregates and the first save
+  outside a transaction delivers them.
+- It **clears an aggregate's events before publishing**, so a handler that fails has already lost
+  its event — a retry has to re-raise it.
+
+A handler that throws does not stop the others, and nothing propagates out of the save: the
+failures land on a scoped `IDomainEventDispatchResult`, and **your command handler must read it**
+and return an error when this save's handlers added to it. Nothing else reports them. Save through
+`unitOfWork.SaveReportingFollowUpFailureAsync(dispatchResult, cancellationToken)`, which commits
+and answers exactly that — the accumulator is scoped, so the absolute count would also show a
+failure some other save in the same scope recorded.
 
 ## Where this module's contracts live
 

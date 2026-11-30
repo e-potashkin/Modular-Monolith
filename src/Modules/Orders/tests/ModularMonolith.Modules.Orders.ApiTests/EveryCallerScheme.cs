@@ -1,4 +1,3 @@
-// SAMPLE: delete this file when you build your own module.
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;

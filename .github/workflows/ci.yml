@@ -42,15 +42,23 @@ jobs:
           echo "changed paths:"; sed 's/^/  /' changed.txt
           bash .github/scripts/classify-changes.sh < changed.txt
 
-  # Seconds, no build: the Orders module must stay byte-identical to the template's output (AC-17).
-  # A module-only change is exactly when it can drift, so this never gets filtered out.
+  # A module the generator emits must be byte-identical to the template with its symbols
+  # substituted (AC-17). The check generates a throwaway module into a scratch copy, so it needs
+  # the SDK. It stays unfiltered: the generator pipeline is what it guards, and that pipeline is
+  # reachable from more than the paths the classifier can enumerate.
   parity:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@v5
-      - name: Verify the module matches the template
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Verify the generated module matches the template
         run: bash .template/module/verify/verify-parity.sh
 
   build-and-test:
@@ -90,8 +98,14 @@ jobs:
       # The generator's database behaviour: a generated module's migration applies and reverts
       # against a real server, two modules keep their history in their own schemas, and the
       # platform migrates before both. This job already has a Docker daemon.
+      # REQUIRE_DATABASE for the same reason the Test step sets it: without a reachable daemon the
+      # script reports SKIPPED and exits 0, so that a developer who has none does not read a red
+      # suite. Here a daemon is provided, so a missing one is a failure of the job rather than a
+      # quiet pass — and this step is where the migration rules are checked at all.
       - name: Verify the generator's migrations
         if: needs.changes.outputs.generator == 'true'
+        env:
+          REQUIRE_DATABASE: "1"
         run: bash .template/module/verify/verify-migration.sh
 
       - name: Upload test results

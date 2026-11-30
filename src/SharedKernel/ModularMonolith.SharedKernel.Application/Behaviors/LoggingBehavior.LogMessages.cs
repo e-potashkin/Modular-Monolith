@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Logging;
-
 namespace ModularMonolith.SharedKernel.Application.Behaviors;
 
 /// <summary>

@@ -9,7 +9,7 @@ feature_size: "M"
 # Spec — module-generator
 
 > **Glossary:** [CONTEXT](./CONTEXT.md)
-> **Reference module / docs / channels used:** `CLAUDE.md`, `docs/architecture-map.md`,
+> **Reference module / docs / channels used:** `AGENTS.md`, `docs/architecture-map.md`,
 > `docs/roadmap.md` (step 3), `docs/adr/0004-module-owned-migrations.md`,
 > `docs/adr/0006-migration-failure-policy.md`, the SharedKernel sources under
 > `src/SharedKernel/`, `src/Host/ModularMonolith.Host/Program.cs`,
@@ -20,7 +20,7 @@ feature_size: "M"
 `src/Modules/` is empty. Creating the first module by hand means writing five projects and three
 test projects, and then making four separate edits to files that already exist: the solution file,
 the schema list, the host's module array and the module's own persistence registration. Every one
-of those steps encodes a convention that today lives only in `CLAUDE.md` as prose. A module author
+of those steps encodes a convention that today lives only in `AGENTS.md` as prose. A module author
 who misses one gets a module that compiles but does not migrate, or that registers its history
 table in the wrong schema, or that never reaches the routing pipeline at all. None of those
 mistakes fails a build.
@@ -68,12 +68,12 @@ text. A host that finds no module refuses to serve traffic; it still runs a migr
 service with no module yet can apply the platform's own migrations.
 
 Decision override: the host no longer receives its modules explicitly — rationale: the explicit
-array documented in `CLAUDE.md` and in the module registry is a list a human must edit for every
+array documented in `AGENTS.md` and in the module registry is a list a human must edit for every
 module, and editing it mechanically is the most failure-prone part of generating a module. Finding
 modules by convention removes the edit rather than automating it. The decision that replaces it is
 narrower than blanket self-registration: a module is found only if the host declares a dependency
 on it, and a host that finds none refuses to start. `design` records this as an architecture
-decision and updates `CLAUDE.md` and the architecture map with it.
+decision and updates `AGENTS.md` and the architecture map with it.
 
 Decision override: this work runs before the Orders step rather than after it — rationale: the
 roadmap's dependency graph requires the template to mirror a real module, and it is honoured in
@@ -89,7 +89,7 @@ the wave table, the step numbering and the step's scope are corrected in the sam
 
 - A module author reaches a building, host-wired, migrating module in one command, without
   editing any existing file by hand.
-- The conventions `CLAUDE.md` records are carried by generated code and enforced by generated
+- The conventions `AGENTS.md` records are carried by generated code and enforced by generated
   tests, so a module author inherits them rather than remembering them.
 - The generator breaks the build when it no longer matches the skeleton, instead of quietly
   producing a module that does not fit.
@@ -104,6 +104,12 @@ the wave table, the step numbering and the step's scope are corrected in the sam
   is a design decision belonging to the module author, not a shape a template can guess.
 - **A central migrations project.** The reference keeps one; ADR-0004 and the module-owned
   migrations rule forbid it here, and nothing in this feature revisits that.
+- **Creating the module's first migration.** The generator does not know the schema the module's
+  author is about to design, and the only schema it could migrate is the sample entity's — a table
+  the author deletes along with the sample. Generating one would mean the author's first act is
+  removing a migration, and `database.md` forbids dropping a column in the release that stops
+  writing it, so even that removal would not be a clean delete. The module's README carries the
+  command instead, and `report()` prints it as the next step.
 - **Splitting the host into a two-phase startup type.** The reference does this because its host
   framework requires it; minimal hosting is the current and correct shape here.
 - **Working in any repository other than this skeleton.** The generator may be copied by a
@@ -172,13 +178,22 @@ name exists
 **Then** the generator creates the module, connects it to the running service, and the solution
 builds and its tests pass with no further edit by the author
 
+The module arrives with **no migration**, so it owns no table until the author creates one — see
+§3. Its tests pass regardless: they build their schema from the model, and the one that proves the
+migrations-history table skips itself and says why. "No further edit" is about the wiring, which
+is complete; the schema is the author's first piece of design, not the generator's.
+
 ### AC-02 (US-01) — happy path, the module is reachable
 
 **Given** a module generated as in AC-01, started by its own generated test, which supplies the
 authentication scheme the skeleton deliberately leaves to a deployment
 **When** the test calls the module's example operation as an authenticated caller
-**Then** the operation answers, and the module's schema and its migrations have been applied by
-the migration pass
+**Then** the operation answers against the module's own schema
+
+The generator creates no migration — see §3 — so a freshly generated module's schema comes from
+its model, and the migration pass has nothing of the module's to apply. Once the author creates
+the module's first migration, the same test runs against the schema that migration produces, and
+`verify-migration.sh` is what proves the pass applies it into the module's own schema.
 
 ### AC-03 (US-02) — domain invariant violation
 
@@ -321,12 +336,10 @@ generator's output had to be corrected is fixed in the generator as well
 > job measured 229 s after those landed. The target is now 5 minutes, which agrees with the
 > cold-runner row above rather than contradicting it.
 >
-> The generator's own 30-second target is unchanged, but what the figure contains changed with it.
-> The command reports the package-restore time separately, and nothing else: the build creating
-> the migration needs is the generator's own work and stays inside the elapsed figure, because §6
-> excludes package restore and nothing else. Measured twice on 2026-11-30 against a scratch copy —
-> 12 s and 10 s elapsed, with 1 s and 2 s of package restore — so the target holds with the build
-> inside the figure.
+> The generator's own 30-second target is unchanged, and on 2026-11-30 what the figure contains
+> changed again: the generator stopped creating the module's initial migration, which was the only
+> step that restored packages and built the host. It now reports one elapsed figure with nothing
+> excluded from it, because there is no longer anything to exclude.
 
 > **What runs where.** The generator shells out only to tools present on all three platforms —
 > `basename`, `cat`, `cp`, `dirname`, `find`, `grep`, `mkdir`, `mktemp`, `rm`, `rmdir`, `sed`,
@@ -400,7 +413,7 @@ generator's output had to be corrected is fixed in the generator as well
   traffic, while the existing smoke test boots one. The migration pass is already exempt. Default
   now: the refusal stands and the smoke test opts out explicitly, so the opt-out is visible in
   exactly one place. — owner: Tech Lead, due: `sdd:design`
-- [ ] Reversing the explicit-registration decision changes `CLAUDE.md`, the architecture map and
+- [ ] Reversing the explicit-registration decision changes `AGENTS.md`, the architecture map and
   the module registry's own documented rationale, and the architecture map additionally describes
   a third contract that was never built. Correcting them is in scope here, as AC-16 records; what
   `design` still owns is the architecture decision record itself. — owner: Tech Lead, due:

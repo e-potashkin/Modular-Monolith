@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
-# Verifies T10 (AC-14): create-module.sh emits solution-filters/<Name>.slnf, against a throwaway scratch
-# copy of the repository. The tracked working tree is never written to.
+# Verifies T10 (AC-14): generating a module emits solution-filters/<Name>.slnf, against a throwaway
+# scratch copy of the repository. The tracked working tree is never written to.
+#
+# The filter is template content — `dotnet new` writes it — and create-module.sh reads it back.
+# Its SharedKernel list is therefore fixed in the template rather than read from the solution, so
+# the assertion below, which compares that list against what the solution actually lists, is what
+# catches a SharedKernel project added or removed since the template was last touched.
 #
 # Asserted project set of solution-filters/Orders.slnf (exactly this set, nothing else):
 #   - the module's five layers (Domain Application Infrastructure Api Contracts)
@@ -49,10 +54,9 @@ DECOY_BODY='{"solution":{"path":"../ModularMonolith.slnx","projects":["src/Host/
 printf '%s\n' "$DECOY_BODY" >"$BASE/solution-filters/Something.slnf"
 
 fresh() { rm -rf "$W"; cp -R "$BASE" "$W"; dotnet new uninstall "$W/.template/module" >/dev/null 2>&1 || true; }
-# Tracked source only. Generating a module creates its initial migration, which builds the host, so
-# MSBuild writes bin/ and obj/ across the dependency graph; and the rollback deliberately clears
-# the host's own build output, because its dependency manifest would otherwise name the module that
-# was just removed. None of that is the tracked tree, and the next build rewrites it.
+# Tracked source only. The generator builds nothing, but this script does — it builds and tests
+# the filter below — so bin/ and obj/ exist by the time a snapshot is taken. Neither is the tracked
+# tree, and the next build rewrites both.
 snapshot() {
   (cd "$W" && {
     find . -type d -not -path '*/bin*' -not -path '*/obj*' | sort
@@ -68,7 +72,7 @@ dotnet new uninstall "$REPO/.template/module" >/dev/null 2>&1 || true
 
 step "Success: generate an unrelated module (Billing), then Orders"
 fresh
-run Billing
+run Billing --entity Invoice
 [ "$CODE" = 0 ] || fail "Billing: expected exit 0, got $CODE. Output: $OUT"
 run Orders
 [ "$CODE" = 0 ] || fail "Orders: expected exit 0, got $CODE. Output: $OUT"
@@ -125,9 +129,8 @@ printf '%s' "$OUT" | grep -Fq -- "solution-filters/Orders.slnf" || fail "the out
 echo "    ok: listed in the output"
 
 step "Success: dotnet build and dotnet test work on the filter"
-# Start from no build output. Generating a module creates its initial migration, and the EF tools
-# build the startup project — the host, which references every module — so both modules have been
-# built by now. The assertion below is about what the FILTER build pulls in, so clear the slate.
+# Start from no build output. The assertion below is about what the FILTER build pulls in, so an
+# earlier build of either module would make it prove nothing. Clear the slate.
 find "$W/src/Modules" \( -name bin -o -name obj \) -type d -prune -exec rm -rf {} + 2>/dev/null || true
 (cd "$W" && dotnet build solution-filters/Orders.slnf --nologo -v q >"$SCRATCH/build.log" 2>&1) \
   || { tail -30 "$SCRATCH/build.log" >&2; fail "dotnet build solution-filters/Orders.slnf failed"; }
@@ -140,7 +143,7 @@ echo "    ok: build and test succeed; Billing was not built"
 expect_rollback() { # seam
   local seam="$1" before after
   fresh
-  run Billing
+  run Billing --entity Invoice
   [ "$CODE" = 0 ] || fail "seam=$seam setup: Billing failed with $CODE. Output: $OUT"
   before="$(snapshot)"
   set +e

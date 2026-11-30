@@ -87,6 +87,18 @@ for l in jobs:
     if m: name = m.group(1); blocks[name] = []
     elif name: blocks[name].append(l)
 if "build-and-test" not in blocks: err("the existing build-and-test job is gone")
+# verify-migration.sh reports SKIPPED and exits 0 when no Docker daemon is reachable, so that a
+# developer without one does not read a red suite. The step that runs it in CI must forbid that:
+# a daemon IS provided there, so a missing one is a failure of the job, not a quiet pass. Without
+# this, a runner whose daemon failed would report success while the migration rules — per-module
+# history tables, migration order, apply-and-revert — went unchecked with nothing saying so.
+bt = "\n".join(blocks["build-and-test"])
+mig = [s for s in re.split(r"^      - ", bt, flags=re.M) if "verify-migration.sh" in s]
+if not mig:
+    err("the build-and-test job no longer runs verify-migration.sh")
+if not re.search(r"^\s*REQUIRE_DATABASE:\s*[\"']?(1|true)[\"']?\s*$", mig[0], re.M):
+    err("the step running verify-migration.sh does not set REQUIRE_DATABASE, so a runner whose "
+        "Docker daemon is unreachable would skip it and the job would pass quietly")
 cands = [n for n in blocks if "generate-and-build" in n]
 if not cands: err("no job whose name contains 'generate-and-build' (jobs: %s)" % ", ".join(blocks))
 body = "\n".join(blocks[cands[0]])
@@ -225,13 +237,15 @@ mkdir -p "$SCRATCH/broken"
 # `--exclude .git` without a trailing slash: in a worktree or submodule checkout .git is a
 # regular file, and a pattern ending in / would match only the directory, so the file would be
 # copied and blank-modules.sh would refuse the copy as a checkout.
-rsync -a --exclude .git --exclude bin/ --exclude obj/ --exclude TestResults/ --exclude solution-filters/ "$REPO/" "$SCRATCH/broken/"
+# `/solution-filters/` is anchored, as in the job body: the template carries a solution-filters/
+# folder of its own, and an unanchored pattern would exclude that one too.
+rsync -a --exclude .git --exclude bin/ --exclude obj/ --exclude TestResults/ --exclude /solution-filters/ "$REPO/" "$SCRATCH/broken/"
 bash "$SCRATCH/broken/.template/module/blank-modules.sh" "$SCRATCH/broken"
 AGG="$(find "$SCRATCH/broken/src/SharedKernel" -name AggregateRoot.cs -print -quit)"
 [ -n "$AGG" ] || fail "test setup: AggregateRoot.cs not found in the scratch copy"
 grep -q 'void Raise(' "$AGG" || fail "test setup: AggregateRoot.Raise not found"
 sed -i.bak 's/void Raise(/void RaiseRenamed(/' "$AGG" && rm -f "$AGG.bak"
-grep -q "aggregate.Raise(" "$REPO/.template/module/content/src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Domain/EntityName.cs" \
+grep -q "aggregate.Raise(" "$REPO/.template/module/content/src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Domain/Entities/EntityName.cs" \
   || fail "test setup: the template no longer calls Raise; pick another shared member"
 
 set +e; NOUT="$(cd "$SCRATCH/broken" && PATH="$SHIM:$PATH" bash "$SCRATCH/broken/$JOB_SCRIPT_REL" 2>&1)"; NCODE=$?; set -e

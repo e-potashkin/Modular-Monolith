@@ -1,7 +1,4 @@
 using System.Diagnostics;
-using ErrorOr;
-using MediatR;
-using Microsoft.Extensions.Logging;
 
 namespace ModularMonolith.SharedKernel.Application.Behaviors;
 

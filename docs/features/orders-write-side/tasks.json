@@ -1,0 +1,843 @@
+{
+  "slug": "orders-write-side",
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Expose tracked and untracked queryables from the shared repository",
+      "layer": "infra",
+      "deps": [],
+      "acs": [
+        "AC-04",
+        "AC-08"
+      ],
+      "dod": "Both queryables exist on IRepository<T>, the shared Repository<T> implements them, and the module registers that shared implementation directly \u2014 no named subclass, because one that adds no method is a type with nothing to say (.claude/rules/csharp.md). ADR-0006 records the marker interface it originally proposed as superseded in implementation.",
+      "files_hint": [
+        "src/SharedKernel/ModularMonolith.SharedKernel.Application/Persistence",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Persistence",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/DependencyInjection.cs"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t1-shared-repository-queryables.md",
+      "status": "done"
+    },
+    {
+      "id": "T2",
+      "title": "Dispatch domain events from a SaveChanges interceptor",
+      "layer": "infra",
+      "deps": [],
+      "acs": [
+        "AC-13"
+      ],
+      "dod": "A committed save reaches every handler; a rolled-back one reaches none",
+      "files_hint": [
+        "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Persistence",
+        "tests/ModularMonolith.SharedKernel.Tests"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t2-domain-event-dispatcher.md",
+      "status": "done"
+    },
+    {
+      "id": "T3",
+      "title": "Model the order aggregate, its lines and its placement event",
+      "layer": "domain",
+      "deps": [],
+      "acs": [
+        "AC-01",
+        "AC-03",
+        "AC-11"
+      ],
+      "dod": "`Place` builds an order with its lines and refuses an empty line set",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Domain",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t3-order-aggregate-and-lines.md",
+      "status": "done"
+    },
+    {
+      "id": "T4",
+      "title": "Add the lifecycle guard and the confirm and cancel moves",
+      "layer": "domain",
+      "deps": [
+        "T3"
+      ],
+      "acs": [
+        "AC-05",
+        "AC-05b",
+        "AC-06"
+      ],
+      "dod": "All nine source-target transition pairs behave as the table says",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Domain",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t4-lifecycle-guard-and-moves.md",
+      "status": "done"
+    },
+    {
+      "id": "T5",
+      "title": "Create the orders table and its unique caller reference, in the module's first migration",
+      "layer": "migration",
+      "deps": [
+        "T3"
+      ],
+      "acs": [
+        "AC-04b",
+        "AC-14"
+      ],
+      "dod": "orders.orders exists with its unique caller reference, and the migration applies and reverts cleanly",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/Persistence",
+        "docs/features/orders-write-side/migrations/01_create_orders.up.sql",
+        "docs/features/orders-write-side/migrations/01_create_orders.down.sql"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t5-create-the-orders-table.md",
+      "status": "done"
+    },
+    {
+      "id": "T6",
+      "title": "Map the order lines as an owned collection and add their migration",
+      "layer": "migration",
+      "deps": [
+        "T5"
+      ],
+      "acs": [
+        "AC-02b",
+        "AC-14"
+      ],
+      "dod": "`order_lines` exists with its composite key, and round-trips through the context",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/Persistence",
+        "docs/features/orders-write-side/migrations/02_create_order_lines.up.sql",
+        "docs/features/orders-write-side/migrations/02_create_order_lines.down.sql"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t6-map-order-lines-and-migration.md",
+      "status": "done"
+    },
+    {
+      "id": "T7",
+      "title": "Validate the placement request's shape and ranges",
+      "layer": "app",
+      "deps": [
+        "T3"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-02b",
+        "AC-03"
+      ],
+      "dod": "Every bound in AC-02 is asserted at its boundary, and all failures report together",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t7-placement-validator.md",
+      "status": "done"
+    },
+    {
+      "id": "T8",
+      "title": "Place an order retry-safely, with the module's error catalog",
+      "layer": "app",
+      "deps": [
+        "T1",
+        "T2",
+        "T5",
+        "T6",
+        "T7"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-04",
+        "AC-04b",
+        "AC-04c",
+        "AC-11",
+        "AC-13b"
+      ],
+      "dod": "Two identical placements leave one row and return one identifier",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t8-place-order-handler.md",
+      "status": "done"
+    },
+    {
+      "id": "T9",
+      "title": "Confirm and cancel an order under the guard and the concurrency token",
+      "layer": "app",
+      "deps": [
+        "T4",
+        "T8"
+      ],
+      "acs": [
+        "AC-05",
+        "AC-05b",
+        "AC-06",
+        "AC-06b",
+        "AC-07"
+      ],
+      "dod": "Each refused transition returns its code and leaves the order unmoved",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t9-confirm-and-cancel-handlers.md",
+      "status": "done"
+    },
+    {
+      "id": "T10",
+      "title": "Read one order back through a projected query",
+      "layer": "app",
+      "deps": [
+        "T8"
+      ],
+      "acs": [
+        "AC-08",
+        "AC-09"
+      ],
+      "dod": "The read returns all seven facts and writes nothing",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t10-get-order-query.md",
+      "status": "done"
+    },
+    {
+      "id": "T11",
+      "title": "Expose the four endpoints and their wire contract",
+      "layer": "ports",
+      "deps": [
+        "T8",
+        "T9",
+        "T10"
+      ],
+      "acs": [
+        "AC-10"
+      ],
+      "dod": "Four routes exist, all anonymous by decision, and the module maps no status code",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Api",
+        "shared/ModularMonolith.Contracts/Orders",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests",
+        ".claude/rules/security.md",
+        "AGENTS.md"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t11-endpoints-and-wire-contract.md",
+      "status": "done"
+    },
+    {
+      "id": "T12",
+      "title": "Prove retry safety and lifecycle safety under concurrency",
+      "layer": "tests",
+      "deps": [
+        "T8",
+        "T9"
+      ],
+      "acs": [
+        "AC-04b",
+        "AC-06b"
+      ],
+      "dod": "Both races behave as specified, and both tests go red when their rule is removed",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t12-concurrency-tests.md",
+      "status": "done"
+    },
+    {
+      "id": "T13",
+      "title": "Count the database round trips an order command issues",
+      "layer": "tests",
+      "deps": [
+        "T8"
+      ],
+      "acs": [
+        "AC-01"
+      ],
+      "dod": "A placement issues at most two round trips, and a third fails the build",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t13-round-trip-counter.md",
+      "status": "done"
+    },
+    {
+      "id": "T14",
+      "title": "Measure placement and read latency, and placement throughput",
+      "layer": "tests",
+      "deps": [
+        "T11"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-08"
+      ],
+      "dod": "Three figures are published by the build, and a miss does not fail it",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t14-latency-and-throughput-harness.md",
+      "status": "done"
+    },
+    {
+      "id": "T15",
+      "title": "Retarget the generator's parity check away from Orders",
+      "layer": "docs",
+      "deps": [],
+      "acs": [
+        "AC-12"
+      ],
+      "dod": "The parity check passes against the rewritten Orders module",
+      "files_hint": [
+        ".template/module/verify/verify-parity.sh",
+        "AGENTS.md"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t15-retarget-parity-check.md",
+      "status": "done"
+    },
+    {
+      "id": "T16",
+      "title": "Remove every sample marker and verify none remains",
+      "layer": "docs",
+      "deps": [
+        "T11",
+        "T15"
+      ],
+      "acs": [
+        "AC-12"
+      ],
+      "dod": "No file under `src/` or `shared/` still carries the sample marker",
+      "files_hint": [
+        "src/Modules/Orders",
+        "shared/ModularMonolith.Contracts/Orders",
+        "AGENTS.md"
+      ],
+      "file": "docs/features/orders-write-side/tasks/t16-remove-sample-markers.md",
+      "status": "done"
+    },
+    {
+      "id": "T17",
+      "title": "Report a failed follow-up on the transition path",
+      "layer": "application",
+      "deps": [
+        "T9"
+      ],
+      "acs": [
+        "AC-13",
+        "AC-13b"
+      ],
+      "dod": "Confirm and cancel return OrderErrors.TransitionFollowUpIncompleteFor(order.Id) when a domain-event handler failed after the commit \u2014 a code of their own, because AC-06 refuses the repeated move that FollowUpIncomplete's description tells a caller to send; openapi.yaml declares the 500 on both routes; the characterisation test is replaced by one that pins the caller's answer and runs both argument rows, plus an HTTP test at the endpoint",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/ConfirmOrder",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/CancelOrder",
+        "docs/features/orders-write-side/contracts/openapi.yaml",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/ConfirmCancelOrderTests.cs"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "done",
+      "origin": "review-2026-11-30: F1"
+    },
+    {
+      "id": "T18",
+      "title": "Close the placement path's four recovery defects",
+      "layer": "application",
+      "deps": [
+        "T8"
+      ],
+      "acs": [
+        "AC-04",
+        "AC-13b",
+        "AC-02b"
+      ],
+      "dod": "A lost race whose winner has FollowUpPending returns FollowUpIncomplete rather than success; the MarkFollowUpPending save uses CancellationToken.None; the clearing save is guarded and returns OrderChangedConcurrently; a unique violation that no stored order accounts for is rethrown untouched rather than told apart by constraint name, which would mean naming the provider's exception type in the application layer; Order.Place carries the at-most-one-line-per-product guard",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/PlaceOrder/PlaceOrderCommandHandler.cs",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Entities/Order.cs"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "done",
+      "origin": "review-2026-11-30: F2, F3, F9, F10"
+    },
+    {
+      "id": "T19",
+      "title": "Put the retry back inside the round-trip budget",
+      "layer": "application",
+      "deps": [
+        "T18"
+      ],
+      "acs": [
+        "AC-13b",
+        "AC-01"
+      ],
+      "dod": "The retry reads once through GetTrackingQueryable() instead of an untracked read plus GetByIdAsync; PlaceOrderRoundTripTests asserts 2 on that path and its comment matches; sad.md flow 2 is restored rather than amended",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/PlaceOrder/PlaceOrderCommandHandler.cs",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/PlaceOrderRoundTripTests.cs"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "done",
+      "origin": "review-2026-11-30: F31"
+    },
+    {
+      "id": "T20",
+      "title": "Stop generating ProductId, and make AC-03's contracted message true",
+      "layer": "infrastructure",
+      "deps": [
+        "T6",
+        "T7"
+      ],
+      "acs": [
+        "AC-11",
+        "AC-03"
+      ],
+      "dod": "OrderConfiguration marks ProductId ValueGeneratedNever and the snapshot is regenerated; an integration test posts the all-zero uuid and reads it back unchanged; the NotEmpty() on Lines carries the message openapi.yaml documents and a test asserts that exact string",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/Persistence/OrderConfiguration.cs",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/PlaceOrder/PlaceOrderCommandValidator.cs"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "done",
+      "origin": "review-2026-11-30: F4, F6"
+    },
+    {
+      "id": "T21",
+      "title": "Pin AC-02's two model-binding cases",
+      "layer": "test",
+      "deps": [
+        "T7"
+      ],
+      "acs": [
+        "AC-02"
+      ],
+      "dod": "One API test per case posts raw JSON with a non-GUID productId and a fractional quantity, asserting 400 and the failing property key in errors",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests/OrdersEndpointTests.cs"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "done",
+      "origin": "review-2026-11-30: F7"
+    },
+    {
+      "id": "T22",
+      "title": "Correct every document the implementation outran",
+      "layer": "docs",
+      "deps": [
+        "T17",
+        "T19",
+        "T20"
+      ],
+      "acs": [
+        "AC-12"
+      ],
+      "dod": "The Orders README describes the worked module; system-design.md and Order.cs no longer say the dispatcher is unbuilt; database.md, data-model.md, ADR-0003 and the staged migration carry the shadow-property xmin shape; ADR-0006 is superseded and sad.md corrected; spec.md leaves Draft with both open questions ticked; ADR-0001's delegate-cache claim is dropped; sad.md's DEFAULT false row, testing.md's three-rule claim and database.md's retry rule are corrected; security.md sanctions the generated example endpoint; database.md records the AC-13b SaveChanges exception",
+      "files_hint": [
+        "src/Modules/Orders/README.md",
+        ".claude/rules/system-design.md",
+        ".claude/rules/database.md",
+        ".claude/rules/testing.md",
+        ".claude/rules/security.md",
+        "docs/features/orders-write-side/sad.md",
+        "docs/features/orders-write-side/spec.md",
+        "docs/features/orders-write-side/adr"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "done",
+      "origin": "review-2026-11-30: F5, F8, F20, F21, F22, F23, F24, F25, F26, F32"
+    },
+    {
+      "id": "T23",
+      "title": "Let the acceptance criteria catch up with the code",
+      "layer": "docs",
+      "deps": [],
+      "acs": [
+        "AC-04b",
+        "AC-13b"
+      ],
+      "dod": "AC-04b carries AC-04's follow-up carve-out, so a losing racer told the follow-up is incomplete no longer contradicts it; sad.md flow 1 draws that branch. AC-13b names the third retry outcome \u2014 the owed work succeeded and the mark could not be cleared, answered 409 \u2014 and sad.md flow 2 draws it. No production code changes.",
+      "files_hint": [
+        "docs/features/orders-write-side/spec.md",
+        "docs/features/orders-write-side/sad.md"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "done",
+      "origin": "review",
+      "findings": [
+        "G1",
+        "G2"
+      ]
+    },
+    {
+      "id": "T24",
+      "title": "Say once that the check-before-execute read is tracked",
+      "layer": "docs",
+      "deps": [],
+      "acs": [
+        "AC-01",
+        "AC-04",
+        "AC-13b",
+        "AC-12"
+      ],
+      "dod": "sad.md \u00a74 prose, flow 1 and the \u00a78 Persistence-access row, and data-model.md's read list, all describe one tracking read serving both the comparison and the re-raise. The deliberate exception to performance.md's untracked-read rule is recorded in that rule, so the \u00a78 row no longer cites a rule it breaks.",
+      "files_hint": [
+        "docs/features/orders-write-side/sad.md",
+        "docs/features/orders-write-side/data-model.md",
+        ".claude/rules/performance.md"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "done",
+      "origin": "review",
+      "findings": [
+        "G3"
+      ]
+    },
+    {
+      "id": "T25",
+      "title": "Answer a duplicate product in one wording",
+      "layer": "app",
+      "deps": [],
+      "acs": [
+        "AC-02b"
+      ],
+      "dod": "The validator answers with the catalog's wording, which is the wording openapi.yaml publishes, pinned by a test shaped like the AC-03 one. DuplicateProductFor keeps the product in its description rather than moving it to metadata: ValidationBehavior rebuilds a validator failure as Error.Validation(propertyName, message) and keeps no metadata, so the description is the only channel that reaches the caller, and AC-02b requires telling them which product is repeated. Deviation from the review's G5 verdict, decided by the owner on 2026-11-30; the catalog header records why this entry differs from every other \u2026For helper.",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/PlaceOrder/PlaceOrderCommandValidator.cs",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Errors/OrderErrors.cs",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests/PlaceOrderCommandValidatorTests.cs"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "done",
+      "origin": "review",
+      "findings": [
+        "G4",
+        "G5"
+      ]
+    },
+    {
+      "id": "T26",
+      "title": "Pin AC-02's second clause, and example the binding key shape",
+      "layer": "test",
+      "deps": [],
+      "acs": [
+        "AC-02"
+      ],
+      "dod": "Both binding tests assert the answer says what the field must be, not only which field is wrong. ValidationFailed carries a model-binding example whose errors keys are JSON paths. If the RED shows the second clause unmet in behaviour, the owner's chosen wording is implemented rather than the test weakened.",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests/OrdersEndpointTests.cs",
+        "docs/features/orders-write-side/contracts/openapi.yaml"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "done",
+      "origin": "review",
+      "findings": [
+        "G21"
+      ]
+    },
+    {
+      "id": "T27",
+      "title": "Guard the last unguarded save, and read the failure count the same way everywhere",
+      "layer": "app",
+      "deps": [],
+      "acs": [
+        "AC-13b"
+      ],
+      "dod": "The mark-pending save survives a concurrency failure through a bounded re-read-and-re-apply, proved by a test that moves the row underneath it; the mark is written. The placement main path reads the dispatch failure-count delta, as its three siblings do.",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/PlaceOrder/PlaceOrderCommandHandler.cs",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/PlaceOrderRecoveryTests.cs"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "done",
+      "origin": "review",
+      "findings": [
+        "G6",
+        "G8"
+      ]
+    },
+    {
+      "id": "T28",
+      "title": "Carry the four partial corrections to every site that says the same thing",
+      "layer": "docs",
+      "deps": [
+        "T27"
+      ],
+      "acs": [
+        "AC-12"
+      ],
+      "dod": "ADR-0003's decision drivers and the two task files carry the shadow-property xmin shape. The three sad.md claims of a database.md deviation are gone, the rule no longer supporting them. The saves exception in database.md describes the re-entry and clearing saves as well as the mark-pending one, as T27 leaves them. T1's definition of done names the shared repository, not the OrderRepository that was never built.",
+      "files_hint": [
+        "docs/features/orders-write-side/adr/0003-refuse-the-losing-transition-with-xmin.md",
+        "docs/features/orders-write-side/tasks/t5-create-the-orders-table.md",
+        "docs/features/orders-write-side/tasks/t12-concurrency-tests.md",
+        "docs/features/orders-write-side/sad.md",
+        ".claude/rules/database.md",
+        "docs/features/orders-write-side/tasks.json",
+        "docs/features/orders-write-side/tasks/t1-shared-repository-queryables.md"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "done",
+      "origin": "review",
+      "findings": [
+        "G9",
+        "G10",
+        "G11",
+        "G12"
+      ]
+    },
+    {
+      "id": "T29",
+      "title": "Stop the generator shipping the defect the review just fixed",
+      "layer": "infra",
+      "deps": [],
+      "acs": [
+        "AC-12"
+      ],
+      "dod": "The template's sample command handler reads IDomainEventDispatchResult and reports a failed follow-up, as the comment beside it and the template README both say it must. An architecture test enforces that rule over every module, and fails against a deliberately broken fixture. The generator's verify scripts still pass.",
+      "files_hint": [
+        ".template/module/content/src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Application/Commands/PlaceEntityName/PlaceEntityNameCommandHandler.cs",
+        "tests/ModularMonolith.ArchitectureTests"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "done",
+      "origin": "review",
+      "findings": [
+        "G13"
+      ]
+    },
+    {
+      "id": "T30",
+      "title": "Correct the documents this round of fixes outran",
+      "layer": "docs",
+      "deps": [
+        "T23",
+        "T25"
+      ],
+      "acs": [
+        "AC-12"
+      ],
+      "dod": "api-sync-report.md no longer claims an enum entry openapi.yaml lacks. sad.md's decomposition tree matches the real folders and csharp.md's layout. sad.md \u00a76's three forward references carry the resolved shape \u00a711 records. Both OpenAPI example titles are the catalog descriptions verbatim. tracker.md's total matches its table. The three spec \u00a78 rows whose citations moved are restated against what is now true. security.md's sanction is scoped so the host's health endpoints do not contradict it.",
+      "files_hint": [
+        "docs/features/orders-write-side/contracts/api-sync-report.md",
+        "docs/features/orders-write-side/contracts/openapi.yaml",
+        "docs/features/orders-write-side/sad.md",
+        "docs/features/orders-write-side/tasks/tracker.md",
+        "docs/features/orders-write-side/spec.md",
+        ".claude/rules/security.md"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "done",
+      "origin": "review",
+      "findings": [
+        "G7",
+        "G14",
+        "G15",
+        "G16",
+        "G17",
+        "G18",
+        "G20"
+      ]
+    },
+    {
+      "id": "T31",
+      "title": "Restore the assertion that the mark belongs to the placement path",
+      "layer": "test",
+      "deps": [],
+      "acs": [
+        "AC-13"
+      ],
+      "dod": "The transition follow-up-failure test re-reads the row and asserts FollowUpPending is false, so the rule that only the placement path writes the mark is checked again.",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/ConfirmCancelOrderTests.cs"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "done",
+      "origin": "review",
+      "findings": [
+        "G19"
+      ]
+    },
+    {
+      "id": "T32",
+      "title": "Write the follow-up mark with no concurrency token",
+      "layer": "app",
+      "deps": [],
+      "acs": [
+        "AC-13b"
+      ],
+      "dod": "FollowUpPending is written by a targeted token-free update, so the race the bounded retry existed to survive cannot occur. ReapplyMarkAsync, MarkAttempts and the exhausted-budget answer are gone. AC-13b's weakening paragraph and sad.md flow 2's branch revert to the outcomes that remain; the retry path's stale-mark 409 stays, being a different write that still carries its token. database.md records why this one write is the ExecuteUpdateAsync case and why it does not reach through the aggregate's named method. The remaining catch is widened, or what a non-concurrency failure answers is declared.",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/PlaceOrder/PlaceOrderCommandHandler.cs",
+        "docs/features/orders-write-side/spec.md",
+        "docs/features/orders-write-side/sad.md",
+        "docs/features/orders-write-side/contracts/openapi.yaml",
+        ".claude/rules/database.md"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "done",
+      "origin": "review",
+      "findings": [
+        "H4",
+        "H3",
+        "H6",
+        "H8",
+        "H14",
+        "H24"
+      ]
+    },
+    {
+      "id": "T33",
+      "title": "Make a published string the service cannot send impossible",
+      "layer": "test",
+      "deps": [],
+      "acs": [
+        "AC-02",
+        "AC-04c",
+        "AC-06",
+        "AC-07",
+        "AC-13b"
+      ],
+      "dod": "A test asserts every title in openapi.yaml is an OrderErrors description verbatim, and a test asserts every validation message the contract publishes is one a validator produces. Both fail against the current contract before the six instances are fixed: four paraphrased titles, and WithMessage on Reference and Quantity. The shapeAndRange example folds two rules into one message, which no WithMessage can produce, so it is split.",
+      "files_hint": [
+        "tests/ModularMonolith.ArchitectureTests",
+        "docs/features/orders-write-side/contracts/openapi.yaml",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/PlaceOrder/PlaceOrderCommandValidator.cs"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "done",
+      "origin": "review",
+      "findings": [
+        "H1",
+        "H2"
+      ]
+    },
+    {
+      "id": "T34",
+      "title": "Make R7 enforce what it claims",
+      "layer": "infra",
+      "deps": [],
+      "acs": [
+        "AC-12"
+      ],
+      "dod": "The saves predicate reaches beyond an IUnitOfWork constructor parameter, since the worked example resolves it from a scope. The repository-wide test carries a floor so it cannot go vacuous. CommandHandlerDependencies reports rather than throws on two same-named handlers and has a fixture test of its own. The rule's doc comment, its violation message and the sample's comment say what the rule checks, with one line naming what proves the result is read.",
+      "files_hint": [
+        "tests/ModularMonolith.ArchitectureTests/ModuleBoundaryRules.cs",
+        "tests/ModularMonolith.ArchitectureTests/ModuleBoundaryTests.cs",
+        ".template/module/content/src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Application/Commands/PlaceEntityName/PlaceEntityNameCommandHandler.cs"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "done",
+      "origin": "review",
+      "findings": [
+        "H10",
+        "H11"
+      ]
+    },
+    {
+      "id": "T35",
+      "title": "Let the template teach what it says",
+      "layer": "infra",
+      "deps": [
+        "T34"
+      ],
+      "acs": [
+        "AC-12"
+      ],
+      "dod": "The sample error catalog no longer tells a caller to resend a command the sample documents as not idempotent. One template test fails a registered handler and asserts the command reports it, so the branch the sample now carries is executed.",
+      "files_hint": [
+        ".template/module/content/src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Domain/Errors/EntityNameErrors.cs",
+        ".template/module/content/src/Modules/ModuleName/tests/ModularMonolith.Modules.ModuleName.UnitTests/PlaceEntityNameTests.cs"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "done",
+      "origin": "review",
+      "findings": [
+        "H12"
+      ]
+    },
+    {
+      "id": "T36",
+      "title": "Make the tests pin the claims rather than the code",
+      "layer": "test",
+      "deps": [
+        "T32",
+        "T33"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-02b",
+        "AC-13b"
+      ],
+      "dod": "The duplicate-product test asserts the literal published string instead of the expression the validator calls. Whatever survives T32 of the exhausted-budget test pins the stored state, not only the error code. The decision on whether asserting System.Text.Json's own wording is the right way to pin AC-02's second clause is made and recorded.",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests/PlaceOrderCommandValidatorTests.cs",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/PlaceOrderRecoveryTests.cs",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests/OrdersEndpointTests.cs"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "done",
+      "origin": "review",
+      "findings": [
+        "H13",
+        "H14",
+        "H27"
+      ]
+    },
+    {
+      "id": "T37",
+      "title": "Let AC-04b match what ships",
+      "layer": "docs",
+      "deps": [],
+      "acs": [
+        "AC-04b"
+      ],
+      "dod": "AC-04b's carve-out is qualified to the case the code supplies \u2014 once the storing attempt has recorded the fact \u2014 and sad.md flow 1 notes the window. Whether the covering test should exercise the real ordering rather than staging the mark is decided and recorded.",
+      "files_hint": [
+        "docs/features/orders-write-side/spec.md",
+        "docs/features/orders-write-side/sad.md",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/PlaceOrderRecoveryTests.cs"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "done",
+      "origin": "review",
+      "findings": [
+        "H5"
+      ]
+    },
+    {
+      "id": "T38",
+      "title": "Sweep every claim by grepping the repository, not the cited file",
+      "layer": "docs",
+      "deps": [
+        "T32",
+        "T37"
+      ],
+      "acs": [
+        "AC-12"
+      ],
+      "dod": "Each claim is corrected everywhere it appears, found by searching the repository rather than visiting the file a finding named. Covers ADR-0002's untracked read and the four task-file sites; the \u00a78 Persistence-access row, false for confirm and cancel; the alert counting a mark the lost path never writes; csharp.md's missing exception; the sync report's wrong mechanism; OrderRepository in the epic and T1's frontmatter; Application/Orders across tasks.json and five task files; \u00a74's deferred decision and \u00a710's fourth forward reference; three task files quoting superseded criteria; T9's do-not-fix quoting a struck row; \u00a711 and the README on a retry that does not wait; F30's moved citation; testing.md's rule numbering; ADR-0003's two stale sentences.",
+      "files_hint": [
+        "docs/features/orders-write-side",
+        "src/Modules/Orders/README.md",
+        ".claude/rules"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "done",
+      "origin": "review",
+      "findings": [
+        "H7",
+        "H9",
+        "H15",
+        "H16",
+        "H17",
+        "H18",
+        "H19",
+        "H20",
+        "H21",
+        "H22",
+        "H23",
+        "H25",
+        "H26",
+        "H27"
+      ]
+    }
+  ]
+}

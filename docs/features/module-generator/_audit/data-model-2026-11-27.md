@@ -13,7 +13,7 @@ is expected to emit, as a review reference.
 
 ## Promote-time hint for `implement`
 
-The migration is produced by running the command already recorded in `CLAUDE.md`:
+The migration is produced by running the command already recorded in `AGENTS.md`:
 
 ```
 dotnet ef migrations add <Name> \
@@ -24,7 +24,7 @@ dotnet ef migrations add <Name> \
 ```
 
 One note for whoever runs it. The `--startup-project` path is unchanged by this feature — the
-host project keeps its name — so `CLAUDE.md`'s snippet needs no edit on that account. EF Core
+host project keeps its name — so `AGENTS.md`'s snippet needs no edit on that account. EF Core
 names migrations by timestamp, so there is no sequence number to reserve and no collision with
 another in-flight feature.
 

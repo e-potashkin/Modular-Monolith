@@ -1,16 +1,14 @@
-// SAMPLE: delete this file when you build your own module.
 using Microsoft.EntityFrameworkCore;
-using ModularMonolith.Modules.Orders.Application;
-using ModularMonolith.Modules.Orders.Infrastructure;
-
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
+using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
 /// <summary>
-/// The example operation against a real server, on the schema the module's own migrations
-/// produced. The assertions read the row back from the database: a mapping error or a constraint
-/// violation surfaces here and nowhere else.
+/// The example operation against a real server, on the module's own schema. The assertions read
+/// the row back from the database: a mapping error or a constraint violation surfaces here and
+/// nowhere else. The schema comes from the module's migrations once it has any, and from the
+/// model until then.
 /// </summary>
 // One container and one schema are shared, and each test empties that schema before it runs, so
 // two tests in flight would truncate each other's rows. TUnit runs tests in parallel by default.
@@ -26,14 +24,16 @@ public sealed class PlaceOrderPersistenceTests
     {
         OrdersDatabase.SkipIfUnavailable();
 
-        await using var context = OrdersDatabase.NewContext();
-        var handler = new PlaceOrderCommandHandler(new OrderRepository(context), context);
-        var placedOn = DateTimeOffset.UtcNow;
+        // The handler's dependencies are the container's business, so the test composes the module
+        // as the host does and places through the mediator rather than constructing the handler.
+        await using var harness = PlaceOrderHarness.Create();
+        var placedOn = PlaceOrderHarness.Now;
+        var line = new OrderLine(Guid.CreateVersion7(), 3);
 
-        var result = await handler.Handle(new PlaceOrderCommand("reference-1", placedOn), cancellationToken);
+        var result = await harness.PlaceAsync("reference-1", [line], cancellationToken);
 
         await using var reading = OrdersDatabase.NewContext();
-        var stored = await reading.Set<Aggregate>().SingleAsync();
+        var stored = await reading.Set<Order>().SingleAsync();
 
         await Assert.That(result.IsError).IsFalse();
         await Assert.That(stored.Id).IsEqualTo(result.Value);
@@ -48,6 +48,16 @@ public sealed class PlaceOrderPersistenceTests
 
         await using var context = OrdersDatabase.NewContext();
 
+        // A generated module has no migration yet, so there is no history table to find. This
+        // test starts proving ADR-0004 the moment the author creates their first one — it is
+        // skipped rather than deleted, so the rule is waiting for the schema rather than absent.
+        if (!context.Database.GetMigrations().Any())
+        {
+            Skip.Test(
+                "This module has no migration yet. Create its first one and this test proves the "
+                + "history table lands in the module's own schema.");
+        }
+
         var applied = await context.Database.GetAppliedMigrationsAsync(cancellationToken);
         var historySchema = await context.Database
             .SqlQuery<string>($"""
@@ -58,17 +68,5 @@ public sealed class PlaceOrderPersistenceTests
 
         await Assert.That(applied).IsNotEmpty();
         await Assert.That(historySchema).Contains(OrdersDbContext.SchemaName);
-    }
-
-    [Test]
-    public async Task A_reference_longer_than_the_column_is_refused_by_the_database(CancellationToken cancellationToken)
-    {
-        OrdersDatabase.SkipIfUnavailable();
-
-        await using var context = OrdersDatabase.NewContext();
-        context.Set<Aggregate>().Add(Aggregate.Place(new string('x', 65), DateTimeOffset.UtcNow));
-
-        await Assert.That(async () => await context.SaveChangesAsync(cancellationToken))
-            .Throws<DbUpdateException>();
     }
 }

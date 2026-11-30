@@ -5,12 +5,13 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ModularMonolith.Modules.ModuleName.Api;
-using ModularMonolith.Modules.ModuleName.Application;
+using ModularMonolith.Modules.ModuleName.Api.Controllers.V1;
+using ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;
+using ModularMonolith.Modules.ModuleName.Domain.Entities;
 using ModularMonolith.SharedKernel.Application;
+using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
 using NSubstitute;
-
-using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.EntityName;
 
 namespace ModularMonolith.Modules.ModuleName.ApiTests;
 
@@ -24,7 +25,7 @@ internal sealed class ModuleNameApiHost : IAsyncDisposable
 {
     private readonly WebApplication _app;
 
-    private ModuleNameApiHost(WebApplication app, HttpClient client, IRepository<Aggregate> repository)
+    private ModuleNameApiHost(WebApplication app, HttpClient client, IRepository<EntityName> repository)
     {
         _app = app;
         Client = client;
@@ -35,7 +36,7 @@ internal sealed class ModuleNameApiHost : IAsyncDisposable
     public HttpClient Client { get; }
 
     /// <summary>The substitute the handler stores through.</summary>
-    public IRepository<Aggregate> Repository { get; }
+    public IRepository<EntityName> Repository { get; }
 
     /// <summary>Starts the module in memory.</summary>
     /// <param name="withAuthenticationScheme">
@@ -48,11 +49,15 @@ internal sealed class ModuleNameApiHost : IAsyncDisposable
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
 
-        var repository = Substitute.For<IRepository<Aggregate>>();
+        var repository = Substitute.For<IRepository<EntityName>>();
 
         builder.Services.AddSharedApplication(typeof(PlaceEntityNameCommand).Assembly);
         builder.Services.AddScoped(_ => repository);
         builder.Services.AddScoped(_ => Substitute.For<IUnitOfWork>());
+
+        // The handler reads this to learn whether a post-commit event handler failed (R7). No
+        // real dispatcher runs here, so nothing ever fails and the route is what is under test.
+        builder.Services.AddScoped<IDomainEventDispatchResult>(_ => new NoDispatchFailures());
         builder.Services.AddApi();
         builder.Services.AddControllers()
             .AddApplicationPart(typeof(ModuleNameController).Assembly)
@@ -93,4 +98,12 @@ internal sealed class ModuleNameApiHost : IAsyncDisposable
         Client.Dispose();
         await _app.DisposeAsync();
     }
+}
+
+/// <summary>A dispatch outcome with nothing to report: this host runs no real dispatcher.</summary>
+internal sealed class NoDispatchFailures : IDomainEventDispatchResult
+{
+    public int Succeeded => 0;
+
+    public IReadOnlyList<DomainEventHandlerFailure> Failures => [];
 }

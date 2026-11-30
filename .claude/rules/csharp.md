@@ -45,6 +45,45 @@ paths:
 - Namespaces follow the project name and folder path. No manual `RootNamespace`.
 - `dotnet format --verify-no-changes` is what CI checks. Run it before you push.
 
+## Where a file goes
+
+A module's layers are grouped the same way in every module, so a reader who learns one finds the
+next without looking. The folder path is the namespace: a use case in `Commands/<UseCase>/` is in
+`…Application.Commands.<UseCase>`.
+
+```
+<Module>.Domain/
+  Entities/        the aggregate, its children, its enums
+  Events/          the domain events it raises
+  Errors/          the module's error catalog, one static class
+<Module>.Application/
+  Commands/<UseCase>/   the command, its handler, its log messages, its validator
+  Queries/<UseCase>/    the query, its handler, the DTOs that query returns
+  Common/               what more than one use case shares
+<Module>.Infrastructure/
+  Persistence/     the context, its configurations, its migrations
+<Module>.Api/
+  Controllers/V1/  one folder per API version
+```
+
+- **One folder per use case**, named for the use case and not for the entity — the verb and what it
+  acts on, as the command or query is named. Everything that use case needs sits in it, so a slice
+  is deleted by deleting a folder.
+- **The error catalog is Domain, not Application.** The codes name business outcomes, and the
+  aggregate's own guards are what produce most of them. A handler returns a catalog value rather
+  than building an `Error` at the call site, so one code never carries two descriptions.
+  **One sanctioned exception:** an error whose description must name the offending value, where a
+  validator produces it. `ValidationBehavior` rebuilds a validator failure as
+  `Error.Validation(propertyName, message)` and keeps no metadata, so the description is the only
+  channel that reaches the caller. `OrderErrors.DuplicateProductFor` is the worked example, and
+  its doc comment says why it differs from every other `…For` helper in that catalog.
+- **A query returns its own DTOs**, declared beside it. Never the wire contract's types: those live
+  in `shared/ModularMonolith.Contracts/<Module>/` and the presentation layer maps to them.
+- **Add a folder when it holds something**, not in advance. A module grows `Services/`,
+  `Repositories/` or `Consumers/` when it has one, and not before.
+- **A module's repository is the shared `Repository<T>`.** Register it directly; a named subclass
+  that adds no method is a type with nothing to say. Derive only to add one.
+
 ## Key types
 
 | Type | Base | Purpose |

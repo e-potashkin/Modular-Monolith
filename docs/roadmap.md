@@ -1,6 +1,6 @@
 ---
 status: living
-updated_at: "2026-11-27"
+updated_at: "2026-11-30"
 ---
 
 # Roadmap — Modular-Monolith
@@ -29,7 +29,7 @@ exercised by something that would fail if it broke).
 | 1 | Bootable skeleton — solution, build configuration, API host, local infrastructure, continuous integration and the architecture-test harness | idea-brief.md §5 Out of scope | M | built |
 | 2 | Per-module persistence — one `DbContext` per module against one database, `core` schema, module-owned migrations with each history table in its own schema, `migrate` start mode and its failure policy | idea-brief.md §2 Problem | M | proven — Orders uses it, and `verify-migration.sh` applies and reverts two modules' migrations against a real server, asserting a history table per schema |
 | 3 | Module generator — one command creates a wired, building, migrating module, and produces the Orders module itself → [`docs/features/module-generator/`](./features/module-generator/) | idea-brief.md §5 Out of scope | M | proven — eight verification scripts and five continuous-integration jobs, including the generator on Windows and macOS |
-| 4 | Orders module, write side — aggregate, domain events, repository, validation, own schema, own migrations, endpoints | idea-brief.md §7 Recommendation | L | idea — the module exists, generated in step 3 with one example slice; this step replaces that sample with a real write side |
+| 4 | Orders module, write side — aggregate, domain events, repository, validation, own schema, own migrations, endpoints → [`docs/features/orders-write-side/`](./features/orders-write-side/) | idea-brief.md §7 Recommendation | L | building — **written, awaiting merge.** The sample slice the generator emitted in step 3 is gone, replaced by the aggregate and its lifecycle guard, owned order lines, retry-safe placement, the four endpoints and their wire contract. The spec also moved the in-module domain-event dispatcher here from step 5, so this step touches the shared kernel and is not parallel-safe with step 5. All 38 tasks are `done` and `spec.md` reads `Implemented`; it becomes `built` when its pull request merges, and `proven` when something exercises it that would fail if it broke |
 | 5 | Asynchronous module boundary — integration events, outbox, broker, idempotent consumer | idea-brief.md §7 Recommendation | L | idea |
 | 6 | Cross-cutting toolkit — decide the feature set and the fidelity of each | idea-brief.md §5 Out of scope | S | idea |
 | 7 | Use-case template — command, query, handler and validator inside an existing module | idea-brief.md §5 Out of scope | S | idea |
@@ -135,7 +135,7 @@ flowchart LR
 | 1 | 1 | repo root `(new)` | 2 |
 | 2 | 2 | `src/SharedKernel` + `src/Host` `(new)` | 3 |
 | 3 | 3 | `.template/`, `src/Host`, `src/SharedKernel` module contract, `tests/` — **not disjoint**, runs alone | 4, 7 |
-| 4 | 4 | `src/Modules/Orders`, produced by the generator | 5, 6 |
+| 4 | 4 | `src/Modules/Orders`, produced by the generator, **plus** `src/SharedKernel` for the domain-event dispatcher — runs alone | 5, 6 |
 | 5 | 5 ∥ 6 ∥ 7 | 5: `src/SharedKernel` messaging `(new)` · 6: `docs/` `(new)` · 7: templates folder (disjoint) | 8, 9 |
 | 6 | 8 | `src/Modules/Inventory` `(new)` | — |
 

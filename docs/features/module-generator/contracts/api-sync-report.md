@@ -22,7 +22,7 @@ has no async surface. No idempotency key is required anywhere for the same reaso
 | `placeOrder.201` | `sad.md` §6 flow 4, valid branch; spec AC-02 | high |
 | `placeOrder.400` | `sad.md` §6 flow 4, validation branch — **added during this stage**, see Findings | high |
 | `placeOrder.401` | `sad.md` §6 flow 4, unauthenticated branch; spec AC-12 | high |
-| `ProblemDetails.code` | `CLAUDE.md` + `ApiController` — the repository's error convention | high |
+| `ProblemDetails.code` | `AGENTS.md` + `ApiController` — the repository's error convention | high |
 
 ### `contracts/cli.md`
 
@@ -77,7 +77,7 @@ arrives.
 **3. The error envelope departs from this stage's default, deliberately.** The default shape is
 `{code, message, details?}`. This repository returns RFC 7807 `ProblemDetails` with the domain
 code in a `code` extension, and folds validation failures into `ValidationProblemDetails` —
-`CLAUDE.md` states it and `ApiController` implements it. The contract describes what the code
+`AGENTS.md` states it and `ApiController` implements it. The contract describes what the code
 actually returns. A bespoke envelope here would have documented an API the host does not serve.
 
 **4. The exit-code numbers are inferred.** The acceptance criteria require that a failure "does
@@ -95,7 +95,7 @@ It was removed on 2026-11-29, during the second review. Two reasons. Nothing bou
 code generation, no contract test, no verification script — the only references were the
 "read the named file" fallback lines in task documents. And this repository already carries the
 backend-service contract in a stronger form: `shared/ModularMonolith.Contracts/<Module>/` is a
-compiled, packable project — `CLAUDE.md` calls it the only project that ships as a package, and
+compiled, packable project — `AGENTS.md` calls it the only project that ships as a package, and
 `.claude/rules/testing.md` says a shape change there should break a test before it breaks a
 consumer. A hand-written document describing the same two types is a second, weaker copy, and it
 had already drifted twice in two days: it still claimed the generated module does not opt out of

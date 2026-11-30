@@ -25,7 +25,7 @@ feature only.
 
 - **Module** — one bounded context inside the monolith. It owns a database schema, its own
   migrations, and five projects: domain, application, infrastructure, presentation and the
-  contract other modules may use. See CLAUDE.md.
+  contract other modules may use. See AGENTS.md.
 - **Generator** — the thing being specified: the template plus the command that drives it.
 - **Generated module** — the module folder and projects the generator produces, before the module
   author has written any domain code of their own.

@@ -1,0 +1,297 @@
+# Modular Monolith — working conventions
+
+One deployable application, several independent modules, strict boundaries between them.
+The reasoning behind the irreversible choices lives in `docs/adr/`; this file is the rule set.
+
+## Layout
+
+```
+src/Host/ModularMonolith.Host          HTTP host; also the migration runner (`-- migrate`)
+src/SharedKernel/*.Domain              entities, domain events, abstractions — depends on nothing
+src/SharedKernel/*.Application         CQRS contracts, pipeline behaviours, feature flags
+src/SharedKernel/*.Infrastructure      persistence, health checks, migration targets
+src/SharedKernel/*.Api                 module discovery, base controller, telemetry, start modes
+src/SharedKernel/*.TestUtilities       shared fixtures
+src/Modules/<Module>/                  one folder per module, five projects + tests/
+shared/ModularMonolith.Contracts       the public wire contract, one folder per module;
+                                       the only packable project
+tests/ModularMonolith.ArchitectureTests  the boundary rules, enforced
+tests/ModularMonolith.Host.Tests       the skeleton smoke test
+.template/module/                      the generator: template, wrapper, CI job body
+.template/module/verify/               the scripts that check the generator
+new-module                             the short spelling of the generator's wrapper
+solution-filters/<Module>.slnf         one per module; template content, so `dotnet new` writes it
+Dockerfile, docker-compose*.yml        the image, and two compose projects
+```
+
+## The rules that matter
+
+1. **A module owns its schema.** One PostgreSQL schema per module, plus `core` for platform tables.
+2. **A module owns its migrations.** They live in the module's Infrastructure project, never in a
+   central migrations project.
+3. **Each context's migrations-history table lives in its own schema**, under EF Core's default
+   name. Two contexts in one database track their migrations independently — this was measured,
+   not assumed; see `docs/adr/0004-module-owned-migrations.md`.
+4. **A module never reads another module's tables.** Cross-module data moves through a module
+   contract or an integration event.
+5. **Two different contracts, two different places.** A module's own
+   `ModularMonolith.Modules.<Module>.Contracts` is the **module-to-module** boundary, and the
+   boundary suite lets a sibling module reference it. `shared/ModularMonolith.Contracts` is the
+   **public wire contract** its HTTP callers bind to, one folder per module, and it is the only
+   project that ships as a package. A module's presentation layer uses its own folder there and no
+   other module's. Nothing enforces that last rule yet — see the note below.
+6. **No cross-schema foreign keys.** Referential integrity between modules is the application's job.
+7. **A shared entity mapped by more than one context** is excluded from all but the owning
+   context's migrations with `ExcludeFromMigrations`.
+8. **The domain layer references no library that can be swapped.** It does not reference the
+   mediator or the ORM. An architecture test enforces both.
+
+**Which of these a test actually enforces.** Rule 8 is enforced for the shared kernel by
+`tests/ModularMonolith.ArchitectureTests/LayeringTests.cs`, together with the application layer not
+reaching infrastructure or the API. For modules, `ModuleBoundaryTests.cs` enforces six rules over
+every module present — R1 every project under `src/Modules/` is a declared dependency of the host,
+R2 a module's domain references neither the mediator nor the ORM (rule 8), R3 no module reaches
+into another module's internals though its contracts are open (rule 4), R4 a module's application
+project does not reference the shared kernel's Infrastructure, R5 every module source file's
+namespace matches its folder, and R7 a command handler that can save also **takes**
+`IDomainEventDispatchResult` — the save is what runs the post-commit event handlers, and nothing
+else reports one that failed. R7 checks injection, not use; a test that fails a handler on purpose
+is what proves the result is read. `SampleMarkerTests.cs` adds R6 over `src/` and `shared/` as a whole: no file
+still carries the generator's sample marker. They stopped being vacuous when the first module
+landed, and each one also has a test that fails against a deliberately broken fixture.
+
+Rules 1 and 2 gained checks with the module generator, outside the architecture suite. Rule 1 is
+enforced at startup — `ModuleRegistry` refuses two modules claiming one name or one schema, named
+ordinal-ignore-case because a schema is the name lower-cased — and
+`.template/module/verify/verify-migration.sh` asserts a history table in each module's own schema
+after a pass over two modules. Rule 2 is **no longer enforced by the generator**, which writes no
+migration at all: it does not know the schema the module's author is about to design, and a
+migration of the sample entity would freeze a table they are going to delete. The author creates
+the module's first migration with the command its README gives, and that command writes it into
+the module's own Infrastructure project. `verify-migration.sh` runs that same command over two
+generated modules and asserts the result, so the rule is checked where it now lives — in the
+command and the README rather than in the generator.
+
+Rule 3 is also no longer only a measurement: that script applies and reverts against a real server
+and asserts the platform's tables migrate before every module. ADR-0004 still records the original
+measurement.
+
+Rules 6 and 7 remain conventions that nothing checks, as does the second half of rule 5: a module's
+presentation layer could use another module's folder in the shared wire contract and no test would
+complain. A rule nothing checks is a rule that erodes.
+
+## Orders is the worked example, not a sample
+
+The generator emits a sample headed `// SAMPLE: delete this file`, and its author deletes it. The
+Orders module is what that author's module should look like afterwards, so no file under `src/` or
+`shared/` carries the marker — boundary rule R6 (`SampleMarkerTests`) fails the build if one
+reappears, and the same rule checks that `.template/module/content/` still carries its own. **A
+freshly generated module arrives with its markers and turns that suite red until its author
+replaces the samples.** That is the rule working. The generator's own CI jobs never reach this
+suite, but the repository's build does, so a change that commits a generated module stays red
+until its samples are replaced.
+
+Five conventions are worked through rather than described. Copy these:
+
+| Convention | Where |
+|---|---|
+| A guard predicate a handler asks, rather than a rule inlined in the handler | `Order.IsValidTransition`, called by `ConfirmOrderCommandHandler` and `CancelOrderCommandHandler` |
+| An aggregate owning a child collection | `Order.Lines`, mapped with `OwnsMany` in `OrderConfiguration` |
+| A retry-safe command | `PlaceOrderCommandHandler` — check before execute, with the unique caller reference as the backstop |
+| A transition safe when two callers race | the `xmin` concurrency token in `OrderConfiguration`, proved by `OrderRaceTests` |
+| A raised domain event reaching a handler | `DomainEventDispatchInterceptor` in the shared kernel — the Orders module registers no handler for its own events |
+
+The fifth is in the shared kernel on purpose: spec §1 holds the Orders module to registering no
+handler for its own events, so the only place a raised event can be seen reaching one is there.
+
+## Conventions
+
+Detailed, path-scoped rules live in [`.claude/rules/`](.claude/rules/): `csharp.md`, `dotnet.md`,
+`system-design.md`, `database.md`, `testing.md`, `performance.md`, `security.md`. This file stays
+the short rule set; those carry the reasoning. Where the two disagree, this file wins and the rule
+file is the thing to correct.
+
+
+- **Where a file goes.** Every module groups its layers the same way: `Domain/{Entities,Events,
+  Errors}`, `Application/{Commands,Queries}/<UseCase>/` with `Common/` for what a use case shares,
+  `Infrastructure/Persistence/`, `Api/Controllers/V<n>/`. The folder path is the namespace. One
+  folder per use case, named for the use case. The error catalog is Domain, not Application. A
+  folder appears when it holds something, not in advance. Detail and reasoning:
+  [`.claude/rules/csharp.md`](.claude/rules/csharp.md).
+- **Errors.** Handlers return `ErrorOr<T>`; no exceptions for expected failures. `ApiController`
+  maps error type to status code, puts `code` in the `ProblemDetails` extensions and folds
+  validation failures into `ValidationProblemDetails`. Do not map status codes in a module.
+- **IDs.** GUID version 7, from `Guid.CreateVersion7()`, generated in the application. Never
+  database-generated.
+- **Persistence.** One `DbContext` per module, registered **scoped**, never pooled — a recycled
+  context can carry state from one unit of work into the next.
+- **No tenancy here.** The skeleton has no tenant registry, no per-request tenant and no
+  per-tenant connection. A service that needs multi-tenancy brings it as a package and chooses its
+  own isolation model; the skeleton does not choose one for it. The full implementation lives on
+  the branch `feature/tenant-aware-persistence` as the reference a package is built from. Why:
+  `docs/adr/0011-tenancy-is-not-part-of-the-skeleton.md`.
+- **No authentication scheme or authorization policy is chosen here**, and for the same reason: a
+  scheme and a policy are decisions of the service. The host leaves the pipeline position where a
+  deployment adds its own. The shared `ApiController` carries `[Authorize]`, so every module
+  endpoint requires an authenticated caller unless it opts out. The Orders example opts out on every
+  endpoint with `[AllowAnonymous]`, by a deliberate decision: an example nobody can call teaches
+  nothing. The same decision, for the same reason, covers the sample endpoint the generator emits,
+  which its author deletes along with the sample. Those two are the whole of it among module
+  controllers; the host's health endpoints are anonymous by a separate decision and carry no
+  module data. Anything else keeps the closed default, and `[AllowAnonymous]` is never added just
+  to make a test pass.
+- **Style is enforced by the build.** StyleCop runs through `StyleCop.ruleset` at the repository
+  root, and `TreatWarningsAsErrors` makes every violation an error. Change a severity in the
+  ruleset, not with a scattered `#pragma`; a scoped suppression carries a comment saying why.
+- **Extension methods are C# 14 extension blocks** — `extension(IServiceCollection services) { … }`
+  — not `this`-parameter methods. The receiver is not a parameter, so it carries no `<param>` tag.
+- **Feature flags.** A command or query that should run only while a feature is on implements
+  `IFeatureGatedRequest` and declares its own check; `FeatureFlagBehavior` runs it before
+  validation, so a request for a feature that is off does not report the shape of its input.
+  Flags come from the `FeatureFlags` configuration section and are off unless configuration says
+  otherwise. A deployment that needs them live replaces `IFeatureFlags`.
+- **Observability.** Serilog provides structured logging, read from configuration. Traces and log
+  export are wired behind `OTEL_EXPORTER_OTLP_ENDPOINT`: set it and the service exports over OTLP,
+  leave it unset and the service logs to the console only. The local stack points it at an Aspire
+  dashboard on http://localhost:18888. A `LoggingBehavior` logs every request, its duration and the
+  error codes it returned — codes and types only, never a description, which can carry caller input.
+- **Migrations must be backward compatible.** The migration pass stops if the FIRST target fails
+  and continues past a later failure, exiting non-zero either way. So between a failure and its fix
+  the database can be part-migrated, with one application version serving it. Expand first,
+  contract in a later release: add a column, backfill, switch the reads, and only then drop the old
+  one. See `docs/adr/0006-migration-failure-policy.md`.
+- **Modules.** A module is a type implementing the instance interface `IModule`
+  (`SharedKernel.Api/Modules/`). It normally derives from `ModuleBase`, which supplies the defaults,
+  and carries the `[Module]` attribute that names it. The schema is derived as the name lower-cased.
+  The migration order is the shared default, `ModuleBase.DefaultMigrationOrder`. The host discovers
+  modules from its dependency manifest, over project libraries named `*.Modules.*`. To add a module,
+  the host declares a dependency on it and nothing else is edited; a module the host does not
+  reference is never found. A host that discovers no module refuses to serve. The migration pass
+  (`-- migrate`) is exempt and still runs.
+- **Test location.** A module keeps its tests inside its own folder, `src/Modules/<Module>/tests/`.
+  The host's tests, the shared kernel's tests and the architecture tests stay in the repository's
+  shared `tests/` folder.
+- **Tests.** TUnit with `TUnit.Assertions` (`await Assert.That(x).IsEqualTo(y)`). Integration
+  tests use Testcontainers; Respawn resets state between them.
+
+## Commands
+
+```bash
+docker compose -f docker-compose.infrastructure.yml up -d --wait   # dependencies, their own project
+docker compose up -d --wait --build                                # the service, after the above
+dotnet build ModularMonolith.slnx                             # warnings are errors
+dotnet test --solution ModularMonolith.slnx                   # Microsoft.Testing.Platform
+dotnet format ModularMonolith.slnx --verify-no-changes        # what CI checks
+dotnet run --project src/Host/ModularMonolith.Host -- migrate # every module, in order
+```
+
+Generating a module (writes the module, its tests, its solution-filter file and its entries in the
+solution and the host; exits 2 on a bad name, 3 on a name that collides). It writes **no
+migration** — see "The generated module has no migration" below:
+
+```bash
+./new-module <Name> [--entity <EntityName>]
+```
+
+```bash
+./new-module Billing --entity Invoice
+```
+
+```bash
+./new-module Orders --entity Order
+```
+
+The entity defaults to the module name with one trailing `s` removed, and **must not end up equal
+to the module name**: inside `ModularMonolith.Modules.Billing` a type also called `Billing` is
+shadowed by the namespace and no use of it compiles. The generator refuses that pairing (exit 2)
+and names the fix, rather than emitting a module that cannot build. `Orders` needs no `--entity`
+for this reason — its default is `Order` — and the sample names the entity's own type throughout,
+never an alias.
+
+`new-module` at the repository root is a forwarding script and nothing more: it passes every
+argument and every exit code to `.template/module/create-module.sh`, which is where the
+generator's behaviour lives. Either spelling works, and both are the same program. Add behaviour
+to the generator, never to the forwarder — a wrapper that grows rules of its own becomes a second
+contract nothing verifies.
+
+**`dotnet new mm-module` is not a substitute.** The template is real and installed, and it carries
+the module's solution filter as content, so a bare `dotnet new` call does produce
+`solution-filters/<Name>.slnf`. It produces nothing else beyond the eight projects: the solution
+does not list them and the host does not depend on them, so the module builds and never serves.
+
+The wrapper is what does that wiring, and `template.json` declares no post-action for it **because
+the template engine cannot do it here**. Each point below was measured against this repository on
+SDK 11.0.100, not assumed — re-measure before trusting them on a later SDK:
+
+- The add-project-to-solution post-action chases project references and offers no way to stop it —
+  `includeReferences` is accepted and ignored. On this repository it adds the module's Domain
+  project, then tries to add the SharedKernel project that one references into a solution folder
+  that already holds it, and fails. The wrapper's `dotnet sln add --include-references false` has
+  no post-action equivalent.
+- The add-project-reference post-action takes a literal path and **post-action arguments are not
+  name-substituted**, so it cannot be told about a module whose name is only known at generation
+  time. The host's five `ProjectReference` entries therefore stay the wrapper's job.
+- The run-script post-action needs `--allow-scripts yes`; with the default it prompts, and under
+  a non-interactive stdin it loops on invalid input and never runs. It would also need `/bin/sh`,
+  because the template engine does not preserve the executable bit.
+
+```
+./new-module Billing --entity Invoice
+├─ validates the name and the entity      exit 2, before anything is written
+├─ refuses a name or schema that collides exit 3, before anything is written
+├─ installs the template (--force)
+├─ dotnet new mm-module                   also writes solution-filters/Billing.slnf
+├─ adds the projects to ModularMonolith.slnx
+├─ adds the host's dependency on the module
+├─ reads back the solution, the host and the filter
+└─ on failure, restores the checkout       exit 4 restored, 5 restore it by hand
+```
+
+**The generated module has no migration, by design.** The generator does not know the schema the
+module's author is about to design, so creating one would freeze a table for the sample entity
+that the author deletes along with the sample. The module's README gives the command that creates
+the first one, and `report()` prints it as the next step. Until that migration exists, the
+module's integration tests build their schema from the model, so they still prove the mapping; the
+one test that proves the history table lands in the module's own schema skips itself and says why.
+Creating the migration switches both over and nothing else changes.
+
+It runs on Linux, macOS and Windows. On Windows use Git Bash or WSL: the wrapper is a shell
+script, and it shells out only to tools all three platforms carry, plus the .NET SDK. The
+verification scripts beside it need a POSIX environment — they use `rsync`, `python3` and `chmod`
+semantics Git Bash does not reproduce — so run those under Linux, macOS or WSL.
+
+The scripts in `.template/module/verify/` check the generator itself: `verify-template-engine.sh`
+(instantiate the template with the real `dotnet new`), `verify-wrapper.sh` (name rules and
+collisions), `verify-wrapper-rollback.sh` (wiring and the rollback seams), `verify-migration.sh`,
+`verify-solution-filter.sh`, `verify-ci-job.sh`, `verify-parity.sh` (a module the generator emits
+into a scratch copy is exactly the template with its symbols substituted — Orders is no longer the
+parity target, because this repository's modules are free to change after they are generated) and
+`verify-change-classifier.sh` (the automated build skips a job only when the change provably cannot
+reach it). Each builds in a scratch copy of the repository and never writes the tracked tree.
+
+```bash
+for s in .template/module/verify/verify*.sh; do bash "$s" || echo "FAILED: $s"; done
+```
+
+Adding a migration to a module:
+
+```bash
+dotnet ef migrations add <Name> \
+  --project src/Modules/<Module>/ModularMonolith.Modules.<Module>.Infrastructure \
+  --startup-project src/Host/ModularMonolith.Host \
+  --context <Module>DbContext \
+  --output-dir Persistence/Migrations
+```
+
+## Pinned dependencies — read before upgrading
+
+`MediatR` and `MassTransit` are pinned with exact-version brackets in `Directory.Packages.props`
+because later releases require a paid licence for commercial use. Raising either pin imposes that
+obligation on every project generated from this skeleton. See
+`docs/adr/0005-pin-free-library-versions.md`. MassTransit 8.x loses support on 2026-12-31; both
+libraries are used only through SharedKernel abstractions so they can be replaced.
+
+## This repository contains no employer or vendor information
+
+No company names, product names, internal package prefixes, internal paths or internal table
+names, in code, comments, commits or documents. Check before committing.

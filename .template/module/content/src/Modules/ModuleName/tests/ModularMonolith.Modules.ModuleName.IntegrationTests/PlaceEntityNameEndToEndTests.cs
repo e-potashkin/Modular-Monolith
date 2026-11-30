@@ -11,11 +11,10 @@ using Microsoft.Extensions.Hosting;
 using ModularMonolith.Contracts.ModuleName.Requests;
 using ModularMonolith.Contracts.ModuleName.Responses;
 using ModularMonolith.Modules.ModuleName.Api;
-using ModularMonolith.Modules.ModuleName.Application;
+using ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;
+using ModularMonolith.Modules.ModuleName.Domain.Entities;
 using ModularMonolith.SharedKernel.Api.Modules;
 using ModularMonolith.SharedKernel.Application;
-
-using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.EntityName;
 
 namespace ModularMonolith.Modules.ModuleName.IntegrationTests;
 
@@ -54,7 +53,7 @@ public sealed class PlaceEntityNameEndToEndTests
         // Read back through a context of its own, so the assertion cannot be served from the
         // tracker of the context that wrote it.
         await using var reading = ModuleNameDatabase.NewContext();
-        var stored = await reading.Set<Aggregate>().SingleAsync(cancellationToken);
+        var stored = await reading.Set<EntityName>().SingleAsync(cancellationToken);
 
         await Assert.That(stored.Id).IsEqualTo(body!.Id);
         await Assert.That(stored.Reference).IsEqualTo("REF-000123");

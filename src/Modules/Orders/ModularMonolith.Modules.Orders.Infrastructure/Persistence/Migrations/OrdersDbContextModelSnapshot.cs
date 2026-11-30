@@ -3,7 +3,7 @@ using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using ModularMonolith.Modules.Orders.Infrastructure;
+using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
@@ -16,7 +16,7 @@ partial class OrdersDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128054552_InitialCreate";
+    public override string LastMigrationId => "20261130064027_CreateOrderLines";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -28,10 +28,13 @@ partial class OrdersDbContextModelSnapshot : ModelSnapshot
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-        modelBuilder.Entity("ModularMonolith.Modules.Orders.Domain.Order", b =>
+        modelBuilder.Entity("ModularMonolith.Modules.Orders.Domain.Entities.Order", b =>
             {
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
+
+                b.Property<bool>("FollowUpPending")
+                    .HasColumnType("boolean");
 
                 b.Property<DateTimeOffset>("PlacedOn")
                     .HasColumnType("timestamp with time zone");
@@ -41,9 +44,45 @@ partial class OrdersDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(64)
                     .HasColumnType("character varying(64)");
 
+                b.Property<int>("Status")
+                    .HasColumnType("integer");
+
+                b.Property<uint>("xmin")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
                 b.HasKey("Id");
 
+                b.HasIndex("Reference")
+                    .IsUnique();
+
                 b.ToTable("orders", "orders");
+            });
+
+        modelBuilder.Entity("ModularMonolith.Modules.Orders.Domain.Entities.Order", b =>
+            {
+                b.OwnsMany("ModularMonolith.Modules.Orders.Domain.Entities.OrderLine", "Lines", b1 =>
+                    {
+                        b1.Property<Guid>("OrderId")
+                            .HasColumnType("uuid");
+
+                        b1.Property<Guid>("ProductId")
+                            .HasColumnType("uuid");
+
+                        b1.Property<int>("Quantity")
+                            .HasColumnType("integer");
+
+                        b1.HasKey("OrderId", "ProductId");
+
+                        b1.ToTable("order_lines", "orders");
+
+                        b1.WithOwner()
+                            .HasForeignKey("OrderId");
+                    });
+
+                b.Navigation("Lines");
             });
 #pragma warning restore 612, 618
     }

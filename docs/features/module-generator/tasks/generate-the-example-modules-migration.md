@@ -42,7 +42,7 @@ Makes a generated module migrate on first run, so the example's row has somewher
 
 > **Hard rule:** Migrations must be backward compatible. Expand first, contract in a later release.
 >
-> — `CLAUDE.md §Conventions, abridged` · full text: [CLAUDE.md](../../../CLAUDE.md)
+> — `AGENTS.md §Conventions, abridged` · full text: [AGENTS.md](../../../AGENTS.md)
 
 **Fallback:** insufficient or contradicted by the code → read the named file in full
 ([spec.md](../spec.md) · [sad.md](../sad.md) · [data-model.md](../data-model.md) ·

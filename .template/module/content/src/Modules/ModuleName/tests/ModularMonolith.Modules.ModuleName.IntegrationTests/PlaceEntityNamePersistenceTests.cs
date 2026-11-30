@@ -1,16 +1,18 @@
 // SAMPLE: delete this file when you build your own module.
 using Microsoft.EntityFrameworkCore;
-using ModularMonolith.Modules.ModuleName.Application;
+using ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;
+using ModularMonolith.Modules.ModuleName.Domain.Entities;
 using ModularMonolith.Modules.ModuleName.Infrastructure;
-
-using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.EntityName;
+using ModularMonolith.Modules.ModuleName.Infrastructure.Persistence;
+using ModularMonolith.SharedKernel.Infrastructure.Persistence;
 
 namespace ModularMonolith.Modules.ModuleName.IntegrationTests;
 
 /// <summary>
-/// The example operation against a real server, on the schema the module's own migrations
-/// produced. The assertions read the row back from the database: a mapping error or a constraint
-/// violation surfaces here and nowhere else.
+/// The example operation against a real server, on the module's own schema. The assertions read
+/// the row back from the database: a mapping error or a constraint violation surfaces here and
+/// nowhere else. The schema comes from the module's migrations once it has any, and from the
+/// model until then.
 /// </summary>
 // One container and one schema are shared, and each test empties that schema before it runs, so
 // two tests in flight would truncate each other's rows. TUnit runs tests in parallel by default.
@@ -27,13 +29,16 @@ public sealed class PlaceEntityNamePersistenceTests
         ModuleNameDatabase.SkipIfUnavailable();
 
         await using var context = ModuleNameDatabase.NewContext();
-        var handler = new PlaceEntityNameCommandHandler(new EntityNameRepository(context), context);
+        var handler = new PlaceEntityNameCommandHandler(
+            new Repository<EntityName>(context),
+            context,
+            new DomainEventDispatchResult());
         var placedOn = DateTimeOffset.UtcNow;
 
         var result = await handler.Handle(new PlaceEntityNameCommand("reference-1", placedOn), cancellationToken);
 
         await using var reading = ModuleNameDatabase.NewContext();
-        var stored = await reading.Set<Aggregate>().SingleAsync();
+        var stored = await reading.Set<EntityName>().SingleAsync();
 
         await Assert.That(result.IsError).IsFalse();
         await Assert.That(stored.Id).IsEqualTo(result.Value);
@@ -47,6 +52,16 @@ public sealed class PlaceEntityNamePersistenceTests
         ModuleNameDatabase.SkipIfUnavailable();
 
         await using var context = ModuleNameDatabase.NewContext();
+
+        // A generated module has no migration yet, so there is no history table to find. This
+        // test starts proving ADR-0004 the moment the author creates their first one — it is
+        // skipped rather than deleted, so the rule is waiting for the schema rather than absent.
+        if (!context.Database.GetMigrations().Any())
+        {
+            Skip.Test(
+                "This module has no migration yet. Create its first one and this test proves the "
+                + "history table lands in the module's own schema.");
+        }
 
         var applied = await context.Database.GetAppliedMigrationsAsync(cancellationToken);
         var historySchema = await context.Database
@@ -66,7 +81,7 @@ public sealed class PlaceEntityNamePersistenceTests
         ModuleNameDatabase.SkipIfUnavailable();
 
         await using var context = ModuleNameDatabase.NewContext();
-        context.Set<Aggregate>().Add(Aggregate.Place(new string('x', 65), DateTimeOffset.UtcNow));
+        context.Set<EntityName>().Add(EntityName.Place(new string('x', 65), DateTimeOffset.UtcNow));
 
         await Assert.That(async () => await context.SaveChangesAsync(cancellationToken))
             .Throws<DbUpdateException>();

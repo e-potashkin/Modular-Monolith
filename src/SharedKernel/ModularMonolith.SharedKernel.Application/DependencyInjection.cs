@@ -44,6 +44,9 @@ public static class DependencyInjection
             // Flags come from configuration unless a deployment registers its own source first.
             services.TryAddSingleton<IFeatureFlags, ConfigurationFeatureFlags>();
 
+            // The system clock unless a deployment or a test registers its own first.
+            services.TryAddSingleton(TimeProvider.System);
+
             return services;
         }
     }

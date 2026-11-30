@@ -14,8 +14,9 @@
 #
 # Why a change to one module does not need the generator checks: those scripts blank every module
 # out of their scratch copy before generating a throwaway one, so a module's own code is never in
-# the picture. The one thing a module change CAN break is its parity with the template, and
-# verify-parity.sh runs unconditionally — it needs no build and takes seconds.
+# the picture. verify-parity.sh is the same shape — it compares a freshly generated module against
+# the template, never a tracked one — and it runs unconditionally anyway, because the generator
+# pipeline it guards is reachable from more paths than this classifier enumerates.
 #
 # Why a change to the shared kernel DOES need them: that is the failure US-05 exists for, where
 # the template still matches the repository that no longer matches it.
@@ -45,9 +46,16 @@ else
         GENERATOR=true
         ;;
       # One module's own code, its tests and its README. The generator's scripts blank every
-      # module out of their scratch copy, so this cannot reach them; verify-parity.sh runs
-      # unconditionally and covers the one thing it can break.
+      # module out of their scratch copy, so this cannot reach them.
       src/Modules/*)
+        CODE=true
+        ;;
+      # A feature's published contract is a build input, not prose: ContractFidelityTests reads
+      # docs/features/orders-write-side/contracts/openapi.yaml and fails when the contract
+      # publishes a string the service cannot send. Letting this fall through to the prose rule
+      # would skip the test job on exactly the change that test exists to catch. It needs no
+      # generator check: those scripts generate a throwaway module and read nothing under docs/.
+      docs/features/*/contracts/*)
         CODE=true
         ;;
       # Prose and editor settings. They reach no build.

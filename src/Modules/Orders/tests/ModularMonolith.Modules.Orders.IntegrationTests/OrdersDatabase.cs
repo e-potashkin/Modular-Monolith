@@ -1,6 +1,5 @@
-// SAMPLE: delete this file when you build your own module.
 using Microsoft.EntityFrameworkCore;
-using ModularMonolith.Modules.Orders.Infrastructure;
+using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 using ModularMonolith.SharedKernel.Infrastructure.Persistence;
 using Npgsql;
 using Respawn;
@@ -9,9 +8,14 @@ using Testcontainers.PostgreSql;
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
 /// <summary>
-/// One PostgreSQL container for the module's integration tests. The module's own migrations are
-/// applied to it, so these tests prove the schema the migration pass produces, not a model EF
-/// built in memory. Respawn empties the module's schema between tests.
+/// One PostgreSQL container for the module's integration tests. Respawn empties the module's
+/// schema between tests.
+///
+/// The schema comes from the module's own migrations once it has any, so these tests prove what
+/// the migration pass produces rather than a model EF built in memory. A freshly generated module
+/// has none — the generator does not know the schema its author is about to design — and until
+/// the first migration exists the schema is created from the model instead. The mapping is proved
+/// either way; only the migration itself is not.
 ///
 /// Without a reachable Docker daemon the container cannot start. The tests then report that
 /// rather than failing, so a machine with no daemon does not look like a broken module. Only an
@@ -35,8 +39,8 @@ public static class OrdersDatabase
     /// <summary>Why the container could not start, or null when it is running.</summary>
     public static string? Unavailable { get; private set; }
 
-    /// <summary>Starts the container and applies the module's migrations.</summary>
-    /// <param name="cancellationToken">Observed while the container starts and migrates.</param>
+    /// <summary>Starts the container and builds the module's schema on it.</summary>
+    /// <param name="cancellationToken">Observed while the container starts and the schema is built.</param>
     [Before(Assembly)]
     public static async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -52,7 +56,19 @@ public static class OrdersDatabase
         }
 
         await using var context = NewContext();
-        await context.Database.MigrateAsync(cancellationToken);
+
+        // Migrate when the module has a migration, create from the model when it has none. A
+        // generated module starts with none on purpose, and the choice is read from the assembly
+        // rather than configured, so the author switches these tests to the migrated schema by
+        // creating their first migration and nothing else.
+        if (context.Database.GetMigrations().Any())
+        {
+            await context.Database.MigrateAsync(cancellationToken);
+        }
+        else
+        {
+            await context.Database.EnsureCreatedAsync(cancellationToken);
+        }
 
         await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync(cancellationToken);
@@ -63,6 +79,8 @@ public static class OrdersDatabase
 
             // The module's migrations-history table lives in the module's own schema (ADR-0004),
             // so a reset of that schema would empty it and make the database look unmigrated.
+            // Naming a table the module does not have yet is harmless: Respawn filters the graph
+            // it reads from the server, and a table that is not there is simply not in it.
             TablesToIgnore = [new Respawn.Graph.Table(OrdersDbContext.SchemaName, "__EFMigrationsHistory")],
         });
     }
@@ -135,6 +153,18 @@ public static class OrdersDatabase
         }
 
         return false;
+    }
+
+    /// <summary>Runs a raw SQL query on the container and materialises its single-column rows.</summary>
+    /// <typeparam name="T">The type of the column the query returns.</typeparam>
+    /// <param name="sql">The query to run.</param>
+    /// <param name="cancellationToken">Observed while the query runs.</param>
+    /// <returns>The rows the query returned.</returns>
+    public static async Task<List<T>> QueryAsync<T>(string sql, CancellationToken cancellationToken)
+    {
+        await using var context = NewContext();
+
+        return await context.Database.SqlQueryRaw<T>(sql).ToListAsync(cancellationToken);
     }
 
     /// <summary>A context on the container, configured exactly as the host configures it.</summary>

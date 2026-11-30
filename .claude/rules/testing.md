@@ -43,11 +43,23 @@ What to test, and how to keep the tests honest.
 
 ## Architecture tests
 
-`ModuleBoundaryTests` enforces three rules over every module present:
+`ModuleBoundaryTests` enforces six rules over every module present, and `SampleMarkerTests` adds
+R6 over `src/` and `shared/` as a whole:
 
-1. Every project under `src/Modules/` is a declared dependency of the host.
-2. A module's domain references neither the mediator nor the ORM.
-3. No module reaches into another module's internals, though its contracts are open.
+1. **R1** Every project under `src/Modules/` is a declared dependency of the host.
+2. **R2** A module's domain references neither the mediator nor the ORM.
+3. **R3** No module reaches into another module's internals, though its contracts are open.
+4. **R4** A module's application project does not reference the shared kernel's Infrastructure.
+5. **R5** Every module source file's namespace matches its folder.
+6. **R6** No file under `src/` or `shared/` still carries the generator's sample marker, and
+   `.template/module/content/` still carries its own.
+7. **R7** A command handler that can save also **takes** `IDomainEventDispatchResult`. The save is
+   what runs the post-commit domain-event handlers and the dispatcher collects their failures
+   rather than throwing, so a handler that saves and never reads the result answers success for
+   work that did not happen. "Can save" means it takes an `IUnitOfWork`, a `DbContext`, or an
+   `IServiceScopeFactory` it could resolve one from. **This rule checks injection, not use** — it
+   cannot see whether the result is read, and a behavioural test that fails a handler on purpose
+   is what proves that. It is the tripwire for the handler nobody wrote such a test for.
 
 Each has a test that fails against a deliberately broken fixture, so the rule is proven to bite rather than passing vacuously. **Add a convention, add its test in the same change.** An architecture violation fails the build; it never warns, because a warning is a future violation.
 
@@ -59,9 +71,9 @@ The module generator is covered by scripts under `.template/module/verify/`, not
 for s in .template/module/verify/verify*.sh; do bash "$s" || echo "FAILED: $s"; done
 ```
 
-`verify-migration.sh` needs Docker. The CI job regenerates a throwaway module, so a shared-kernel change that breaks the template fails the build that caused it.
+`verify-migration.sh` needs Docker. Without a reachable daemon it reports `SKIPPED` and exits 0, so a machine with no daemon does not read as a broken generator; `REQUIRE_DATABASE=1` forbids that, and the CI step that runs it sets the variable, so there a missing daemon is a failure. Only an absent daemon skips — an image that will not pull, a container that never becomes ready, or a migration that does not apply still fails loudly. The CI job regenerates a throwaway module, so a shared-kernel change that breaks the template fails the build that caused it.
 
-**Which jobs a change runs.** `.github/scripts/classify-changes.sh` decides, and the rule is exclusion, never inclusion: every job runs unless the change provably cannot reach it, so a path the classifier has never seen runs everything. Only two kinds of change skip anything — prose (`docs/`, `.claude/`, root markdown) skips every build job, and a change confined to one module's `src/Modules/<M>/` skips the generator's checks, because those scripts blank every module out of their scratch copy before generating. `verify-parity.sh` is never skipped: a module-only change is exactly when the module can drift from the template. A skipped job reports "skipped", and a skipped *required* check blocks a merge, so the one required check is the `ci-ok` gate job, which always runs and passes when every job either succeeded or was not needed. `verify-change-classifier.sh` covers the decisions and `verify-ci-job.sh` covers the workflow's shape.
+**Which jobs a change runs.** `.github/scripts/classify-changes.sh` decides, and the rule is exclusion, never inclusion: every job runs unless the change provably cannot reach it, so a path the classifier has never seen runs everything. Only two kinds of change skip anything — prose (`docs/`, `.claude/`, root markdown) skips every build job, and a change confined to one module's `src/Modules/<M>/` skips the generator's checks, because those scripts blank every module out of their scratch copy before generating. **A feature's published contract is carved out of the prose rule**: `docs/features/*/contracts/*` builds and tests, because `ContractFidelityTests` reads `openapi.yaml` and fails when the contract publishes a string the service cannot send. Left as prose, the one job that catches that would skip the one change that causes it. Anything else the build reads out of `docs/` needs the same carve-out and its `expect` case. `verify-parity.sh` is never skipped either, though for a different reason: it compares a freshly generated module against the template rather than a tracked one, so it guards the generator pipeline, which is reachable from more paths than the classifier enumerates. A skipped job reports "skipped", and a skipped *required* check blocks a merge, so the one required check is the `ci-ok` gate job, which always runs and passes when every job either succeeded or was not needed. `verify-change-classifier.sh` covers the decisions and `verify-ci-job.sh` covers the workflow's shape.
 
 ## Determinism
 

@@ -1,4 +1,3 @@
-using ErrorOr;
 using ModularMonolith.SharedKernel.Application.Configuration;
 
 namespace ModularMonolith.SharedKernel.Application.Messaging;

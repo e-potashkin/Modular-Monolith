@@ -1,43 +1,37 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
+using MockQueryable;
 using ModularMonolith.Modules.Orders.Application;
+using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
+using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.SharedKernel.Application;
+using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
-using Placed = global::ModularMonolith.Modules.Orders.Domain.OrderPlaced;
 
 namespace ModularMonolith.Modules.Orders.UnitTests;
 
 public sealed class PlaceOrderTests
 {
-    private static readonly DateTimeOffset PlacedOn = new(2026, 11, 27, 10, 15, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset Now = new(2026, 11, 27, 10, 15, 0, TimeSpan.Zero);
+
+    private static readonly OrderLine[] OneLine = [new OrderLine(Guid.CreateVersion7(), 1)];
 
     [Test]
     public async Task Valid_command_returns_the_new_identifier_and_stores_a_v7_aggregate(CancellationToken cancellationToken)
     {
         var (sender, repository, unitOfWork) = Build();
 
-        ErrorOr<Guid> result = await sender.Send(new PlaceOrderCommand("REF-000123", PlacedOn), cancellationToken);
+        ErrorOr<Guid> result = await sender.Send(new PlaceOrderCommand("REF-000123", OneLine), cancellationToken);
 
         await Assert.That(result.IsError).IsFalse();
         var stored = repository.Added.Single();
         await Assert.That(result.Value).IsEqualTo(stored.Id);
         await Assert.That(stored.Id.Version).IsEqualTo(7);
         await Assert.That(stored.Reference).IsEqualTo("REF-000123");
-        await Assert.That(stored.PlacedOn).IsEqualTo(PlacedOn);
+        await Assert.That(stored.Lines).IsEquivalentTo(OneLine);
+        await Assert.That(stored.PlacedOn).IsEqualTo(Now);
         await Assert.That(unitOfWork.Saves).IsEqualTo(1);
-    }
-
-    [Test]
-    public async Task Aggregate_raises_the_placed_event()
-    {
-        var aggregate = Aggregate.Place("REF-000123", PlacedOn);
-
-        var raised = aggregate.DomainEvents.OfType<Placed>().Single();
-        await Assert.That(raised.OrderId).IsEqualTo(aggregate.Id);
-        await Assert.That(raised.OccurredOn).IsEqualTo(PlacedOn);
     }
 
     [Test]
@@ -47,7 +41,7 @@ public sealed class PlaceOrderTests
     {
         var (sender, repository, unitOfWork) = Build();
 
-        ErrorOr<Guid> result = await sender.Send(new PlaceOrderCommand(reference, PlacedOn), cancellationToken);
+        ErrorOr<Guid> result = await sender.Send(new PlaceOrderCommand(reference, OneLine), cancellationToken);
 
         await Assert.That(result.IsError).IsTrue();
         await Assert.That(result.FirstError.Type).IsEqualTo(ErrorType.Validation);
@@ -60,7 +54,7 @@ public sealed class PlaceOrderTests
     {
         var (sender, _, _) = Build();
 
-        ErrorOr<Guid> result = await sender.Send(new PlaceOrderCommand(new string('x', 65), PlacedOn), cancellationToken);
+        ErrorOr<Guid> result = await sender.Send(new PlaceOrderCommand(new string('x', 65), OneLine), cancellationToken);
 
         await Assert.That(result.IsError).IsTrue();
         await Assert.That(result.FirstError.Type).IsEqualTo(ErrorType.Validation);
@@ -78,24 +72,46 @@ public sealed class PlaceOrderTests
             // the pipeline under test is the one that runs in the host.
             .AddSharedApplication(typeof(PlaceOrderCommand).Assembly)
             .AddApplication()
-            .AddSingleton<IRepository<Aggregate>>(repository)
+            .AddSingleton<IRepository<Order>>(repository)
             .AddSingleton<IUnitOfWork>(unitOfWork)
-            .AddSingleton(TimeProvider.System)
+
+            // The host registers the dispatcher's outcome scoped; no dispatcher runs here, so it stays empty.
+            .AddScoped<IDomainEventDispatchResult, NoDispatchFailures>()
+            .AddSingleton<TimeProvider>(new FixedTimeProvider(Now))
             .BuildServiceProvider();
 
         return (provider.GetRequiredService<ISender>(), repository, unitOfWork);
     }
 
-    private sealed class FakeRepository : IRepository<Aggregate>
+    private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
     {
-        public List<Aggregate> Added { get; } = [];
+        public override DateTimeOffset GetUtcNow() => now;
+    }
 
-        public Task<Aggregate?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+    private sealed class FakeRepository : IRepository<Order>
+    {
+        public List<Order> Added { get; } = [];
+
+        public Task<Order?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult(Added.FirstOrDefault(a => a.Id == id));
 
-        public void Add(Aggregate aggregate) => Added.Add(aggregate);
+        // The handler reads through EF's async operators, which refuse a plain in-memory query.
+        // BuildMock() returns one backed by an async query provider.
+        public IQueryable<Order> GetQueryable() => Added.BuildMock();
 
-        public void Remove(Aggregate aggregate) => Added.Remove(aggregate);
+        public IQueryable<Order> GetTrackingQueryable() => Added.BuildMock();
+
+        public void Add(Order aggregate) => Added.Add(aggregate);
+
+        public void Remove(Order aggregate) => Added.Remove(aggregate);
+    }
+
+    /// <summary>A dispatch outcome with nothing to report: these tests never fail a handler.</summary>
+    private sealed class NoDispatchFailures : IDomainEventDispatchResult
+    {
+        public int Succeeded => 0;
+
+        public IReadOnlyList<DomainEventHandlerFailure> Failures => [];
     }
 
     private sealed class FakeUnitOfWork : IUnitOfWork

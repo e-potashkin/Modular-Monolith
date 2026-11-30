@@ -46,7 +46,7 @@ Adds the one example that reaches every layer, which is what teaches the convent
 
 > **Hard rule:** Handlers return `ErrorOr<T>`; no exceptions for expected failures. Do not map status codes in a module.
 >
-> — `CLAUDE.md §Conventions, abridged` · full text: [CLAUDE.md](../../../CLAUDE.md)
+> — `AGENTS.md §Conventions, abridged` · full text: [AGENTS.md](../../../AGENTS.md)
 
 **Fallback:** insufficient or contradicted by the code → read the named file in full
 ([spec.md](../spec.md) · [sad.md](../sad.md) · [data-model.md](../data-model.md) ·

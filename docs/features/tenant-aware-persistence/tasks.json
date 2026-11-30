@@ -249,7 +249,7 @@
       ],
       "dod": "A reader can add a tenant-aware module from this document alone",
       "files_hint": [
-        "CLAUDE.md",
+        "AGENTS.md",
         "docs/architecture-map.md"
       ],
       "file": "docs/features/tenant-aware-persistence/tasks/t14-module-author-conventions.md",

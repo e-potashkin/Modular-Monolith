@@ -25,7 +25,7 @@ source: "review-2026-11-28 findings C2, C7"
 
 ## Why
 
-CLAUDE.md rule 1 — a module owns its schema. AC-10 requires the service to fail loudly and say what it searched.
+AGENTS.md rule 1 — a module owns its schema. AC-10 requires the service to fail loudly and say what it searched.
 
 ## The finding
 

@@ -1,8 +1,7 @@
 using System.Globalization;
-using Microsoft.EntityFrameworkCore;
 using ModularMonolith.SharedKernel.Application.Persistence;
 
-namespace ModularMonolith.Modules.ModuleName.Infrastructure;
+namespace ModularMonolith.Modules.ModuleName.Infrastructure.Persistence;
 
 /// <summary>The ModuleName module's context. It owns one schema and maps nothing outside it.</summary>
 /// <param name="options">The options for this context.</param>

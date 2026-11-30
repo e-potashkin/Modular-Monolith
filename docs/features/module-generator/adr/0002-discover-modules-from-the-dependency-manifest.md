@@ -16,7 +16,7 @@ ticket: ""
 ## Context
 
 The host holds `Assembly[] moduleAssemblies = []` and passes it explicitly, which both the rule
-set and the code describe as deliberate: `CLAUDE.md` says "the host passes module assemblies
+set and the code describe as deliberate: `AGENTS.md` says "the host passes module assemblies
 explicitly; nothing self-registers", and `ModuleRegistry.cs` says "nothing registers itself by
 accident". Generating a module would mean editing that array
 mechanically. The array is empty today, so the only text a generator could anchor on exists
@@ -72,7 +72,7 @@ trimming. Option 1 keeps the failure this decision exists to remove.
 - Discovery is deterministic and does not depend on what has been loaded or what is in a folder.
 
 **Negative**
-- `CLAUDE.md`, the architecture map and the module registry's own documented rationale all state
+- `AGENTS.md`, the architecture map and the module registry's own documented rationale all state
   the previous rule and must be corrected in the same change.
 - Discovery now depends on the naming convention `*.Modules.*`. A module project named outside it
   is invisible, and nothing but this ADR says so.

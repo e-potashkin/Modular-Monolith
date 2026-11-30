@@ -57,21 +57,30 @@ step "The repository's own tests run everything"
 expect true true tests/ModularMonolith.ArchitectureTests/ModuleBoundaryTests.cs
 
 step "One module's own code builds and tests, but needs no generator check"
-expect true false src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Order.cs
+expect true false src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Entities/Order.cs
 expect true false \
-  src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Order.cs \
+  src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Entities/Order.cs \
   src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests/PlaceOrderTests.cs
 
 step ".gitattributes is not prose: it is what keeps the scripts runnable on Windows"
 expect true true .gitattributes
 
+step "A feature's published contract is a build input, because a test reads it"
+expect true false docs/features/orders-write-side/contracts/openapi.yaml
+expect true false docs/features/module-generator/contracts/cli.md
+expect true false \
+  docs/features/orders-write-side/contracts/openapi.yaml \
+  docs/features/orders-write-side/spec.md
+
 step "Prose and editor settings reach no build"
 expect false false README.md
 expect false false .gitignore
-expect false false CLAUDE.md
+expect false false AGENTS.md
 expect false false docs/architecture-map.md
 expect false false .claude/rules/testing.md
 expect false false docs/adr/0001-one-deployable-several-modules.md .vscode/settings.json
+expect false false docs/features/orders-write-side/spec.md
+expect false false docs/features/orders-write-side/sad.md
 
 step "One unrecognised path in the set runs everything"
 expect true true README.md src/SharedKernel/Anything.cs

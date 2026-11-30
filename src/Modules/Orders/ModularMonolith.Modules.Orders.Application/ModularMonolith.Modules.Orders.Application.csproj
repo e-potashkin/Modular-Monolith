@@ -1,6 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <!-- EF Core reaches the application layer by decision (ADR-0006): a handler composes its own
+         IQueryable and needs the async operators. It does NOT reference SharedKernel.Infrastructure. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\ModularMonolith.Modules.Orders.Domain\ModularMonolith.Modules.Orders.Domain.csproj" />
     <ProjectReference Include="..\ModularMonolith.Modules.Orders.Contracts\ModularMonolith.Modules.Orders.Contracts.csproj" />
     <ProjectReference Include="..\..\..\SharedKernel\ModularMonolith.SharedKernel.Application\ModularMonolith.SharedKernel.Application.csproj" />

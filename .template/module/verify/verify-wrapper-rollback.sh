@@ -5,7 +5,7 @@
 # Exit 0: the solution lists the module's eight projects (five plus three test projects), the host
 #   references the module's Api project, the success output lists every created file, both changed
 #   files and the elapsed time, and the scratch solution builds.
-# Exit 4: simulated through the test seam CREATE_MODULE_FORCE_FAIL=solution|host. With the seam set,
+# Exit 4: simulated through the test seam CREATE_MODULE_FORCE_FAIL=solution|host|filter. With the seam set,
 #   the wrapper must SKIP the real wiring command for that target but still run its REAL read-back
 #   verification and REAL rollback. The scratch tree must be byte-identical to its pre-run snapshot,
 #   and unrelated files inside src/Modules must survive (the rollback never deletes by pattern).
@@ -43,12 +43,10 @@ bash "$TEMPLATE/blank-modules.sh" "$BASE"  # the tracked tree has a real module 
 cp "$TEMPLATE/create-module.sh" "$BASE/.template/module/create-module.sh"
 
 fresh() { rm -rf "$W"; cp -R "$BASE" "$W"; }
-# Tracked source only. Creating the module's initial migration builds the host, and MSBuild writes
-# bin/ and obj/ for every project in the dependency graph — restoring all of that is neither
-# possible nor what "the checkout is as it was" means. Build output is derived: the next build
-# rewrites it. The ONE piece that is not safely derived is the host's own obj/, whose
-# project.assets.json is regenerated from a csproj that references the new module; the rollback
-# restores that, and the assertion below covers it explicitly.
+# Tracked source only, and bin/ and obj/ are compared by neither. The generator no longer builds
+# anything, so it writes none — but the author may have, and the assertions below check that a
+# rollback leaves whatever was there exactly as it was. The snapshot stays source-only because
+# build output is derived and a later build rewrites it.
 snapshot() {
   (cd "$W" && {
     find . -type d -not -path '*/bin*' -not -path '*/obj*' | sort
@@ -62,9 +60,8 @@ host_assets_mention_module() {
   [ -f "$assets" ] || return 1
   grep -q "ModularMonolith.Modules.$1" "$assets"
 }
-# Source files only. Generating a module creates its initial migration, which builds the host, so
-# bin and obj appear; they are build output, not files the generator handed the author, and the
-# success report does not list them.
+# Source files only. Any bin or obj present is the author's own build output, not a file the
+# generator handed them, and the success report does not list it.
 filelist() { (cd "$W" && find . -type f -not -path '*/bin/*' -not -path '*/obj/*' | sed 's|^\./||' | sort); }
 
 OUT=""; CODE=0
@@ -112,13 +109,15 @@ while IFS= read -r f; do
   printf '%s' "$OUT" | grep -Fq -- "$f" || fail "the output does not list the created file $f"
 done <<<"$created"
 printf '%s' "$OUT" | grep -Fq -- "$SLNX_REL" || fail "the output does not list the changed file $SLNX_REL"
-# The package restores are reported apart from the elapsed time, because the §6 target is
-# "<= 30 s excluding package restore" and is measured by the elapsed figure. Only the restores are
-# excluded: the build the migration needs is the generator's own work and stays inside it.
-printf '%s' "$OUT" | grep -Eq '^Elapsed: [0-9]+s \(plus [0-9]+s restoring packages\)$' \
-  || fail "the elapsed line does not report the package-restore time separately. Output: $OUT"
-printf '%s' "$OUT" | grep -Fq 'Next step: apply the migrations' \
-  || fail "the output does not tell the author how to apply the migrations"
+# One figure, with nothing excluded from it. The generator no longer restores packages or builds
+# anything — creating the module's migration was the only step that did, and it is the author's
+# job now — so the §6 target "<= 30 s excluding package restore" is measured by the whole run.
+printf '%s' "$OUT" | grep -Eq '^Elapsed: [0-9]+s$' \
+  || fail "the elapsed line is not a single figure. Output: $OUT"
+printf '%s' "$OUT" | grep -Fq "create the module's first migration" \
+  || fail "the output does not tell the author to create the module's first migration"
+printf '%s' "$OUT" | grep -Fq 'dotnet ef migrations add InitialCreate' \
+  || fail "the output does not give the command that creates the first migration"
 printf '%s' "$OUT" | grep -Fq -- "$HOST_REL" || fail "the output does not list the changed file $HOST_REL"
 contains '[0-9]+(\.[0-9]+)?[[:space:]]*(ms|s|sec|seconds)([^a-z]|$)' || fail "the output does not state the elapsed time. Output: $OUT"
 echo "    ok: $(printf '%s\n' "$created" | wc -l | tr -d ' ') created files, 2 changed files, elapsed time"
@@ -157,9 +156,9 @@ expect_rollback() { # seam_value changed_site_regex
     fail "seam=$seam: the tracked tree is not byte-identical to its pre-run snapshot"; }
   ! host_assets_mention_module Orders \
     || fail "seam=$seam: the host's project.assets.json still names the rolled-back module, so a later --no-restore build resolves against projects that are gone"
-  # Both, and on every seam: three of the four fail before anything is built, so build output the
-  # run never wrote must still be exactly as the author left it. Neither is tracked, so a rollback
-  # that destroys it cannot be undone with git.
+  # Both, and on every seam. The generator builds nothing, so the author's build output must come
+  # through a failed run untouched. Neither is tracked, so a rollback that destroys it cannot be
+  # undone with git — which is why this is asserted rather than assumed.
   for out in obj bin; do
     [ "$(cat "$W/src/Host/ModularMonolith.Host/$out/marker.txt" 2>/dev/null)" = "pre-existing" ] \
       || fail "seam=$seam: the host's $out was not restored to what it was before the run"
@@ -173,10 +172,8 @@ step "Exit 4: a solution change that does not take is rolled back"
 expect_rollback solution 'solution|slnx'
 step "Exit 4: a host change that does not take is rolled back, undoing the solution change that did take"
 expect_rollback host 'host'
-step "Exit 4: a solution filter that cannot be written is rolled back, leaving no empty directory"
+step "Exit 4: a solution filter that did not arrive is rolled back, leaving no empty directory"
 expect_rollback filter 'filter|slnf'
-step "Exit 4: an initial migration that cannot be created is rolled back"
-expect_rollback migration 'migration'
 
 step "Exit 5: a rollback that cannot finish says so, and names what is still there"
 # Exit 5 exists so a caller reading only the status can tell a restored checkout from one that

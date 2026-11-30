@@ -5,7 +5,7 @@ layer: "docs"
 deps: ["T10"]
 blocks: []
 acs: ["AC-06"]
-files_hint: ["CLAUDE.md", "docs/architecture-map.md"]
+files_hint: ["AGENTS.md", "docs/architecture-map.md"]
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "S"
@@ -71,7 +71,7 @@ Internal — documentation only.
 
 ## Checklist
 
-- [ ] Document the two lines a module writes for persistence, and that it writes nothing else about tenants — `CLAUDE.md`
+- [ ] Document the two lines a module writes for persistence, and that it writes nothing else about tenants — `AGENTS.md`
 - [ ] Document the runner as the only way background work acts for tenants, with its failure policy
 - [ ] Document the exemption list: where it lives, and that forgetting to exempt refuses loudly by design
 - [ ] Document the capacity rule, that no bound holds across copies, and when a connection proxy becomes necessary

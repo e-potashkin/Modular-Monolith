@@ -2,8 +2,6 @@
 // small, closely related contracts that are read together. The rule still applies
 // everywhere else; remove this suppression if the group is ever split.
 #pragma warning disable SA1649
-using ErrorOr;
-using MediatR;
 
 namespace ModularMonolith.SharedKernel.Application.Messaging;
 

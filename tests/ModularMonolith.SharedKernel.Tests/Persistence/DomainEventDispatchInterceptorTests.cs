@@ -1,0 +1,385 @@
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.DependencyInjection;
+using ModularMonolith.SharedKernel.Application.Messaging;
+using ModularMonolith.SharedKernel.Domain.Abstractions;
+using ModularMonolith.SharedKernel.Infrastructure.Persistence;
+using NSubstitute;
+
+namespace ModularMonolith.SharedKernel.Tests.Persistence;
+
+/// <summary>A fact raised by <see cref="GadgetAggregate"/>.</summary>
+public sealed record GadgetStamped : IDomainEvent
+{
+    public Guid Id { get; } = Guid.CreateVersion7();
+
+    public DateTimeOffset OccurredOn { get; } = DateTimeOffset.UtcNow;
+}
+
+/// <summary>A second fact, raised by a handler in the one-pass test.</summary>
+public sealed record GadgetPolished : IDomainEvent
+{
+    public Guid Id { get; } = Guid.CreateVersion7();
+
+    public DateTimeOffset OccurredOn { get; } = DateTimeOffset.UtcNow;
+}
+
+/// <summary>A test-local aggregate that raises events on demand.</summary>
+public sealed class GadgetAggregate : AggregateRoot
+{
+    private GadgetAggregate()
+    {
+    }
+
+    public static GadgetAggregate Create() => new();
+
+    public void Stamp() => Raise(new GadgetStamped());
+
+    public void Polish() => Raise(new GadgetPolished());
+}
+
+/// <summary>
+/// A context that never connects: the interceptor is driven by hand, so no save reaches Npgsql.
+/// <see cref="OpenTransaction"/> lets a test claim an enclosing transaction is open, through a
+/// replaced transaction manager, without a connection.
+/// </summary>
+public sealed class GadgetContext()
+    : DbContext(new DbContextOptionsBuilder<GadgetContext>()
+        .UseNpgsql("Host=unused;Database=unused")
+        .ReplaceService<IDbContextTransactionManager, FakeTransactionManager>()
+        .Options)
+{
+    public IDbContextTransaction? OpenTransaction { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+        modelBuilder.Entity<GadgetAggregate>(b =>
+        {
+            b.HasKey(g => g.Id);
+            b.Ignore(g => g.DomainEvents);
+        });
+}
+
+/// <summary>Reports whatever transaction the test context says is open.</summary>
+/// <param name="current">The context being asked.</param>
+public sealed class FakeTransactionManager(ICurrentDbContext current) : IDbContextTransactionManager
+{
+    public IDbContextTransaction? CurrentTransaction => ((GadgetContext)current.Context).OpenTransaction;
+
+    public IDbContextTransaction BeginTransaction() => throw new NotSupportedException();
+
+    public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public void CommitTransaction() => throw new NotSupportedException();
+
+    public Task CommitTransactionAsync(CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public void RollbackTransaction() => throw new NotSupportedException();
+
+    public Task RollbackTransactionAsync(CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public void ResetState()
+    {
+    }
+
+    public Task ResetStateAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+}
+
+/// <summary>Records that it ran, and optionally fails or raises a follow-up event.</summary>
+public sealed class RecordingStampHandler(string name, List<string> log, Action<GadgetStamped>? onHandle = null)
+    : IDomainEventHandler<GadgetStamped>
+{
+    public Task Handle(DomainEventNotification<GadgetStamped> notification, CancellationToken cancellationToken)
+    {
+        log.Add(name);
+        onHandle?.Invoke(notification.DomainEvent);
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Counts the follow-up events it receives.</summary>
+public sealed class RecordingPolishHandler(List<string> log) : IDomainEventHandler<GadgetPolished>
+{
+    public Task Handle(DomainEventNotification<GadgetPolished> notification, CancellationToken cancellationToken)
+    {
+        log.Add("polish");
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+/// The interceptor collects raised events on saving and hands them to handlers on saved, which
+/// EF Core raises after the commit. The interceptor is driven directly with hand-built event data:
+/// a real save would need a database, and none of these rules is a database rule. What this level
+/// cannot show is that EF Core really calls those two hooks on a real commit and on a real
+/// rollback; an integration test over PostgreSQL has to carry that (see the T2 handover).
+/// </summary>
+public sealed class DomainEventDispatchInterceptorTests
+{
+    [Test]
+    public async Task A_handler_receives_the_event_after_a_committing_save()
+    {
+        var log = new List<string>();
+        var rig = new Rig(log, services => services.AddSingleton<INotificationHandler<DomainEventNotification<GadgetStamped>>>(
+            new RecordingStampHandler("only", log)));
+        var gadget = rig.Track(g => g.Stamp());
+
+        await rig.SaveAsync();
+
+        await Assert.That(log).IsEquivalentTo(["only"]);
+        await Assert.That(rig.Result.Failures).IsEmpty();
+        await Assert.That(gadget.DomainEvents).IsEmpty();
+    }
+
+    [Test]
+    public async Task Nothing_is_published_while_the_save_is_still_in_flight()
+    {
+        var log = new List<string>();
+        var rig = new Rig(log, services => services.AddSingleton<INotificationHandler<DomainEventNotification<GadgetStamped>>>(
+            new RecordingStampHandler("only", log)));
+        rig.Track(g => g.Stamp());
+
+        await rig.SavingAsync();
+
+        await Assert.That(log).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_unit_of_work_that_did_not_commit_hands_the_event_to_nobody()
+    {
+        var log = new List<string>();
+        var rig = new Rig(log, services => services.AddSingleton<INotificationHandler<DomainEventNotification<GadgetStamped>>>(
+            new RecordingStampHandler("only", log)));
+        var gadget = rig.Track(g => g.Stamp());
+
+        await rig.SavingAsync();
+        await rig.FailedAsync();
+
+        await Assert.That(log).IsEmpty();
+        await Assert.That(rig.Result.Failures).IsEmpty();
+
+        // The fact is still on the aggregate, so a later committing save delivers it.
+        await Assert.That(gadget.DomainEvents.Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task A_failed_save_is_not_published_by_the_next_save_that_commits_nothing_of_its_own()
+    {
+        var log = new List<string>();
+        var rig = new Rig(log, services => services.AddSingleton<INotificationHandler<DomainEventNotification<GadgetStamped>>>(
+            new RecordingStampHandler("only", log)));
+        rig.Track(g => g.Stamp());
+
+        await rig.SavingAsync();
+        await rig.FailedAsync();
+        await rig.SavedAsync();
+
+        await Assert.That(log).IsEmpty();
+    }
+
+    [Test]
+    public async Task All_three_handlers_run_when_the_middle_one_fails_and_the_outcome_is_reported_not_thrown()
+    {
+        var log = new List<string>();
+        var rig = new Rig(log, services =>
+        {
+            services.AddSingleton<INotificationHandler<DomainEventNotification<GadgetStamped>>>(
+                new RecordingStampHandler("first", log));
+            services.AddSingleton<INotificationHandler<DomainEventNotification<GadgetStamped>>>(
+                new RecordingStampHandler("middle", log, _ => throw new InvalidOperationException("middle failed")));
+            services.AddSingleton<INotificationHandler<DomainEventNotification<GadgetStamped>>>(
+                new RecordingStampHandler("last", log));
+        });
+        rig.Track(g => g.Stamp());
+
+        await rig.SaveAsync();
+
+        await Assert.That(log).IsEquivalentTo(["first", "middle", "last"]);
+        await Assert.That(rig.Result.Succeeded).IsEqualTo(2);
+        await Assert.That(rig.Result.Failures.Count).IsEqualTo(1);
+        await Assert.That(rig.Result.Failures[0].HandlerType).IsEqualTo(typeof(RecordingStampHandler));
+        await Assert.That(rig.Result.Failures[0].Exception.Message).IsEqualTo("middle failed");
+    }
+
+    [Test]
+    public async Task An_event_raised_inside_a_handler_is_not_dispatched_in_the_same_pass()
+    {
+        var log = new List<string>();
+        GadgetAggregate? gadget = null;
+        var rig = new Rig(log, services =>
+        {
+            services.AddSingleton<INotificationHandler<DomainEventNotification<GadgetStamped>>>(
+                new RecordingStampHandler("stamp", log, _ => gadget!.Polish()));
+            services.AddSingleton<INotificationHandler<DomainEventNotification<GadgetPolished>>>(
+                new RecordingPolishHandler(log));
+        });
+        gadget = rig.Track(g => g.Stamp());
+
+        await rig.SaveAsync();
+
+        await Assert.That(log).IsEquivalentTo(["stamp"]);
+
+        // Left for the next save, not lost and not published.
+        await Assert.That(gadget.DomainEvents.Count).IsEqualTo(1);
+        await Assert.That(gadget.DomainEvents[0]).IsTypeOf<GadgetPolished>();
+    }
+
+    [Test]
+    public async Task Events_are_cleared_before_publishing_so_a_failed_handler_leaves_them_gone()
+    {
+        var log = new List<string>();
+        var rig = new Rig(log, services =>
+            services.AddSingleton<INotificationHandler<DomainEventNotification<GadgetStamped>>>(
+                new RecordingStampHandler("fails", log, _ => throw new InvalidOperationException("boom"))));
+        var gadget = rig.Track(g => g.Stamp());
+
+        await rig.SaveAsync();
+
+        await Assert.That(rig.Result.Failures.Count).IsEqualTo(1);
+        await Assert.That(gadget.DomainEvents).IsEmpty();
+
+        // The next save has nothing to re-deliver: the retry path must re-raise explicitly.
+        log.Clear();
+        await rig.SaveAsync();
+        await Assert.That(log).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_handler_already_sees_the_aggregate_cleared()
+    {
+        var log = new List<string>();
+        GadgetAggregate? gadget = null;
+        var seenWhileHandling = -1;
+        var rig = new Rig(log, services =>
+            services.AddSingleton<INotificationHandler<DomainEventNotification<GadgetStamped>>>(
+                new RecordingStampHandler("probe", log, _ => seenWhileHandling = gadget!.DomainEvents.Count)));
+        gadget = rig.Track(g => g.Stamp());
+
+        await rig.SaveAsync();
+
+        await Assert.That(seenWhileHandling).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task A_save_inside_an_open_transaction_does_not_reach_handlers_before_that_transaction_commits()
+    {
+        var log = new List<string>();
+        var rig = new Rig(log, services => services.AddSingleton<INotificationHandler<DomainEventNotification<GadgetStamped>>>(
+            new RecordingStampHandler("only", log)));
+        var gadget = rig.Track(g => g.Stamp());
+        rig.Context.OpenTransaction = Substitute.For<IDbContextTransaction>();
+
+        await rig.SaveAsync();
+
+        await Assert.That(log).IsEmpty();
+
+        // Deferred, not dropped and not cleared: the event is still there to be delivered.
+        await Assert.That(gadget.DomainEvents.Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task A_deferred_event_is_delivered_by_the_first_save_made_outside_a_transaction()
+    {
+        var log = new List<string>();
+        var rig = new Rig(log, services => services.AddSingleton<INotificationHandler<DomainEventNotification<GadgetStamped>>>(
+            new RecordingStampHandler("only", log)));
+        var gadget = rig.Track(g => g.Stamp());
+        rig.Context.OpenTransaction = Substitute.For<IDbContextTransaction>();
+        await rig.SaveAsync();
+
+        rig.Context.OpenTransaction = null;
+        await rig.SaveAsync();
+
+        await Assert.That(log).IsEquivalentTo(["only"]);
+        await Assert.That(gadget.DomainEvents).IsEmpty();
+    }
+
+    [Test]
+    public async Task An_aggregate_with_no_column_change_still_has_its_events_dispatched()
+    {
+        var log = new List<string>();
+        var rig = new Rig(log, services => services.AddSingleton<INotificationHandler<DomainEventNotification<GadgetStamped>>>(
+            new RecordingStampHandler("only", log)));
+        var gadget = rig.Track(g => { });
+        await Assert.That(rig.Context.Entry(gadget).State).IsEqualTo(EntityState.Unchanged);
+
+        gadget.Stamp();
+        await rig.SaveAsync();
+
+        await Assert.That(log).IsEquivalentTo(["only"]);
+    }
+
+    [Test]
+    public async Task A_handler_that_cannot_be_resolved_is_recorded_against_its_interface_and_does_not_escape()
+    {
+        var log = new List<string>();
+        var rig = new Rig(log, services => services.AddScoped<INotificationHandler<DomainEventNotification<GadgetStamped>>>(
+            _ => throw new InvalidOperationException("this handler cannot be built")));
+        rig.Track(g => g.Stamp());
+
+        await rig.SaveAsync();
+
+        // Resolution fails before any handler instance exists, so there is no concrete type to
+        // name: the failure is recorded against the handler interface the dispatcher asked for.
+        await Assert.That(rig.Result.Failures.Count).IsEqualTo(1);
+        await Assert.That(rig.Result.Failures[0].HandlerType)
+            .IsEqualTo(typeof(INotificationHandler<DomainEventNotification<GadgetStamped>>));
+        await Assert.That(rig.Result.Succeeded).IsEqualTo(0);
+    }
+
+    /// <summary>One scope: a context, a result, a handler container and the interceptor under test.</summary>
+    private sealed class Rig
+    {
+        private readonly DomainEventDispatchInterceptor _interceptor;
+
+        public Rig(List<string> log, Action<IServiceCollection> register)
+        {
+            _ = log;
+            var services = new ServiceCollection();
+            register(services);
+            Result = new DomainEventDispatchResult();
+            _interceptor = new DomainEventDispatchInterceptor(services.BuildServiceProvider(), Result);
+        }
+
+        public GadgetContext Context { get; } = new();
+
+        public DomainEventDispatchResult Result { get; }
+
+        public GadgetAggregate Track(Action<GadgetAggregate> raise)
+        {
+            var gadget = GadgetAggregate.Create();
+            Context.Attach(gadget);
+            raise(gadget);
+            return gadget;
+        }
+
+        public async Task SavingAsync() =>
+            await _interceptor.SavingChangesAsync(
+                new DbContextEventData(null!, (_, _) => string.Empty, Context),
+                default,
+                CancellationToken.None);
+
+        public async Task SavedAsync() =>
+            await _interceptor.SavedChangesAsync(
+                new SaveChangesCompletedEventData(null!, (_, _) => string.Empty, Context, 1),
+                1,
+                CancellationToken.None);
+
+        public async Task FailedAsync() =>
+            await _interceptor.SaveChangesFailedAsync(
+                new DbContextErrorEventData(null!, (_, _) => string.Empty, Context, new InvalidOperationException("save failed")),
+                CancellationToken.None);
+
+        /// <summary>A committing save: the two hooks EF Core raises around it, in order.</summary>
+        public async Task SaveAsync()
+        {
+            await SavingAsync();
+            await SavedAsync();
+        }
+    }
+}

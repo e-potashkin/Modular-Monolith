@@ -58,6 +58,19 @@ validate_name() { # exit 2, writes nothing
     [ -n "$r" ] || continue
     [ "$(lower "$r")" = "$lname" ] && die 2 "'$NAME' is a reserved name: the platform uses '$r' for its own schema."
   done <<<"$reserved"
+  # The sample names the entity's type directly — `IRepository<Order>`, not an alias — because an
+  # alias hides the one domain name a reader is looking for. That only works while the entity's
+  # name differs from the module's: inside `ModularMonolith.Modules.Billing`, a type also called
+  # `Billing` is shadowed by the namespace and every use of it fails to compile (CS0118). So the
+  # generator refuses that pairing here rather than emitting a module that cannot build.
+  local effective_entity="${ENTITY:-$(printf '%s' "$NAME" | sed -E 's/s$//')}"
+  if [ "$effective_entity" = "$NAME" ]; then
+    if [ -n "$ENTITY" ]; then
+      die 2 "the entity '$ENTITY' has the same name as the module: inside the namespace ModularMonolith.Modules.$NAME a type of that name is shadowed by the namespace and will not compile. Pass a different --entity."
+    fi
+    die 2 "'$NAME' needs an explicit entity name: the default drops one trailing 's', which leaves '$NAME' itself, and inside the namespace ModularMonolith.Modules.$NAME a type of that name is shadowed by the namespace and will not compile. Pass --entity <EntityName>, for example: create-module.sh $NAME --entity ${NAME}Item."
+  fi
+
   if [ -d "$MODULES_DIR" ]; then
     local d base
     for d in "$MODULES_DIR"/*/; do
@@ -122,7 +135,6 @@ generate() {
 # Wiring, verification and rollback (exit 4). The rollback restores byte-for-byte copies of the two
 # changed files and removes only the ONE recorded module folder; it never deletes by pattern.
 BACKUP_DIR=""; MODULE_DIR=""; FILTER_FILE=""; SHARED_DIR=""; FILTER_DIR_EXISTED=""
-HOST_OUT=""; HOST_OUT_SAVED=()
 FILTER_DIR="$REPO/solution-filters"
 LAYERS=(Domain Application Infrastructure Api Contracts)
 TESTS=(UnitTests IntegrationTests ApiTests)
@@ -131,22 +143,10 @@ record() { # before acting: pristine copies of what the wiring will change, and 
   BACKUP_DIR="$(mktemp -d)"
   cp -p "$SLNX" "$BACKUP_DIR/ModularMonolith.slnx"
   cp -p "$HOST_CSPROJ" "$BACKUP_DIR/host.csproj"
-  # Creating the migration restores and builds the host, which rewrites its project.assets.json and
-  # the generated nuget props from a csproj that references the new module. Undoing the csproj
-  # without undoing those leaves a `dotnet build --no-restore` resolving against an assets file
-  # that names projects the rollback has deleted.
-  HOST_OUT="$(dirname "$HOST_CSPROJ")"
-  # Both, because both are removed on rollback and neither is tracked: "restore it by hand with
-  # git checkout" cannot bring back build output. A run that fails before anything is built must
-  # still leave a developer's existing output exactly as it was.
-  HOST_OUT_SAVED=()
-  local out
-  for out in obj bin; do
-    if [ -d "$HOST_OUT/$out" ]; then
-      cp -R "$HOST_OUT/$out" "$BACKUP_DIR/host-$out"
-      HOST_OUT_SAVED+=("$out")
-    fi
-  done
+  # The host's bin and obj are not saved, because nothing here builds. Generation writes files,
+  # `dotnet sln add` edits the solution and `dotnet add reference` edits one csproj — none of them
+  # restores or compiles. The generator stopped creating the module's migration, which was the one
+  # step that built the host and so the only reason its build output ever needed restoring.
   [ -d "$FILTER_DIR" ] && FILTER_DIR_EXISTED=yes || FILTER_DIR_EXISTED=no
   MODULE_DIR="$MODULES_DIR/$NAME"
   FILTER_FILE="$FILTER_DIR/$NAME.slnf"
@@ -166,33 +166,14 @@ rollback() { # site-message
     rm -rf "$MODULE_DIR" || true
     [ ! -e "$MODULE_DIR" ] || failed+=("src/Modules/$NAME")
   fi
+  # The template writes the filter, so a failed run leaves one behind unless the rollback removes
+  # it. The generation step creates the directory on a checkout that had none, and "as it was"
+  # includes removing that empty directory too.
   [ -z "$FILTER_FILE" ] || rm -f "$FILTER_FILE" || failed+=("$FILTER_FILE")
-  # write_filter creates the directory before it can fail, so a checkout that had none keeps an
-  # empty one unless the rollback removes it too. "As it was" includes that.
   [ "$FILTER_DIR_EXISTED" != no ] || rmdir "$FILTER_DIR" 2>/dev/null || true
   if [ -n "$SHARED_DIR" ]; then
     rm -rf "$SHARED_DIR" || true
     [ ! -e "$SHARED_DIR" ] || failed+=("shared/ModularMonolith.Contracts/$NAME")
-  fi
-  if [ -n "$HOST_OUT" ]; then
-    # Both: the host deps.json in bin names the module assemblies and is what discovery reads,
-    # and obj carries the package assets. Remove, then read back before restoring — without the
-    # read-back a surviving directory would receive the backup INSIDE itself, the copy would
-    # succeed, and the run would claim a restored checkout.
-    local out
-    for out in obj bin; do
-      rm -rf "$HOST_OUT/$out" || true
-      if [ -e "$HOST_OUT/$out" ]; then
-        failed+=("src/Host/ModularMonolith.Host/$out")
-      elif [[ " ${HOST_OUT_SAVED[*]-} " == *" $out "* ]]; then
-        cp -R "$BACKUP_DIR/host-$out" "$HOST_OUT/$out" \
-          || failed+=("src/Host/ModularMonolith.Host/$out")
-      fi
-    done
-
-    # The restored project file keeps its original timestamp and the outputs just removed were
-    # newer, so touch it: otherwise MSBuild can judge the host up to date and skip the rebuild.
-    touch "$HOST_CSPROJ" 2>/dev/null || true
   fi
   if [ ${#failed[@]} -gt 0 ]; then
     echo "create-module: $1" >&2
@@ -260,75 +241,34 @@ wire_and_verify() {
   verify_host || rollback "the host change did not take (host project has no reference to the module's Api project)."
 }
 
-run_ef_migrations_add() { # infrastructure-project-dir
-  # Test seam: CREATE_MODULE_FORCE_FAIL=migration fails HERE, after the restores and the build, so
-  # the rollback is exercised on a tree that has really been written to and built — which is what a
-  # genuine migration failure looks like.
-  [ "${CREATE_MODULE_FORCE_FAIL:-}" != migration ] || return 1
-
-  dotnet ef migrations add InitialCreate \
-    --project "$1/ModularMonolith.Modules.$NAME.Infrastructure.csproj" \
-    --startup-project "$HOST_CSPROJ" \
-    --context "${NAME}DbContext" \
-    --output-dir Persistence/Migrations
-}
-
-RESTORE_SECONDS=0
-
-create_migration() {
-  # A module with no migration never gets its schema or its table from the migration pass, so
-  # AC-02 — "its migrations have been applied" — cannot hold until someone runs this by hand. The
-  # generator runs it, and the files land inside the module folder, which the rollback removes.
-  local infra="$MODULE_DIR/ModularMonolith.Modules.$NAME.Infrastructure"
-  local log started
-  log="$(mktemp)"
-  started=$SECONDS
-  # Only the package restores are subtracted from the reported elapsed time. The §6 target
-  # excludes package restore and nothing else, so the build and the EF invocation below — the
-  # generator's own work — stay inside the figure that target is measured by.
-
-  # The EF tools build the startup project, which now references the new module, so its package
-  # assets must exist first. On failure the tool's own output is shown: it carries the compile
-  # error, and a bare "it did not work" leaves the author with nowhere to look.
-  if ! (cd "$REPO" && dotnet restore "$HOST_CSPROJ" >"$log" 2>&1) \
-    || ! (cd "$REPO" && dotnet tool restore >>"$log" 2>&1) \
-    || ! { RESTORE_SECONDS=$((SECONDS - started)); (cd "$REPO" && dotnet build "$HOST_CSPROJ" --no-restore >>"$log" 2>&1); } \
-    || ! (cd "$REPO" && run_ef_migrations_add "$infra" >>"$log" 2>&1); then
-    cat "$log" >&2
-    rm -f "$log"
-    return 1
-  fi
-  rm -f "$log"
-
-  # The migration lands inside the module folder, which the rollback removes wholesale.
-  [ -n "$(find "$infra/Persistence/Migrations" -name '*_InitialCreate.cs' ! -name '*.Designer.cs' -print -quit 2>/dev/null)" ] || return 1
-}
-
-write_filter() { # the module's 8 projects and every SharedKernel project from the solution; no host (it references every module)
-  local p="ModularMonolith.Modules.$NAME" l t entry list=()
-  for l in "${LAYERS[@]}"; do list+=("src/Modules/$NAME/$p.$l/$p.$l.csproj"); done
-  for t in "${TESTS[@]}"; do list+=("src/Modules/$NAME/tests/$p.$t/$p.$t.csproj"); done
-  while IFS= read -r entry; do list+=("$entry"); done < <(
-    sed -nE 's/.*<Project[[:space:]]+Path="(src\/SharedKernel\/[^"]+)".*/\1/p' "$SLNX")
-  list+=("shared/ModularMonolith.Contracts/ModularMonolith.Contracts.csproj")
-  mkdir -p "$FILTER_DIR" || return 1
+verify_filter() { # the template writes solution-filters/<Name>.slnf; this reads it back
+  # Test seam: CREATE_MODULE_FORCE_FAIL=filter fails HERE. The filter is template content now, so
+  # the generator cannot fail to write it — but it can still arrive wrong, and that is the failure
+  # this seam stands in for.
   [ "${CREATE_MODULE_FORCE_FAIL:-}" != filter ] || return 1
-  {
-    printf '{\n  "solution": {\n    "path": "../ModularMonolith.slnx",\n    "projects": [\n'
-    local i last=$((${#list[@]} - 1))
-    for i in "${!list[@]}"; do
-      printf '      "%s"' "${list[$i]}"
-      [ "$i" = "$last" ] || printf ','
-      printf '\n'
-    done
-    printf '    ]\n  }\n}\n'
-  } >"$FILTER_FILE"
+
+  [ -f "$FILTER_FILE" ] || return 1
+  local p="ModularMonolith.Modules.$NAME" l t
+  for l in "${LAYERS[@]}"; do
+    grep -Fq "\"src/Modules/$NAME/$p.$l/$p.$l.csproj\"" "$FILTER_FILE" || return 1
+  done
+  for t in "${TESTS[@]}"; do
+    grep -Fq "\"src/Modules/$NAME/tests/$p.$t/$p.$t.csproj\"" "$FILTER_FILE" || return 1
+  done
+
+  # The filter's SharedKernel list is template content, so it is fixed at the moment the template
+  # was written rather than read from the solution. A SharedKernel project added or removed since
+  # then would leave every generated filter wrong, and silently: the filter would still build.
+  local entry
+  while IFS= read -r entry; do
+    grep -Fq "\"$entry\"" "$FILTER_FILE" || return 1
+  done < <(sed -nE 's/.*<Project[[:space:]]+Path="(src\/SharedKernel\/[^"]+)".*/\1/p' "$SLNX")
 }
 
 report() {
   echo "Created:"
-  # Source files only. Creating the module's migration builds the host, so bin and obj exist by
-  # now; they are build output, not files the author was handed.
+  # Source files only. Nothing here builds, so bin and obj should not exist; they are excluded
+  # anyway, because a previous build of the author's may have left some.
   # Guarded: the run has succeeded by now, and a listing that fails must not turn it into a failure.
   (cd "$REPO" && find "src/Modules/$NAME" -type f -not -path '*/bin/*' -not -path '*/obj/*' 2>/dev/null | sort | sed 's/^/  /') || true
   (cd "$REPO" && find "shared/ModularMonolith.Contracts/$NAME" -type f -not -path '*/bin/*' -not -path '*/obj/*' 2>/dev/null | sort | sed 's/^/  /') || true
@@ -336,12 +276,18 @@ report() {
   echo "Changed:"
   echo "  ModularMonolith.slnx"
   echo "  src/Host/ModularMonolith.Host/ModularMonolith.Host.csproj"
-  echo "Next step: apply the migrations:"
+  # The module has no migration, by design: the generator does not know the schema the author is
+  # about to design, and a migration of the sample entity would freeze a table nobody wants. The
+  # module's integration tests build their schema from the model until the first one exists.
+  echo "Next step: model your aggregate, then create the module's first migration:"
+  echo "  dotnet ef migrations add InitialCreate \\"
+  echo "    --project src/Modules/$NAME/ModularMonolith.Modules.$NAME.Infrastructure \\"
+  echo "    --startup-project src/Host/ModularMonolith.Host \\"
+  echo "    --context ${NAME}DbContext \\"
+  echo "    --output-dir Persistence/Migrations"
+  echo "Then apply it:"
   echo "  dotnet run --project src/Host/ModularMonolith.Host -- migrate"
-  # The §6 target is "<= 30 s excluding package restore", measured by this figure, so the package
-  # restores are reported apart from it. Everything else the generator does, the build the
-  # migration needs included, stays inside it.
-  echo "Elapsed: $((SECONDS - START - RESTORE_SECONDS))s (plus ${RESTORE_SECONDS}s restoring packages)"
+  echo "Elapsed: $((SECONDS - START))s"
 }
 
 main() {
@@ -355,8 +301,7 @@ main() {
   trap 'rollback "the run was interrupted or a step failed unexpectedly."' INT TERM ERR
   generate || rollback "generation failed."
   wire_and_verify
-  write_filter || rollback "the solution filter could not be written (solution-filters/$NAME.slnf)."
-  create_migration || rollback "the module's initial migration could not be created (dotnet ef migrations add)."
+  verify_filter || rollback "the solution filter is missing or does not list the module's projects (solution-filters/$NAME.slnf)."
   trap - INT TERM ERR
   rm -rf "$BACKUP_DIR"
   report

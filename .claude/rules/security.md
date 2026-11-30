@@ -4,11 +4,11 @@
 
 The skeleton ships **no authentication scheme and no authorization policy**, deliberately: those are decisions of the service built from it, and the host leaves the pipeline position where a deployment adds its own.
 
-What it *does* decide is the default posture. The shared `ApiController` carries `[Authorize]`, so every endpoint built on it requires an authenticated caller and a generated module opts out of nothing. Adding `[AllowAnonymous]`, or a controller on bare `ControllerBase`, is a deliberate decision that needs a human behind it — not something to add to make a test pass.
+What it *does* decide is the default posture. The shared `ApiController` carries `[Authorize]`, so every endpoint built on it requires an authenticated caller unless it opts out. Adding `[AllowAnonymous]`, or a controller on bare `ControllerBase`, is a deliberate decision that needs a human behind it — not something to add to make a test pass.
 
 A deployment that supplies no authentication scheme gets a service whose endpoints cannot be satisfied. That is the safe direction to fail, and it fails loudly: with no scheme registered, `[Authorize]` has nothing to challenge with, so the request raises rather than returning a 401. That is deliberate. The exception names what is missing, where a 401 would read as a rejected token rather than an unconfigured service, and a placeholder scheme would be the skeleton choosing the one thing it says it does not choose.
 
-The one exception is the **generated example endpoint**, which carries `[AllowAnonymous]` so a freshly generated module is callable before a scheme exists. The attribute sits on the sample and is deleted with it; a real endpoint inherits the closed default.
+The Orders module is an **example**, and it opts out on every endpoint with `[AllowAnonymous]` by a deliberate decision: an example nobody can call teaches nothing. The same decision, for the same reason, covers **the sample endpoint the generator emits** into every new module — it ships headed `// SAMPLE: delete this file`, and its author deletes the opt-out along with the sample. Those two are the whole of it among module controllers: the Orders example controller, and the generated sample until it is replaced. The host's own health endpoints are anonymous as well, by a separate decision — a probe cannot authenticate, and they carry no module data. Anything that does not opt out keeps the closed default, and `[AllowAnonymous]` is still never added to make a test pass. A real endpoint inherits the closed default.
 
 ## Sensitive data hygiene
 
@@ -27,6 +27,6 @@ The one exception is the **generated example endpoint**, which carries `[AllowAn
 
 ## Secrets
 
-- No secrets in code, in committed `appsettings*.json`, in `CLAUDE.md`, in these rules files, or in test fixtures. Use user secrets locally and the environment or a vault in deployment.
+- No secrets in code, in committed `appsettings*.json`, in `AGENTS.md`, in these rules files, or in test fixtures. Use user secrets locally and the environment or a vault in deployment.
 - The connection strings in `docker-compose.yml` are for local throwaway containers. Never copy a real environment's credentials into the repository.
 - This repository also carries no employer, vendor, product or internal-path names, in code, comments, commits or documents. Check before committing.

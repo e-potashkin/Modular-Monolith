@@ -32,4 +32,33 @@
     </PackageReference>
   </ItemGroup>
 
+  <!-- Global usings, per layer. A layer's every file needs these, so the condition keys on the
+       project's name and nothing repeats them file by file. Keep each list to what the layer
+       genuinely uses everywhere: an entry here is invisible at the call site, so a wrong one
+       hides a dependency rather than declaring it. The Domain list is deliberately short —
+       rule 8 keeps the mediator and the ORM out of it, and an architecture test proves it. -->
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Domain'))">
+    <Using Include="ErrorOr" />
+    <Using Include="ModularMonolith.SharedKernel.Domain.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Application'))">
+    <Using Include="ErrorOr" />
+    <Using Include="MediatR" />
+    <Using Include="Microsoft.Extensions.Logging" />
+    <Using Include="ModularMonolith.SharedKernel.Application.Messaging" />
+    <Using Include="ModularMonolith.SharedKernel.Application.Persistence" />
+  </ItemGroup>
+
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Infrastructure'))">
+    <Using Include="Microsoft.EntityFrameworkCore" />
+    <Using Include="Microsoft.Extensions.Configuration" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Api'))">
+    <Using Include="Microsoft.AspNetCore.Mvc" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+
 </Project>
