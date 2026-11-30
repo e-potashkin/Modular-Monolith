@@ -5,12 +5,12 @@ using MockQueryable;
 using ModularMonolith.Modules.Orders.Api;
 using ModularMonolith.Modules.Orders.Api.Controllers.V1;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
+using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.SharedKernel.Application;
 using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
 using ModularMonolith.SharedKernel.Infrastructure.Persistence;
 using NSubstitute;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.ApiTests;
 
@@ -24,7 +24,7 @@ internal sealed class OrdersApiHost : IAsyncDisposable
 {
     private readonly WebApplication _app;
 
-    private OrdersApiHost(WebApplication app, HttpClient client, IRepository<Aggregate> repository, IUnitOfWork unitOfWork)
+    private OrdersApiHost(WebApplication app, HttpClient client, IRepository<Order> repository, IUnitOfWork unitOfWork)
     {
         _app = app;
         Client = client;
@@ -36,7 +36,7 @@ internal sealed class OrdersApiHost : IAsyncDisposable
     public HttpClient Client { get; }
 
     /// <summary>The substitute the handler stores through.</summary>
-    public IRepository<Aggregate> Repository { get; }
+    public IRepository<Order> Repository { get; }
 
     /// <summary>The substitute the handlers commit through.</summary>
     public IUnitOfWork UnitOfWork { get; }
@@ -58,12 +58,12 @@ internal sealed class OrdersApiHost : IAsyncDisposable
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
 
-        var repository = Substitute.For<IRepository<Aggregate>>();
+        var repository = Substitute.For<IRepository<Order>>();
 
         // The handler checks for the reference first, through a tracking read, and no order holds
         // it. The untracked queryable is the read side's; both are stubbed so either path works.
-        repository.GetQueryable().Returns(_ => Array.Empty<Aggregate>().BuildMock());
-        repository.GetTrackingQueryable().Returns(_ => Array.Empty<Aggregate>().BuildMock());
+        repository.GetQueryable().Returns(_ => Array.Empty<Order>().BuildMock());
+        repository.GetTrackingQueryable().Returns(_ => Array.Empty<Order>().BuildMock());
 
         builder.Services.AddSharedApplication(typeof(PlaceOrderCommand).Assembly);
         builder.Services.AddScoped(_ => repository);

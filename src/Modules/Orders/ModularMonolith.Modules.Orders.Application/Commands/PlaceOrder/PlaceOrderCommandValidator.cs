@@ -1,6 +1,6 @@
 using FluentValidation;
+using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Errors;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 
@@ -23,8 +23,8 @@ public sealed class PlaceOrderCommandValidator : AbstractValidator<PlaceOrderCom
         RuleFor(command => command.Reference)
             .NotEmpty()
             .WithMessage("A caller reference is required.")
-            .MaximumLength(Aggregate.ReferenceMaxLength)
-            .WithMessage($"A caller reference is at most {Aggregate.ReferenceMaxLength} characters.");
+            .MaximumLength(Order.ReferenceMaxLength)
+            .WithMessage($"A caller reference is at most {Order.ReferenceMaxLength} characters.");
 
         RuleFor(command => command.Lines)
             .NotEmpty()

@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Errors;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.Application.Queries.GetOrder;
 
@@ -11,7 +10,7 @@ namespace ModularMonolith.Modules.Orders.Application.Queries.GetOrder;
 /// query, so the SQL stays a plain column read and the host needs no enum converter.
 /// </summary>
 /// <param name="repository">Supplies the untracked queryable.</param>
-public sealed class GetOrderQueryHandler(IRepository<Aggregate> repository)
+public sealed class GetOrderQueryHandler(IRepository<Order> repository)
     : IQueryHandler<GetOrderQuery, OrderDetails>
 {
     /// <inheritdoc />

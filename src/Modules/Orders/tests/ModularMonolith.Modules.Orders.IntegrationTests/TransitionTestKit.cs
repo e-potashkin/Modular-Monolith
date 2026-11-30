@@ -8,7 +8,6 @@ using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Events;
 using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
@@ -32,7 +31,7 @@ internal static class TransitionTestKit
     /// <summary>Stores an order in <paramref name="status"/>, written by a context of its own with the aggregate's own methods.</summary>
     public static async Task<Guid> SeedAsync(OrderStatus status, CancellationToken cancellationToken)
     {
-        var order = Aggregate.Place(SeedReference, SeedLines, Earlier).Value;
+        var order = Order.Place(SeedReference, SeedLines, Earlier).Value;
         if (status == OrderStatus.Confirmed)
         {
             order.Confirm(Earlier);
@@ -43,7 +42,7 @@ internal static class TransitionTestKit
         }
 
         await using var writing = OrdersDatabase.NewContext();
-        writing.Set<Aggregate>().Add(order);
+        writing.Set<Order>().Add(order);
         await writing.SaveChangesAsync(cancellationToken);
         return order.Id;
     }
@@ -51,7 +50,7 @@ internal static class TransitionTestKit
     public static async Task<OrderStatus> StoredStatusAsync(Guid orderId, CancellationToken cancellationToken)
     {
         await using var reading = OrdersDatabase.NewContext();
-        return (await reading.Set<Aggregate>().AsNoTracking().SingleAsync(order => order.Id == orderId, cancellationToken)).Status;
+        return (await reading.Set<Order>().AsNoTracking().SingleAsync(order => order.Id == orderId, cancellationToken)).Status;
     }
 
     /// <summary>Whether the stored order carries the unfinished-follow-up mark, read afresh.</summary>
@@ -61,7 +60,7 @@ internal static class TransitionTestKit
     public static async Task<bool> StoredFollowUpPendingAsync(Guid orderId, CancellationToken cancellationToken)
     {
         await using var reading = OrdersDatabase.NewContext();
-        return (await reading.Set<Aggregate>().AsNoTracking().SingleAsync(order => order.Id == orderId, cancellationToken)).FollowUpPending;
+        return (await reading.Set<Order>().AsNoTracking().SingleAsync(order => order.Id == orderId, cancellationToken)).FollowUpPending;
     }
 
     public static async Task<ErrorOr<Success>> SendAsync(
@@ -111,7 +110,7 @@ internal static class TransitionTestKit
 
             // A second context, a second connection: this is a real commit that moves xmin.
             await using var rival = OrdersDatabase.NewContext();
-            var order = await rival.Set<Aggregate>().SingleAsync(o => o.Id == orderId, cancellationToken);
+            var order = await rival.Set<Order>().SingleAsync(o => o.Id == orderId, cancellationToken);
             if (rivalConfirms)
             {
                 order.Confirm(PlaceOrderHarness.Now);

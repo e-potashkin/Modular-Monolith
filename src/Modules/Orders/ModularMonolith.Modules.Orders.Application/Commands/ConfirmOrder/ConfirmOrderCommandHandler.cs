@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Errors;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.Application.Commands.ConfirmOrder;
 
@@ -15,7 +14,7 @@ namespace ModularMonolith.Modules.Orders.Application.Commands.ConfirmOrder;
 /// <param name="timeProvider">Supplies the moment of the change, which is the system's and never the caller's.</param>
 /// <param name="logger">Receives one warning per refusal, with identifiers and codes only.</param>
 public sealed class ConfirmOrderCommandHandler(
-    IRepository<Aggregate> repository,
+    IRepository<Order> repository,
     IUnitOfWork unitOfWork,
     IDomainEventDispatchResult dispatchResult,
     TimeProvider timeProvider,

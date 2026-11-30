@@ -1,14 +1,13 @@
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ModularMonolith.Modules.Orders.Domain.Entities;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 
 /// <summary>Maps the order aggregate into the module's own schema.</summary>
-public sealed class OrderConfiguration : IEntityTypeConfiguration<Aggregate>
+public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
 {
     /// <inheritdoc />
-    public void Configure(EntityTypeBuilder<Aggregate> builder)
+    public void Configure(EntityTypeBuilder<Order> builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
 
@@ -16,7 +15,7 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Aggregate>
         builder.ToTable("orders");
         builder.HasKey(aggregate => aggregate.Id);
         builder.Property(aggregate => aggregate.Id).ValueGeneratedNever();
-        builder.Property(aggregate => aggregate.Reference).IsRequired().HasMaxLength(Aggregate.ReferenceMaxLength);
+        builder.Property(aggregate => aggregate.Reference).IsRequired().HasMaxLength(Order.ReferenceMaxLength);
         builder.Property(aggregate => aggregate.PlacedOn).IsRequired();
         builder.Property(aggregate => aggregate.Status).IsRequired();
         builder.Property(aggregate => aggregate.FollowUpPending).IsRequired();

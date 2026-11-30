@@ -12,7 +12,6 @@ using ModularMonolith.Modules.Orders.Domain.Errors;
 using ModularMonolith.SharedKernel.Application.Messaging;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.ApiTests;
 
@@ -49,7 +48,7 @@ public sealed class OrdersEndpointTests
     public async Task A_matching_retry_answers_201_with_the_identifier_recorded_the_first_time()
     {
         await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
-        var first = Aggregate.Place("ref-1", SeedLines, Moment).Value;
+        var first = Order.Place("ref-1", SeedLines, Moment).Value;
 
         // The placement path reads tracked: one read serves both the check and a retry's re-raise.
         host.Repository.GetTrackingQueryable().Returns(_ => new[] { first }.BuildMock());
@@ -61,14 +60,14 @@ public sealed class OrdersEndpointTests
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Created);
         await Assert.That(body.RootElement.GetProperty("id").GetGuid()).IsEqualTo(first.Id);
         await Assert.That(response.Headers.Location!.ToString()).EndsWith($"api/v1/orders/{first.Id}");
-        host.Repository.DidNotReceive().Add(Arg.Any<Aggregate>());
+        host.Repository.DidNotReceive().Add(Arg.Any<Order>());
     }
 
     [Test]
     public async Task A_reused_reference_with_different_lines_answers_409_with_its_code()
     {
         await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
-        var first = Aggregate.Place("ref-1", SeedLines, Moment).Value;
+        var first = Order.Place("ref-1", SeedLines, Moment).Value;
 
         // The placement path reads tracked: one read serves both the check and a retry's re-raise.
         host.Repository.GetTrackingQueryable().Returns(_ => new[] { first }.BuildMock());
@@ -117,7 +116,7 @@ public sealed class OrdersEndpointTests
         var said = string.Join(" ", failing.Value.EnumerateArray().Select(message => message.GetString()));
         await Assert.That(said.Contains(mustBe, StringComparison.OrdinalIgnoreCase)).IsTrue();
 
-        host.Repository.DidNotReceive().Add(Arg.Any<Aggregate>());
+        host.Repository.DidNotReceive().Add(Arg.Any<Order>());
     }
 
     [Test]
@@ -130,7 +129,7 @@ public sealed class OrdersEndpointTests
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert.That(body.RootElement.GetProperty("errors").EnumerateObject().Count()).IsGreaterThan(0);
-        host.Repository.DidNotReceive().Add(Arg.Any<Aggregate>());
+        host.Repository.DidNotReceive().Add(Arg.Any<Order>());
     }
 
     [Test]
@@ -162,7 +161,7 @@ public sealed class OrdersEndpointTests
     public async Task A_transition_answers_204_and_moves_the_order(string verb)
     {
         await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
-        var order = Aggregate.Place("ref-1", SeedLines, Moment).Value;
+        var order = Order.Place("ref-1", SeedLines, Moment).Value;
         host.Repository.GetByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
 
         var response = await host.Client.PostAsync($"api/v1/orders/{order.Id}/{verb}", content: null);
@@ -188,7 +187,7 @@ public sealed class OrdersEndpointTests
         await using var host = await OrdersApiHost.StartAsync(
             withAuthenticationScheme: false,
             services => services.AddScoped<IDomainEventDispatchResult>(_ => dispatch));
-        var order = Aggregate.Place("ref-1", SeedLines, Moment).Value;
+        var order = Order.Place("ref-1", SeedLines, Moment).Value;
         host.Repository.GetByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
 
         // The failure appears while the save runs, as a post-commit handler's would.
@@ -211,7 +210,7 @@ public sealed class OrdersEndpointTests
     public async Task A_transition_the_state_forbids_answers_409_with_its_code(string verb)
     {
         await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
-        var order = Aggregate.Place("ref-1", SeedLines, Moment).Value;
+        var order = Order.Place("ref-1", SeedLines, Moment).Value;
         order.Cancel(Moment);
         host.Repository.GetByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
 
@@ -228,7 +227,7 @@ public sealed class OrdersEndpointTests
     public async Task A_transition_that_lost_a_race_answers_409_with_its_code(string verb)
     {
         await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
-        var order = Aggregate.Place("ref-1", SeedLines, Moment).Value;
+        var order = Order.Place("ref-1", SeedLines, Moment).Value;
         host.Repository.GetByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
         host.UnitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new DbUpdateConcurrencyException());
 
@@ -263,7 +262,7 @@ public sealed class OrdersEndpointTests
     {
         // The host registers no JsonStringEnumConverter, so a string here is the application layer's.
         await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
-        var order = Aggregate.Place("ref-1", SeedLines, Moment).Value;
+        var order = Order.Place("ref-1", SeedLines, Moment).Value;
         if (status == OrderStatusWire.Confirmed)
         {
             order.Confirm(Moment);

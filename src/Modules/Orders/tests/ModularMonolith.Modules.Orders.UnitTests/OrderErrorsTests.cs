@@ -1,6 +1,6 @@
 using System.Reflection;
 using ErrorOr;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
+using ModularMonolith.Modules.Orders.Domain.Entities;
 
 namespace ModularMonolith.Modules.Orders.UnitTests;
 
@@ -11,7 +11,7 @@ namespace ModularMonolith.Modules.Orders.UnitTests;
 public sealed class OrderErrorsTests
 {
     private static readonly Type? Catalog =
-        typeof(Aggregate).Assembly.GetType("ModularMonolith.Modules.Orders.Domain.Errors.OrderErrors");
+        typeof(Order).Assembly.GetType("ModularMonolith.Modules.Orders.Domain.Errors.OrderErrors");
 
     [Test]
     public async Task The_catalog_is_a_public_static_class_of_the_domain_layer()

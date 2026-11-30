@@ -12,7 +12,6 @@ using ModularMonolith.Modules.Orders.Infrastructure;
 using ModularMonolith.SharedKernel.Application;
 using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Infrastructure.Persistence;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
@@ -67,10 +66,10 @@ internal sealed class PlaceOrderHarness : IAsyncDisposable
     }
 
     /// <summary>Every order stored, read through a context of its own so no tracker can serve it.</summary>
-    public static async Task<List<Aggregate>> StoredAsync(CancellationToken cancellationToken)
+    public static async Task<List<Order>> StoredAsync(CancellationToken cancellationToken)
     {
         await using var reading = OrdersDatabase.NewContext();
-        return await reading.Set<Aggregate>().AsNoTracking().ToListAsync(cancellationToken);
+        return await reading.Set<Order>().AsNoTracking().ToListAsync(cancellationToken);
     }
 
     /// <summary>One placement as one request: its own scope, through the mediator pipeline.</summary>
@@ -121,7 +120,7 @@ internal sealed class RecordingOrderPlacedHandler(FollowUpProbe probe)
         // A context on its own connection can only see a COMMITTED row. This is how the tests prove
         // the dispatcher ran after a real commit rather than merely after the save call returned.
         await using var other = OrdersDatabase.NewContext();
-        var visible = await other.Set<Aggregate>()
+        var visible = await other.Set<Order>()
             .AsNoTracking()
             .AnyAsync(order => order.Id == notification.DomainEvent.OrderId, cancellationToken);
 

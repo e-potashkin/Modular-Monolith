@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
@@ -20,7 +19,7 @@ public sealed class OrderLinesTableModelTests
 
         await Assert.That(entity).IsNotNull();
         await Assert.That(entity!.IsOwned()).IsTrue();
-        await Assert.That(entity.FindOwnership()!.PrincipalEntityType.ClrType).IsEqualTo(typeof(Aggregate));
+        await Assert.That(entity.FindOwnership()!.PrincipalEntityType.ClrType).IsEqualTo(typeof(Order));
 
         var dbSets = typeof(OrdersDbContext).GetProperties()
             .Where(property => property.PropertyType.IsGenericType

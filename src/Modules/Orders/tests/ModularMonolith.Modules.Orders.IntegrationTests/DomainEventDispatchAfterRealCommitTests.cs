@@ -3,8 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.SharedKernel.Application.Persistence;
 
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
-
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
 /// <summary>
@@ -29,9 +27,9 @@ public sealed class DomainEventDispatchAfterRealCommitTests
         OrdersDatabase.SkipIfUnavailable();
         await using var harness = PlaceOrderHarness.Create();
         await using var scope = harness.CreateScope();
-        var order = Aggregate.Place("REF-COMMIT", [Line], PlaceOrderHarness.Now).Value;
+        var order = Order.Place("REF-COMMIT", [Line], PlaceOrderHarness.Now).Value;
 
-        scope.ServiceProvider.GetRequiredService<IRepository<Aggregate>>().Add(order);
+        scope.ServiceProvider.GetRequiredService<IRepository<Order>>().Add(order);
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(cancellationToken);
 
         var call = harness.Probe.Calls.Single();
@@ -47,13 +45,13 @@ public sealed class DomainEventDispatchAfterRealCommitTests
 
         await using (var winner = OrdersDatabase.NewContext())
         {
-            winner.Set<Aggregate>().Add(Aggregate.Place("REF-TAKEN", [Line], PlaceOrderHarness.Now).Value);
+            winner.Set<Order>().Add(Order.Place("REF-TAKEN", [Line], PlaceOrderHarness.Now).Value);
             await winner.SaveChangesAsync(cancellationToken);
         }
 
         await using var scope = harness.CreateScope();
-        var loser = Aggregate.Place("REF-TAKEN", [Line], PlaceOrderHarness.Now).Value;
-        scope.ServiceProvider.GetRequiredService<IRepository<Aggregate>>().Add(loser);
+        var loser = Order.Place("REF-TAKEN", [Line], PlaceOrderHarness.Now).Value;
+        scope.ServiceProvider.GetRequiredService<IRepository<Order>>().Add(loser);
 
         // A unique-index violation: the server rolls the save back for real.
         await Assert.That(async () => await scope.ServiceProvider.GetRequiredService<IUnitOfWork>()

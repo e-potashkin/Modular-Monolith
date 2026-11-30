@@ -8,7 +8,6 @@ using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.SharedKernel.Application;
 using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.UnitTests;
 
@@ -73,7 +72,7 @@ public sealed class PlaceOrderTests
             // the pipeline under test is the one that runs in the host.
             .AddSharedApplication(typeof(PlaceOrderCommand).Assembly)
             .AddApplication()
-            .AddSingleton<IRepository<Aggregate>>(repository)
+            .AddSingleton<IRepository<Order>>(repository)
             .AddSingleton<IUnitOfWork>(unitOfWork)
 
             // The host registers the dispatcher's outcome scoped; no dispatcher runs here, so it stays empty.
@@ -89,22 +88,22 @@ public sealed class PlaceOrderTests
         public override DateTimeOffset GetUtcNow() => now;
     }
 
-    private sealed class FakeRepository : IRepository<Aggregate>
+    private sealed class FakeRepository : IRepository<Order>
     {
-        public List<Aggregate> Added { get; } = [];
+        public List<Order> Added { get; } = [];
 
-        public Task<Aggregate?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+        public Task<Order?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult(Added.FirstOrDefault(a => a.Id == id));
 
         // The handler reads through EF's async operators, which refuse a plain in-memory query.
         // BuildMock() returns one backed by an async query provider.
-        public IQueryable<Aggregate> GetQueryable() => Added.BuildMock();
+        public IQueryable<Order> GetQueryable() => Added.BuildMock();
 
-        public IQueryable<Aggregate> GetTrackingQueryable() => Added.BuildMock();
+        public IQueryable<Order> GetTrackingQueryable() => Added.BuildMock();
 
-        public void Add(Aggregate aggregate) => Added.Add(aggregate);
+        public void Add(Order aggregate) => Added.Add(aggregate);
 
-        public void Remove(Aggregate aggregate) => Added.Remove(aggregate);
+        public void Remove(Order aggregate) => Added.Remove(aggregate);
     }
 
     /// <summary>A dispatch outcome with nothing to report: these tests never fail a handler.</summary>

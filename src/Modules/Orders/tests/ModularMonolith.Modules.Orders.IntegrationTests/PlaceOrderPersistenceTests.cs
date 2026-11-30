@@ -2,8 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
-
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
 /// <summary>
@@ -35,7 +33,7 @@ public sealed class PlaceOrderPersistenceTests
         var result = await harness.PlaceAsync("reference-1", [line], cancellationToken);
 
         await using var reading = OrdersDatabase.NewContext();
-        var stored = await reading.Set<Aggregate>().SingleAsync();
+        var stored = await reading.Set<Order>().SingleAsync();
 
         await Assert.That(result.IsError).IsFalse();
         await Assert.That(stored.Id).IsEqualTo(result.Value);
@@ -79,8 +77,8 @@ public sealed class PlaceOrderPersistenceTests
 
         await using var context = OrdersDatabase.NewContext();
 
-        var order = Aggregate.Place(new string('x', 65), [new OrderLine(Guid.CreateVersion7(), 1)], DateTimeOffset.UtcNow).Value;
-        context.Set<Aggregate>().Add(order);
+        var order = Order.Place(new string('x', 65), [new OrderLine(Guid.CreateVersion7(), 1)], DateTimeOffset.UtcNow).Value;
+        context.Set<Order>().Add(order);
 
         await Assert.That(async () => await context.SaveChangesAsync(cancellationToken))
             .Throws<DbUpdateException>();

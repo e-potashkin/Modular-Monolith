@@ -2,7 +2,7 @@ using System.Net;
 using Microsoft.EntityFrameworkCore;
 using ModularMonolith.Contracts.Orders.Requests;
 using ModularMonolith.Contracts.Orders.Responses;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
+using ModularMonolith.Modules.Orders.Domain.Entities;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
@@ -46,7 +46,7 @@ public sealed class PlaceOrderEndToEndTests
         // Read back through a context of its own, so the assertion cannot be served from the
         // tracker of the context that wrote it.
         await using var reading = OrdersDatabase.NewContext();
-        var stored = await reading.Set<Aggregate>().SingleAsync(cancellationToken);
+        var stored = await reading.Set<Order>().SingleAsync(cancellationToken);
 
         await Assert.That(stored.Id).IsEqualTo(body!.Id);
         await Assert.That(stored.Reference).IsEqualTo("REF-000123");

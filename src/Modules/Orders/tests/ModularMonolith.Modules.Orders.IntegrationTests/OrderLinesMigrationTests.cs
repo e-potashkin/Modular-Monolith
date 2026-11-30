@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using Npgsql;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
@@ -104,16 +103,16 @@ public sealed class OrderLinesMigrationTests
             new OrderLine(Guid.CreateVersion7(), 7),
             new OrderLine(Guid.CreateVersion7(), 10_000),
         };
-        var order = Aggregate.Place("round-trip", lines, new DateTimeOffset(2026, 11, 30, 9, 0, 0, TimeSpan.Zero)).Value;
+        var order = Order.Place("round-trip", lines, new DateTimeOffset(2026, 11, 30, 9, 0, 0, TimeSpan.Zero)).Value;
 
         await using (var writing = OrdersDatabase.NewContext())
         {
-            writing.Set<Aggregate>().Add(order);
+            writing.Set<Order>().Add(order);
             await writing.SaveChangesAsync(cancellationToken);
         }
 
         await using var reading = OrdersDatabase.NewContext();
-        var stored = await reading.Set<Aggregate>().SingleAsync(cancellationToken);
+        var stored = await reading.Set<Order>().SingleAsync(cancellationToken);
 
         await Assert.That(stored.Lines).IsEquivalentTo(lines);
     }
@@ -124,10 +123,10 @@ public sealed class OrderLinesMigrationTests
         OrdersDatabase.SkipIfUnavailable();
 
         var productId = Guid.CreateVersion7();
-        var order = Aggregate.Place("duplicate-product", [new OrderLine(productId, 1)], DateTimeOffset.UnixEpoch).Value;
+        var order = Order.Place("duplicate-product", [new OrderLine(productId, 1)], DateTimeOffset.UnixEpoch).Value;
         await using (var writing = OrdersDatabase.NewContext())
         {
-            writing.Set<Aggregate>().Add(order);
+            writing.Set<Order>().Add(order);
             await writing.SaveChangesAsync(cancellationToken);
         }
 
@@ -150,13 +149,13 @@ public sealed class OrderLinesMigrationTests
     {
         OrdersDatabase.SkipIfUnavailable();
 
-        var order = Aggregate.Place(
+        var order = Order.Place(
             "cascade",
             [new OrderLine(Guid.CreateVersion7(), 2), new OrderLine(Guid.CreateVersion7(), 3)],
             DateTimeOffset.UnixEpoch).Value;
         await using (var writing = OrdersDatabase.NewContext())
         {
-            writing.Set<Aggregate>().Add(order);
+            writing.Set<Order>().Add(order);
             await writing.SaveChangesAsync(cancellationToken);
         }
 

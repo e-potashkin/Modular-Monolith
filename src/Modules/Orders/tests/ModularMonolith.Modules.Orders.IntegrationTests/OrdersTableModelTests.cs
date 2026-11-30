@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
+using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
@@ -26,7 +26,7 @@ public sealed class OrdersTableModelTests
     {
         var entity = FindOrder();
 
-        foreach (var name in new[] { nameof(Aggregate.Status), nameof(Aggregate.FollowUpPending) })
+        foreach (var name in new[] { nameof(Order.Status), nameof(Order.FollowUpPending) })
         {
             var property = entity.FindProperty(name);
 
@@ -48,7 +48,7 @@ public sealed class OrdersTableModelTests
 
         var index = entity.GetIndexes()
             .SingleOrDefault(candidate => candidate.Properties.Select(property => property.Name)
-                .SequenceEqual([nameof(Aggregate.Reference)]));
+                .SequenceEqual([nameof(Order.Reference)]));
 
         await Assert.That(index).IsNotNull();
         await Assert.That(index!.IsUnique).IsTrue();
@@ -71,6 +71,6 @@ public sealed class OrdersTableModelTests
         using var context = new OrdersDbContextFactory().CreateDbContext([]);
 
         return context.GetService<IDesignTimeModel>().Model
-            .FindEntityType(typeof(Aggregate))!;
+            .FindEntityType(typeof(Order))!;
     }
 }

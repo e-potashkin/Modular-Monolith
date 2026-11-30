@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Errors;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 
@@ -17,7 +17,7 @@ namespace ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 /// <param name="timeProvider">Supplies the placement moment, which is the system's and never the caller's.</param>
 /// <param name="logger">Receives one warning per refusal, with identifiers and codes only.</param>
 public sealed class PlaceOrderCommandHandler(
-    IRepository<Aggregate> repository,
+    IRepository<Order> repository,
     IUnitOfWork unitOfWork,
     IDomainEventDispatchResult dispatchResult,
     IServiceScopeFactory scopeFactory,
@@ -51,7 +51,7 @@ public sealed class PlaceOrderCommandHandler(
             return await ResolveExistingAsync(existing, request, cancellationToken);
         }
 
-        var placed = Aggregate.Place(request.Reference, request.Lines, timeProvider.GetUtcNow());
+        var placed = Order.Place(request.Reference, request.Lines, timeProvider.GetUtcNow());
         if (placed.IsError)
         {
             return placed.Errors;
@@ -116,7 +116,7 @@ public sealed class PlaceOrderCommandHandler(
     // The same reference, and one placement: a match answers with the first identifier, unless the
     // first attempt left follow-up work owing, which this retry attempts again.
     private async Task<ErrorOr<Guid>> ResolveExistingAsync(
-        Aggregate existing,
+        Order existing,
         PlaceOrderCommand request,
         CancellationToken cancellationToken)
     {
@@ -170,7 +170,7 @@ public sealed class PlaceOrderCommandHandler(
         CancellationToken cancellationToken)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
-        var winner = await scope.ServiceProvider.GetRequiredService<IRepository<Aggregate>>()
+        var winner = await scope.ServiceProvider.GetRequiredService<IRepository<Order>>()
             .GetQueryable()
             .Where(order => order.Reference == request.Reference)
             .FirstOrDefaultAsync(cancellationToken);

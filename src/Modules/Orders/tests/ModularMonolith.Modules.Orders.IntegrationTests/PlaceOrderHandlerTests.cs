@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
@@ -265,7 +264,7 @@ public sealed class PlaceOrderHandlerTests
         await using var scope = harness.CreateScope();
         var handler = ActivatorUtilities.CreateInstance<ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder.PlaceOrderCommandHandler>(
             scope.ServiceProvider);
-        var tooLong = new string('x', Aggregate.ReferenceMaxLength + 1);
+        var tooLong = new string('x', Order.ReferenceMaxLength + 1);
 
         await Assert.That(async () => await handler.Handle(
             new ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder.PlaceOrderCommand(tooLong, [First]),
@@ -294,7 +293,7 @@ public sealed class PlaceOrderHandlerTests
             Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result,
             CancellationToken cancellationToken = default)
         {
-            var inserting = eventData.Context!.ChangeTracker.Entries<Aggregate>()
+            var inserting = eventData.Context!.ChangeTracker.Entries<Order>()
                 .Any(entry => entry.State == EntityState.Added && entry.Entity.Reference == reference);
 
             if (!Fired && inserting)
@@ -303,8 +302,8 @@ public sealed class PlaceOrderHandlerTests
 
                 // A context with no interceptors, on its own connection: it commits for real.
                 await using var rival = OrdersDatabase.NewContext();
-                var order = Aggregate.Place(reference, rivalLines, PlaceOrderHarness.Now).Value;
-                rival.Set<Aggregate>().Add(order);
+                var order = Order.Place(reference, rivalLines, PlaceOrderHarness.Now).Value;
+                rival.Set<Order>().Add(order);
                 await rival.SaveChangesAsync(cancellationToken);
                 RivalId = order.Id;
             }

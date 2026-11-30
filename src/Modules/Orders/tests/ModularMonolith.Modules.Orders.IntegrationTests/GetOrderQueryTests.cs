@@ -7,7 +7,6 @@ using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Errors;
 using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 using static ModularMonolith.Modules.Orders.IntegrationTests.TransitionTestKit;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
@@ -134,7 +133,7 @@ public sealed class GetOrderQueryTests
     {
         OrdersDatabase.SkipIfUnavailable();
         await using var harness = PlaceOrderHarness.Create();
-        var order = Aggregate.Place(SeedReference, SeedLines, Earlier).Value;
+        var order = Order.Place(SeedReference, SeedLines, Earlier).Value;
         order.MarkFollowUpPending();
         await StoreAsync(order, cancellationToken);
 
@@ -150,7 +149,7 @@ public sealed class GetOrderQueryTests
         OrdersDatabase.SkipIfUnavailable();
         await using var harness = PlaceOrderHarness.Create();
         var lines = Enumerable.Range(1, 100).Select(n => new OrderLine(Guid.CreateVersion7(), n)).ToArray();
-        var order = Aggregate.Place("hundred-lines-ref", lines, Earlier).Value;
+        var order = Order.Place("hundred-lines-ref", lines, Earlier).Value;
         await StoreAsync(order, cancellationToken);
 
         var result = await QueryAsync(harness, order.Id, cancellationToken);
@@ -210,10 +209,10 @@ public sealed class GetOrderQueryTests
         return await scope.ServiceProvider.GetRequiredService<ISender>().Send(new GetOrderQuery(orderId), cancellationToken);
     }
 
-    private static async Task StoreAsync(Aggregate order, CancellationToken cancellationToken)
+    private static async Task StoreAsync(Order order, CancellationToken cancellationToken)
     {
         await using var writing = OrdersDatabase.NewContext();
-        writing.Set<Aggregate>().Add(order);
+        writing.Set<Order>().Add(order);
         await writing.SaveChangesAsync(cancellationToken);
     }
 
@@ -221,7 +220,7 @@ public sealed class GetOrderQueryTests
     private static async Task<string> SnapshotAsync(CancellationToken cancellationToken)
     {
         await using var reading = OrdersDatabase.NewContext();
-        var orders = await reading.Set<Aggregate>().AsNoTracking()
+        var orders = await reading.Set<Order>().AsNoTracking()
             .OrderBy(order => order.Id)
             .Select(order => new
             {

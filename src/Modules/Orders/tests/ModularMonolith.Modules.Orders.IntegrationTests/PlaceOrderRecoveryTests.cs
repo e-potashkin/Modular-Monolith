@@ -8,7 +8,6 @@ using ModularMonolith.Modules.Orders.Domain.Errors;
 using ModularMonolith.Modules.Orders.Domain.Events;
 using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 using ModularMonolith.SharedKernel.Application.Messaging;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
@@ -260,7 +259,7 @@ public sealed class PlaceOrderRecoveryTests
             InterceptionResult<int> result,
             CancellationToken cancellationToken = default)
         {
-            var inserting = eventData.Context!.ChangeTracker.Entries<Aggregate>()
+            var inserting = eventData.Context!.ChangeTracker.Entries<Order>()
                 .Any(entry => entry.State == EntityState.Added);
 
             if (!inserting)
@@ -295,7 +294,7 @@ public sealed class PlaceOrderRecoveryTests
             InterceptionResult<int> result,
             CancellationToken cancellationToken = default)
         {
-            var inserting = eventData.Context!.ChangeTracker.Entries<Aggregate>()
+            var inserting = eventData.Context!.ChangeTracker.Entries<Order>()
                 .Any(entry => entry.State == EntityState.Added && entry.Entity.Reference == reference);
 
             if (!Fired && inserting)
@@ -303,13 +302,13 @@ public sealed class PlaceOrderRecoveryTests
                 Fired = true;
 
                 await using var rival = OrdersDatabase.NewContext();
-                var order = Aggregate.Place(reference, lines, PlaceOrderHarness.Now).Value;
+                var order = Order.Place(reference, lines, PlaceOrderHarness.Now).Value;
                 if (owesFollowUp)
                 {
                     order.MarkFollowUpPending();
                 }
 
-                rival.Set<Aggregate>().Add(order);
+                rival.Set<Order>().Add(order);
                 await rival.SaveChangesAsync(cancellationToken);
                 RivalId = order.Id;
             }
@@ -340,7 +339,7 @@ public sealed class PlaceOrderRecoveryTests
             InterceptionResult<int> result,
             CancellationToken cancellationToken = default)
         {
-            var clearing = eventData.Context!.ChangeTracker.Entries<Aggregate>()
+            var clearing = eventData.Context!.ChangeTracker.Entries<Order>()
                 .Any(entry => entry.State == EntityState.Modified && !entry.Entity.FollowUpPending);
 
             if (_armed && !Fired && clearing)
@@ -349,7 +348,7 @@ public sealed class PlaceOrderRecoveryTests
 
                 // A context on its own connection moves the row, so the clearing save's token is stale.
                 await using var rival = OrdersDatabase.NewContext();
-                var order = await rival.Set<Aggregate>().SingleAsync(o => o.Id == _orderId, cancellationToken);
+                var order = await rival.Set<Order>().SingleAsync(o => o.Id == _orderId, cancellationToken);
                 order.Confirm(PlaceOrderHarness.Now);
                 await rival.SaveChangesAsync(cancellationToken);
             }
