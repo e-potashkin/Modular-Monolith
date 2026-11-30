@@ -91,13 +91,15 @@ public sealed class OrdersEndpointTests
     /// </summary>
     /// <param name="json">The malformed body.</param>
     /// <param name="field">The field the answer must name.</param>
+    /// <param name="mustBe">What the answer must say that field has to be.</param>
     /// <returns>The running test.</returns>
     [Test]
-    [Arguments("""{"reference":"ref-1","lines":[{"productId":"not-a-guid","quantity":2}]}""", "productId")]
-    [Arguments("""{"reference":"ref-1","lines":[{"productId":"0199a0d0-1111-7000-8000-000000000001","quantity":2.5}]}""", "quantity")]
-    public async Task A_placement_whose_field_cannot_even_be_bound_answers_400_and_names_that_field(
+    [Arguments("""{"reference":"ref-1","lines":[{"productId":"not-a-guid","quantity":2}]}""", "productId", "Guid")]
+    [Arguments("""{"reference":"ref-1","lines":[{"productId":"0199a0d0-1111-7000-8000-000000000001","quantity":2.5}]}""", "quantity", "Int32")]
+    public async Task A_placement_whose_field_cannot_even_be_bound_answers_400_saying_which_field_and_what_it_must_be(
         string json,
-        string field)
+        string field,
+        string mustBe)
     {
         await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
         using var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
@@ -106,9 +108,15 @@ public sealed class OrdersEndpointTests
         var body = await ReadAsync(response);
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
-        var named = body.RootElement.GetProperty("errors").EnumerateObject()
-            .Any(property => property.Name.Contains(field, StringComparison.OrdinalIgnoreCase));
-        await Assert.That(named).IsTrue();
+        var failing = body.RootElement.GetProperty("errors").EnumerateObject()
+            .Single(property => property.Name.Contains(field, StringComparison.OrdinalIgnoreCase));
+
+        // AC-02 asks for both halves: which field is wrong, and what the field must be. The key
+        // carries the first. Naming the type the value could not become carries the second — a
+        // message that only says the value is invalid tells the caller nothing they can act on.
+        var said = string.Join(" ", failing.Value.EnumerateArray().Select(message => message.GetString()));
+        await Assert.That(said.Contains(mustBe, StringComparison.OrdinalIgnoreCase)).IsTrue();
+
         host.Repository.DidNotReceive().Add(Arg.Any<Aggregate>());
     }
 

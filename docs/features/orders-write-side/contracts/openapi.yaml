@@ -264,6 +264,10 @@ components:
 
         `errors` is keyed by the failing property path, which is what the shared
         `ValidationBehavior` produces from the validator.
+
+        A value that cannot even be bound to its field never reaches the validator: model binding
+        refuses it first, and keys its entry by **JSON path** rather than by property path. Both
+        shapes are exampled below, because a caller parsing `errors` meets both.
       content:
         application/problem+json:
           schema:
@@ -284,6 +288,13 @@ components:
                 status: 400
                 errors:
                   Lines: ["The product 0199a0d0-0000-7000-8000-000000000001 is named on more than one line."]
+            cannotBeBound:
+              summary: A value model binding refuses before the validator runs (AC-02)
+              value:
+                title: "One or more validation errors occurred."
+                status: 400
+                errors:
+                  "$.lines[0].productId": ["The JSON value could not be converted to System.Guid. Path: $.lines[0].productId | LineNumber: 0 | BytePositionInLine: 55."]
             noLines:
               summary: An order carrying no lines (AC-03)
               value:
