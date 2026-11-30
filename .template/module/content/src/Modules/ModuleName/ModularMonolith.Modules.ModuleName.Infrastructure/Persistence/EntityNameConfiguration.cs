@@ -1,14 +1,14 @@
 // SAMPLE: delete this file when you build your own module.
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.Entities.EntityName;
+using ModularMonolith.Modules.ModuleName.Domain.Entities;
 
 namespace ModularMonolith.Modules.ModuleName.Infrastructure.Persistence;
 
 /// <summary>Maps the example aggregate into the module's own schema.</summary>
-public sealed class EntityNameConfiguration : IEntityTypeConfiguration<Aggregate>
+public sealed class EntityNameConfiguration : IEntityTypeConfiguration<EntityName>
 {
     /// <inheritdoc />
-    public void Configure(EntityTypeBuilder<Aggregate> builder)
+    public void Configure(EntityTypeBuilder<EntityName> builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
 
@@ -16,7 +16,7 @@ public sealed class EntityNameConfiguration : IEntityTypeConfiguration<Aggregate
         builder.ToTable("EntityTableName");
         builder.HasKey(aggregate => aggregate.Id);
         builder.Property(aggregate => aggregate.Id).ValueGeneratedNever();
-        builder.Property(aggregate => aggregate.Reference).IsRequired().HasMaxLength(Aggregate.ReferenceMaxLength);
+        builder.Property(aggregate => aggregate.Reference).IsRequired().HasMaxLength(EntityName.ReferenceMaxLength);
         builder.Property(aggregate => aggregate.PlacedOn).IsRequired();
     }
 }

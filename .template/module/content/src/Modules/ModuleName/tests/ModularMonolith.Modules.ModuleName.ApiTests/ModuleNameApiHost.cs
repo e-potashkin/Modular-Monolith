@@ -7,11 +7,11 @@ using Microsoft.Extensions.Hosting;
 using ModularMonolith.Modules.ModuleName.Api;
 using ModularMonolith.Modules.ModuleName.Api.Controllers.V1;
 using ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;
+using ModularMonolith.Modules.ModuleName.Domain.Entities;
 using ModularMonolith.SharedKernel.Application;
 using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
 using NSubstitute;
-using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.Entities.EntityName;
 
 namespace ModularMonolith.Modules.ModuleName.ApiTests;
 
@@ -25,7 +25,7 @@ internal sealed class ModuleNameApiHost : IAsyncDisposable
 {
     private readonly WebApplication _app;
 
-    private ModuleNameApiHost(WebApplication app, HttpClient client, IRepository<Aggregate> repository)
+    private ModuleNameApiHost(WebApplication app, HttpClient client, IRepository<EntityName> repository)
     {
         _app = app;
         Client = client;
@@ -36,7 +36,7 @@ internal sealed class ModuleNameApiHost : IAsyncDisposable
     public HttpClient Client { get; }
 
     /// <summary>The substitute the handler stores through.</summary>
-    public IRepository<Aggregate> Repository { get; }
+    public IRepository<EntityName> Repository { get; }
 
     /// <summary>Starts the module in memory.</summary>
     /// <param name="withAuthenticationScheme">
@@ -49,7 +49,7 @@ internal sealed class ModuleNameApiHost : IAsyncDisposable
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
 
-        var repository = Substitute.For<IRepository<Aggregate>>();
+        var repository = Substitute.For<IRepository<EntityName>>();
 
         builder.Services.AddSharedApplication(typeof(PlaceEntityNameCommand).Assembly);
         builder.Services.AddScoped(_ => repository);

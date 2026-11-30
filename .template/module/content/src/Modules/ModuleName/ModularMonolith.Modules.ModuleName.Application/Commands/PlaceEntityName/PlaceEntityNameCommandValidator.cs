@@ -1,6 +1,6 @@
 // SAMPLE: delete this file when you build your own module.
 using FluentValidation;
-using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.Entities.EntityName;
+using ModularMonolith.Modules.ModuleName.Domain.Entities;
 
 namespace ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;
 
@@ -10,6 +10,6 @@ public sealed class PlaceEntityNameCommandValidator : AbstractValidator<PlaceEnt
     /// <summary>Declares the rules.</summary>
     public PlaceEntityNameCommandValidator()
     {
-        RuleFor(command => command.Reference).NotEmpty().MaximumLength(Aggregate.ReferenceMaxLength);
+        RuleFor(command => command.Reference).NotEmpty().MaximumLength(EntityName.ReferenceMaxLength);
     }
 }

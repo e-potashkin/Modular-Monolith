@@ -194,12 +194,19 @@ migration** — see "The generated module has no migration" below:
 ```
 
 ```bash
-./new-module Billing
+./new-module Billing --entity Invoice
 ```
 
 ```bash
 ./new-module Orders --entity Order
 ```
+
+The entity defaults to the module name with one trailing `s` removed, and **must not end up equal
+to the module name**: inside `ModularMonolith.Modules.Billing` a type also called `Billing` is
+shadowed by the namespace and no use of it compiles. The generator refuses that pairing (exit 2)
+and names the fix, rather than emitting a module that cannot build. `Orders` needs no `--entity`
+for this reason — its default is `Order` — and the sample names the entity's own type throughout,
+never an alias.
 
 `new-module` at the repository root is a forwarding script and nothing more: it passes every
 argument and every exit code to `.template/module/create-module.sh`, which is where the
@@ -229,8 +236,8 @@ SDK 11.0.100, not assumed — re-measure before trusting them on a later SDK:
   because the template engine does not preserve the executable bit.
 
 ```
-./new-module Billing
-├─ validates the name                     exit 2, before anything is written
+./new-module Billing --entity Invoice
+├─ validates the name and the entity      exit 2, before anything is written
 ├─ refuses a name or schema that collides exit 3, before anything is written
 ├─ installs the template (--force)
 ├─ dotnet new mm-module                   also writes solution-filters/Billing.slnf

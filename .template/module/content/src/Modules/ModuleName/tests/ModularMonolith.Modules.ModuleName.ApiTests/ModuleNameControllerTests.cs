@@ -6,10 +6,9 @@ using Microsoft.AspNetCore.Mvc;
 using ModularMonolith.Contracts.ModuleName.Requests;
 using ModularMonolith.Contracts.ModuleName.Responses;
 using ModularMonolith.Modules.ModuleName.Api.Controllers.V1;
+using ModularMonolith.Modules.ModuleName.Domain.Entities;
 using ModularMonolith.SharedKernel.Api.Controllers;
 using NSubstitute;
-
-using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.Entities.EntityName;
 
 namespace ModularMonolith.Modules.ModuleName.ApiTests;
 
@@ -44,7 +43,7 @@ public sealed class ModuleNameControllerTests
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Created);
         await Assert.That(body!.Id).IsNotEqualTo(Guid.Empty);
-        host.Repository.Received(1).Add(Arg.Any<Aggregate>());
+        host.Repository.Received(1).Add(Arg.Any<EntityName>());
     }
 
     [Test]
@@ -59,7 +58,7 @@ public sealed class ModuleNameControllerTests
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert.That(problem!.Errors).IsNotEmpty();
-        host.Repository.DidNotReceive().Add(Arg.Any<Aggregate>());
+        host.Repository.DidNotReceive().Add(Arg.Any<EntityName>());
     }
 
     [Test]

@@ -1,6 +1,6 @@
 // SAMPLE: delete this file when you build your own module.
+using ModularMonolith.Modules.ModuleName.Domain.Entities;
 using ModularMonolith.Modules.ModuleName.Domain.Errors;
-using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.Entities.EntityName;
 
 namespace ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;
 
@@ -9,7 +9,7 @@ namespace ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityNam
 /// <param name="unitOfWork">Commits the change and dispatches the raised events.</param>
 /// <param name="dispatchResult">What the event handlers did after the commit, for this request.</param>
 public sealed class PlaceEntityNameCommandHandler(
-    IRepository<Aggregate> repository,
+    IRepository<EntityName> repository,
     IUnitOfWork unitOfWork,
     IDomainEventDispatchResult dispatchResult)
     : ICommandHandler<PlaceEntityNameCommand, Guid>
@@ -17,7 +17,7 @@ public sealed class PlaceEntityNameCommandHandler(
     /// <inheritdoc />
     public async Task<ErrorOr<Guid>> Handle(PlaceEntityNameCommand request, CancellationToken cancellationToken)
     {
-        var aggregate = Aggregate.Place(request.Reference, request.PlacedOn);
+        var aggregate = EntityName.Place(request.Reference, request.PlacedOn);
         repository.Add(aggregate);
 
         // The delta, not the count: the accumulator is scoped, so another save in the same scope

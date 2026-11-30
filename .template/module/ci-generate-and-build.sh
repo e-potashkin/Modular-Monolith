@@ -9,6 +9,7 @@ set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 NAME="Throwaway"
+ENTITY="Item"
 SCRATCH="$(cd "$(mktemp -d)" && pwd -P)"
 COPY="$SCRATCH/repo"
 
@@ -31,7 +32,7 @@ rsync -a --exclude .git --exclude bin/ --exclude obj/ --exclude TestResults/ --e
 bash "$COPY/.template/module/blank-modules.sh" "$COPY"  # the real tree carries Orders; the throwaway module starts from none
 
 echo "==> Generate module $NAME in the copy"
-bash "$COPY/.template/module/create-module.sh" "$NAME"
+bash "$COPY/.template/module/create-module.sh" "$NAME" --entity "$ENTITY"
 
 P="ModularMonolith.Modules.$NAME"
 echo "==> Build the generated module through its own solution filter"

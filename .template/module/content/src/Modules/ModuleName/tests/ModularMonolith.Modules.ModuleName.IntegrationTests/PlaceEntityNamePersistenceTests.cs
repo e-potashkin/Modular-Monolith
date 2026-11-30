@@ -1,10 +1,10 @@
 // SAMPLE: delete this file when you build your own module.
 using Microsoft.EntityFrameworkCore;
 using ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;
+using ModularMonolith.Modules.ModuleName.Domain.Entities;
 using ModularMonolith.Modules.ModuleName.Infrastructure;
 using ModularMonolith.Modules.ModuleName.Infrastructure.Persistence;
 using ModularMonolith.SharedKernel.Infrastructure.Persistence;
-using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.Entities.EntityName;
 
 namespace ModularMonolith.Modules.ModuleName.IntegrationTests;
 
@@ -30,7 +30,7 @@ public sealed class PlaceEntityNamePersistenceTests
 
         await using var context = ModuleNameDatabase.NewContext();
         var handler = new PlaceEntityNameCommandHandler(
-            new Repository<Aggregate>(context),
+            new Repository<EntityName>(context),
             context,
             new DomainEventDispatchResult());
         var placedOn = DateTimeOffset.UtcNow;
@@ -38,7 +38,7 @@ public sealed class PlaceEntityNamePersistenceTests
         var result = await handler.Handle(new PlaceEntityNameCommand("reference-1", placedOn), cancellationToken);
 
         await using var reading = ModuleNameDatabase.NewContext();
-        var stored = await reading.Set<Aggregate>().SingleAsync();
+        var stored = await reading.Set<EntityName>().SingleAsync();
 
         await Assert.That(result.IsError).IsFalse();
         await Assert.That(stored.Id).IsEqualTo(result.Value);
@@ -81,7 +81,7 @@ public sealed class PlaceEntityNamePersistenceTests
         ModuleNameDatabase.SkipIfUnavailable();
 
         await using var context = ModuleNameDatabase.NewContext();
-        context.Set<Aggregate>().Add(Aggregate.Place(new string('x', 65), DateTimeOffset.UtcNow));
+        context.Set<EntityName>().Add(EntityName.Place(new string('x', 65), DateTimeOffset.UtcNow));
 
         await Assert.That(async () => await context.SaveChangesAsync(cancellationToken))
             .Throws<DbUpdateException>();

@@ -72,7 +72,7 @@ dotnet new uninstall "$REPO/.template/module" >/dev/null 2>&1 || true
 
 step "Success: generate an unrelated module (Billing), then Orders"
 fresh
-run Billing
+run Billing --entity Invoice
 [ "$CODE" = 0 ] || fail "Billing: expected exit 0, got $CODE. Output: $OUT"
 run Orders
 [ "$CODE" = 0 ] || fail "Orders: expected exit 0, got $CODE. Output: $OUT"
@@ -143,7 +143,7 @@ echo "    ok: build and test succeed; Billing was not built"
 expect_rollback() { # seam
   local seam="$1" before after
   fresh
-  run Billing
+  run Billing --entity Invoice
   [ "$CODE" = 0 ] || fail "seam=$seam setup: Billing failed with $CODE. Output: $OUT"
   before="$(snapshot)"
   set +e

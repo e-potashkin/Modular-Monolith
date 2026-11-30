@@ -12,6 +12,18 @@ src/Modules/ModuleName/
   tests/                                             this module's tests
 ```
 
+
+### The entity's name may not be the module's
+
+The sample writes the entity's own type — `IRepository<EntityName>` — rather than hiding it behind
+an alias, because the type's name is the one domain word a reader is looking for. That only works
+while the entity's name differs from the module's: inside `ModularMonolith.Modules.Billing`, a
+type also called `Billing` is shadowed by the namespace and every use of it fails to compile.
+
+The generator refuses that pairing before it writes anything, so you cannot get a module in that
+state. The entity defaults to the module name with one trailing `s` removed — `Orders` gives
+`Order` — and a module whose name has no trailing `s` needs `--entity`.
+
 ## Where tests live
 
 1. A module keeps its tests inside its own `tests/` folder. Find them next to the code.

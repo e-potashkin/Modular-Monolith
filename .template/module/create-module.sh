@@ -58,6 +58,19 @@ validate_name() { # exit 2, writes nothing
     [ -n "$r" ] || continue
     [ "$(lower "$r")" = "$lname" ] && die 2 "'$NAME' is a reserved name: the platform uses '$r' for its own schema."
   done <<<"$reserved"
+  # The sample names the entity's type directly — `IRepository<Order>`, not an alias — because an
+  # alias hides the one domain name a reader is looking for. That only works while the entity's
+  # name differs from the module's: inside `ModularMonolith.Modules.Billing`, a type also called
+  # `Billing` is shadowed by the namespace and every use of it fails to compile (CS0118). So the
+  # generator refuses that pairing here rather than emitting a module that cannot build.
+  local effective_entity="${ENTITY:-$(printf '%s' "$NAME" | sed -E 's/s$//')}"
+  if [ "$effective_entity" = "$NAME" ]; then
+    if [ -n "$ENTITY" ]; then
+      die 2 "the entity '$ENTITY' has the same name as the module: inside the namespace ModularMonolith.Modules.$NAME a type of that name is shadowed by the namespace and will not compile. Pass a different --entity."
+    fi
+    die 2 "'$NAME' needs an explicit entity name: the default drops one trailing 's', which leaves '$NAME' itself, and inside the namespace ModularMonolith.Modules.$NAME a type of that name is shadowed by the namespace and will not compile. Pass --entity <EntityName>, for example: create-module.sh $NAME --entity ${NAME}Item."
+  fi
+
   if [ -d "$MODULES_DIR" ]; then
     local d base
     for d in "$MODULES_DIR"/*/; do

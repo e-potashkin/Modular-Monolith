@@ -5,11 +5,11 @@ using Microsoft.Extensions.Logging;
 using MockQueryable;
 using ModularMonolith.Modules.ModuleName.Application;
 using ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;
+using ModularMonolith.Modules.ModuleName.Domain.Entities;
 using ModularMonolith.Modules.ModuleName.Domain.Errors;
 using ModularMonolith.SharedKernel.Application;
 using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
-using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.Entities.EntityName;
 using Placed = global::ModularMonolith.Modules.ModuleName.Domain.Events.EntityNamePlaced;
 
 namespace ModularMonolith.Modules.ModuleName.UnitTests;
@@ -37,7 +37,7 @@ public sealed class PlaceEntityNameTests
     [Test]
     public async Task Aggregate_raises_the_placed_event()
     {
-        var aggregate = Aggregate.Place("REF-000123", PlacedOn);
+        var aggregate = EntityName.Place("REF-000123", PlacedOn);
 
         var raised = aggregate.DomainEvents.OfType<Placed>().Single();
         await Assert.That(raised.EntityNameId).IsEqualTo(aggregate.Id);
@@ -103,7 +103,7 @@ public sealed class PlaceEntityNameTests
             // the pipeline under test is the one that runs in the host.
             .AddSharedApplication(typeof(PlaceEntityNameCommand).Assembly)
             .AddApplication()
-            .AddSingleton<IRepository<Aggregate>>(repository)
+            .AddSingleton<IRepository<EntityName>>(repository)
             .AddSingleton<IUnitOfWork>(unitOfWork)
             .AddSingleton<IDomainEventDispatchResult>(dispatchResult ?? new HandlerFailsOnSave(failing: false))
             .AddSingleton(TimeProvider.System)
@@ -142,22 +142,22 @@ public sealed class PlaceEntityNameTests
         }
     }
 
-    private sealed class FakeRepository : IRepository<Aggregate>
+    private sealed class FakeRepository : IRepository<EntityName>
     {
-        public List<Aggregate> Added { get; } = [];
+        public List<EntityName> Added { get; } = [];
 
-        public Task<Aggregate?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+        public Task<EntityName?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult(Added.FirstOrDefault(a => a.Id == id));
 
         // A handler reads through EF's async operators, which refuse a plain in-memory query.
         // BuildMock() returns one backed by an async query provider.
-        public IQueryable<Aggregate> GetQueryable() => Added.BuildMock();
+        public IQueryable<EntityName> GetQueryable() => Added.BuildMock();
 
-        public IQueryable<Aggregate> GetTrackingQueryable() => Added.BuildMock();
+        public IQueryable<EntityName> GetTrackingQueryable() => Added.BuildMock();
 
-        public void Add(Aggregate aggregate) => Added.Add(aggregate);
+        public void Add(EntityName aggregate) => Added.Add(aggregate);
 
-        public void Remove(Aggregate aggregate) => Added.Remove(aggregate);
+        public void Remove(EntityName aggregate) => Added.Remove(aggregate);
     }
 
     private sealed class FakeUnitOfWork(HandlerFailsOnSave? dispatch = null) : IUnitOfWork
