@@ -1,4 +1,3 @@
-// SAMPLE: delete this file when you build your own module.
 using System.Net;
 using Microsoft.EntityFrameworkCore;
 using ModularMonolith.Contracts.Orders.Requests;
@@ -8,13 +7,18 @@ using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
 /// <summary>
-/// AC-02 in one run: the module is started by its own test with the authentication scheme the
-/// skeleton leaves to a deployment, an authenticated caller invokes the example operation over
-/// HTTP, and the row lands in the schema the module's own migrations created.
+/// AC-10 in one run: a caller posts to the module's own route and the row lands in the schema the
+/// module's own migrations created. Nothing is substituted — the module is composed the way the
+/// host composes it, on the real database.
+///
+/// The caller is anonymous, and that is the Orders decision rather than the skeleton's: every
+/// endpoint on this controller opts out with <c>[AllowAnonymous]</c>, because an example nobody
+/// can call teaches nothing. <c>ClosedByDefaultTests</c>, in the module's API test project, is
+/// where the closed default every other endpoint inherits is proven.
 ///
 /// The other suites each prove one half — the API tests call the operation with persistence
 /// substituted, and <see cref="PlaceOrderPersistenceTests"/> stores a row through the handler
-/// without going over HTTP. Neither shows the two together, which is what the criterion names.
+/// without going over HTTP. Neither shows the two together, which is what this one is for.
 /// </summary>
 [NotInParallel(nameof(OrdersDatabase))]
 public sealed class PlaceOrderEndToEndTests
@@ -24,7 +28,7 @@ public sealed class PlaceOrderEndToEndTests
         await OrdersDatabase.ResetAsync(cancellationToken);
 
     [Test]
-    public async Task An_authenticated_caller_places_an_order_and_the_row_lands_in_the_module_schema(
+    public async Task A_caller_places_an_order_over_http_and_the_row_lands_in_the_module_schema(
         CancellationToken cancellationToken)
     {
         OrdersDatabase.SkipIfUnavailable();

@@ -1,4 +1,3 @@
-// SAMPLE: delete this file when you build your own module.
 using System.Net;
 using Microsoft.AspNetCore.Mvc;
 using ModularMonolith.SharedKernel.Api.Controllers;

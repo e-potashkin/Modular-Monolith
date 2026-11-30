@@ -15,6 +15,13 @@ public static class ModuleBoundaryRules
     public const string IsolationRule = "R3 module isolation";
     public const string ApplicationLayeringRule = "R4 application layering";
     public const string FolderLayoutRule = "R5 folder layout";
+    public const string SampleMarkerRule = "R6 no sample markers outside the template";
+
+    /// <summary>
+    /// The line the generator heads each sample file with, so a module author knows what to
+    /// delete. It belongs in <c>.template/module/content/</c> and nowhere else.
+    /// </summary>
+    public const string SampleMarker = "SAMPLE: delete this file";
 
     private const string ModulesSegment = ".Modules.";
     private const string SharedKernelInfrastructure = "ModularMonolith.SharedKernel.Infrastructure";
@@ -191,6 +198,31 @@ public static class ModuleBoundaryRules
 
         return violations;
     }
+
+    /// <summary>
+    /// No file under the given roots carries the sample marker. The generator emits a sample its
+    /// author deletes, so the marker is correct in <c>.template/module/content/</c> and nowhere
+    /// else: a module that still carries it is one that was added to rather than replaced.
+    /// </summary>
+    /// <param name="roots">The folders to sweep — normally <c>src</c> and <c>shared</c>.</param>
+    /// <returns>One message per file still carrying the marker.</returns>
+    public static IReadOnlyList<string> CheckSampleMarkers(params string[] roots)
+    {
+        ArgumentNullException.ThrowIfNull(roots);
+
+        return [.. roots
+            .Where(Directory.Exists)
+            .SelectMany(root => Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+            .Where(IsReadableSource)
+            .Where(file => File.ReadAllText(file).Contains(SampleMarker, StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal)
+            .Select(file => $"{SampleMarkerRule}: '{file}' still carries the sample marker — delete the sample.")];
+    }
+
+    private static bool IsReadableSource(string path) =>
+        !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+        && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+        && Path.GetExtension(path) is ".cs" or ".csproj" or ".json" or ".md" or ".sql" or ".slnf" or ".props";
 
     private static IEnumerable<string> SourceFilesOf(string moduleRoot) =>
         Directory.EnumerateFiles(moduleRoot, "*.cs", SearchOption.AllDirectories)

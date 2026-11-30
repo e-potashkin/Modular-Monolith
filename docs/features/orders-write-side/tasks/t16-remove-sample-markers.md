@@ -9,8 +9,8 @@ files_hint: ["src/Modules/Orders", "shared/ModularMonolith.Contracts/Orders", "A
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 # T16 — Remove every sample marker and verify none remains
 

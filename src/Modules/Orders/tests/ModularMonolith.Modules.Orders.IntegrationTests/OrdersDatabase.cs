@@ -1,4 +1,3 @@
-// SAMPLE: delete this file when you build your own module.
 using Microsoft.EntityFrameworkCore;
 using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 using ModularMonolith.SharedKernel.Infrastructure.Persistence;

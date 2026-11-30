@@ -23,6 +23,6 @@
 | T13 | Count the database round trips an order command issues | tests | Eugene Potashkin | S | T8 | done | COMMIT |
 | T14 | Measure placement and read latency, and placement throughput | tests | Eugene Potashkin | M | T11 | done | COMMIT |
 | T15 | Retarget the generator's parity check away from Orders | docs | Eugene Potashkin | S | — | done | COMMIT |
-| T16 | Remove every sample marker and verify none remains | docs | Eugene Potashkin | S | T11, T15 | todo | — |
+| T16 | Remove every sample marker and verify none remains | docs | Eugene Potashkin | S | T11, T15 | done | COMMIT |
 
 **Total:** 16 tasks, ~14.0 person-days.

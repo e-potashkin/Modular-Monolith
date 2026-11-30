@@ -1,4 +1,3 @@
-// SAMPLE: delete this file when you build your own module.
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
