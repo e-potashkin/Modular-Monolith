@@ -53,6 +53,10 @@ This task is the whole of that story: the interceptor that collects raised event
 >
 > — `sad.md §11, risk row, abridged` · full text: [sad.md](../sad.md)
 
+> **Prior art, and the two things not to copy from it.** An existing production service on this same layering dispatches at the same point — after the commit, inside the same call. It differs twice, deliberately not followed here: its domain events implement the mediator's notification interface **directly**, so its domain layer references the mediator (rule 8 forbids that here, and an architecture test enforces it — wrap in `DomainEventNotification<TDomainEvent>` instead); and it **throws** a dedicated exception when a handler fails after the commit. Here handlers return `ErrorOr` and the failures are collected, so nothing throws.
+>
+> — `adr/0001…, considered options 3 + consequences, abridged` · full text: [adr/](../adr/)
+
 **Fallback:** insufficient or contradicted by the code → read the named file in full
 ([spec.md](../spec.md) · [sad.md](../sad.md) · [data-model.md](../data-model.md) ·
 [openapi.yaml](../contracts/openapi.yaml) · [adr/](../adr/)) and follow it. Do not guess.
@@ -82,7 +86,7 @@ Internal — no API surface.
 - [ ] Add `DomainEventDispatchResult`, the scoped accumulator of handler failures — same folder
 - [ ] Register both from the existing `ModuleDataAccess` call every module already goes through
 - [ ] Register the test handlers — at least one that succeeds and one that fails — in the shared kernel's own tests
-- [ ] Clear the aggregate's raised events after one pass, so a second save does not re-publish them
+- [ ] **Decide and write down when the events are cleared**, because the failure path turns on it. Clearing *before* publishing means a handler failure loses them from the aggregate — which is what AC-13b's `FollowUpPending` mark and T8's explicit re-raise exist to survive. Clearing *after* publishing means a handler that throws leaves them on a tracked aggregate, and the next save delivers them a second time. **Prior art clears before publishing**; pick one, and say in a comment which failure you chose
 
 ## Edge cases
 
@@ -92,6 +96,8 @@ Internal — no API surface.
 | One handler of three throws | The other two still run; all failures are collected and returned to the caller, never thrown |
 | A handler raises an event in turn | Not dispatched in this pass. The dispatcher makes one pass over the committed unit of work's events and no more |
 | An aggregate is saved again with no column changed | The interceptor still runs, because it reads the `ChangeTracker`, not the modified rows — this is what makes T8's retry re-deliver |
+| A handler fails and the events were already cleared | They are gone from the aggregate. T8 re-raises them explicitly on the retry, which is why AC-13b needs the order to carry the mark — the aggregate alone cannot remember |
+| A handler fails and the events were **not** cleared | The next save on that tracked aggregate publishes them again. Whichever clearing order you choose, one of these two rows is your behaviour; assert it in a test |
 
 ## Definition of Done
 
@@ -99,5 +105,7 @@ Internal — no API surface.
 - [ ] A test asserts a rolled-back unit of work hands the event to nobody
 - [ ] A test with three handlers, the middle one failing, asserts all three ran and both successes plus the one failure are reported
 - [ ] A test asserts an event raised inside a handler is not dispatched in the same pass
+- [ ] A test pins the clearing order you chose, so the failure path above is behaviour rather than an accident
+- [ ] No file under `…SharedKernel.Domain` references the mediator — the architecture test proves rule 8 still holds
 - [ ] every Hard Rule inlined above still holds
 - [ ] lint + vet clean

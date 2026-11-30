@@ -45,6 +45,11 @@ no transaction wrapper and no decorator around `SaveChanges` anywhere in the sha
 2. **`OrdersDbContext` overrides `SaveChangesAsync`** — the context already implements `IUnitOfWork`,
    so it calls `base.SaveChangesAsync` and then publishes. Visible in the module's own code; each
    new module repeats it.
+3. **A shared base unit-of-work class that every module's unit of work derives from** — the base
+   calls the context's `SaveChangesAsync`, then dispatches from the `ChangeTracker`. Option 2's
+   legibility without option 2's repetition. **This is prior art, not a hypothetical:** an existing
+   production service built on this same layering does exactly this, and it dispatches at the same
+   point this ADR chooses — after the commit, inside the same call.
 
 ## Decision outcome
 
@@ -55,6 +60,16 @@ convention, it is a habit. A module whose author omits the override gets silence
 no handler runs, and no test in that module goes red, because nothing asserts on a mechanism the
 module never wired. Option 1 cannot be forgotten, and the `ChangeTracker` is in any case the only
 place that knows which aggregates took part in the unit of work.
+
+**Option 3 is the closest call, and it loses on a smaller margin.** It narrows option 2's failure
+mode — a module author forgets to *derive*, rather than forgets to *override* — but it does not
+close it, and it costs more here than elsewhere: this repository's `OrdersDbContext` implements
+`IUnitOfWork` directly and there is no base unit-of-work class to extend, so option 3 means
+introducing one and routing every module through it. That is a larger shared-kernel change than an
+interceptor registered in a call every module already makes. The prior art is nonetheless the
+strongest evidence this ADR has that **the dispatch point itself is right**: a service carrying real
+traffic on this layering dispatches after the commit inside the same call, and has not found cause
+to move it.
 
 Events are held as `IDomainEvent`, while MediatR needs the closed generic
 `DomainEventNotification<TConcreteEvent>`. The interceptor therefore closes the generic at runtime
@@ -83,6 +98,16 @@ committed unit of work raised — an event a handler raises in turn is not dispa
   request's response time and counts against the p95 ≤ 200 ms target in `spec.md` §6.
 
 **Neutral**
+- **Prior art agrees on the point and differs on two mechanics**, both deliberately not copied.
+  First, that service's domain events implement the mediator library's notification interface
+  *directly*, so its domain layer references the mediator — which `AGENTS.md` rule 8 forbids here
+  and an architecture test enforces. This repository wraps instead, in
+  `DomainEventNotification<TDomainEvent>`, so the domain stays clean and swapping the library
+  touches one file. Second, that service **throws** a dedicated exception type when a handler fails
+  after the commit, precisely so a caller cannot mistake it for a failed save. This repository
+  reaches the same distinction without an exception: handlers return `ErrorOr`, and AC-13b's
+  `Orders.FollowUpIncomplete` says "stored but incomplete" in the answer itself. The problem that
+  prior art names is real, and worth knowing it was solved there the other way.
 - **The only way into the dispatcher is a `SaveChangesAsync` call.** Any path that needs events
   re-delivered — notably the AC-13b retry, which re-raises `OrderPlaced` for work a handler still
   owes — must perform a save, and must load the aggregate tracked so the `ChangeTracker` holds it.
