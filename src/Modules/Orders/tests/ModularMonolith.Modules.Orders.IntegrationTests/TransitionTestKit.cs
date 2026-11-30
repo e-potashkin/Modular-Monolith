@@ -4,10 +4,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ModularMonolith.Modules.Orders.Application.Commands.CancelOrder;
 using ModularMonolith.Modules.Orders.Application.Commands.ConfirmOrder;
-using ModularMonolith.Modules.Orders.Domain;
+using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Domain.Events;
 using ModularMonolith.SharedKernel.Application.Persistence;
 using ModularMonolith.SharedKernel.Infrastructure.Persistence;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
+using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
@@ -71,7 +72,7 @@ internal static class TransitionTestKit
     {
         services.AddSingleton(rival);
         services.AddScoped<IUnitOfWork>(provider =>
-            new RivalUnitOfWork(provider.GetRequiredService<Infrastructure.OrdersDbContext>(), rival));
+            new RivalUnitOfWork(provider.GetRequiredService<Infrastructure.Persistence.OrdersDbContext>(), rival));
     };
 
     /// <summary>The competing change and a count of the saves the handler attempted.</summary>

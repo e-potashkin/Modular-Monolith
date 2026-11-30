@@ -1,6 +1,6 @@
 using ErrorOr;
 
-namespace ModularMonolith.Modules.Orders.Domain;
+namespace ModularMonolith.Modules.Orders.Domain.Errors;
 
 /// <summary>
 /// The module's one error catalog. A handler returns these values rather than building an

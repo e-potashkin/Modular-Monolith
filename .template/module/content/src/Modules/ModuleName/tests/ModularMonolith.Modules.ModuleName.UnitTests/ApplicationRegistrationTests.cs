@@ -3,6 +3,7 @@ using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using ModularMonolith.Modules.ModuleName.Application;
+using ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;
 using ModularMonolith.SharedKernel.Application;
 
 namespace ModularMonolith.Modules.ModuleName.UnitTests;

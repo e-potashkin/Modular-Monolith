@@ -1,5 +1,5 @@
 using FluentValidation;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
+using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 

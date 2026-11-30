@@ -1,9 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
+using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 using ModularMonolith.SharedKernel.Application.Persistence;
 using ModularMonolith.SharedKernel.Infrastructure.Migrations;
 using ModularMonolith.SharedKernel.Infrastructure.Persistence;
-
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
+using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.Infrastructure;
 
@@ -21,7 +21,11 @@ public static class DependencyInjection
 
             services.AddModuleDataAccess<OrdersDbContext>(OrdersDbContext.SchemaName);
             services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<OrdersDbContext>());
-            services.AddScoped<IRepository<Aggregate>, OrderRepository>();
+
+            // The shared implementation, directly: this module's repository added no method of
+            // its own. A module that needs one derives from Repository<T> and registers that.
+            services.AddScoped<IRepository<Aggregate>>(provider =>
+                new Repository<Aggregate>(provider.GetRequiredService<OrdersDbContext>()));
             services.AddMigrationTarget<OrdersDbContext>("Orders", migrationOrder);
 
             return services;

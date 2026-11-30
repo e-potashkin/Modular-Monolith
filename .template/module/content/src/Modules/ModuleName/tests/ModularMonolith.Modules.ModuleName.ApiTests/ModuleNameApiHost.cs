@@ -5,12 +5,12 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ModularMonolith.Modules.ModuleName.Api;
-using ModularMonolith.Modules.ModuleName.Application;
+using ModularMonolith.Modules.ModuleName.Api.Controllers.V1;
+using ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;
 using ModularMonolith.SharedKernel.Application;
 using ModularMonolith.SharedKernel.Application.Persistence;
 using NSubstitute;
-
-using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.EntityName;
+using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.Entities.EntityName;
 
 namespace ModularMonolith.Modules.ModuleName.ApiTests;
 

@@ -1,6 +1,7 @@
 // SAMPLE: delete this file when you build your own module.
 using Microsoft.EntityFrameworkCore;
 using ModularMonolith.Modules.Orders.Infrastructure;
+using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 using ModularMonolith.SharedKernel.Infrastructure.Persistence;
 using Npgsql;
 using Respawn;

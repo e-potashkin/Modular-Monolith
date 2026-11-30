@@ -1,9 +1,9 @@
 // SAMPLE: delete this file when you build your own module.
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.EntityName;
+using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.Entities.EntityName;
 
-namespace ModularMonolith.Modules.ModuleName.Infrastructure;
+namespace ModularMonolith.Modules.ModuleName.Infrastructure.Persistence;
 
 /// <summary>Maps the example aggregate into the module's own schema.</summary>
 public sealed class EntityNameConfiguration : IEntityTypeConfiguration<Aggregate>

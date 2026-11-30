@@ -73,12 +73,12 @@ assert_clean_output() { # outdir
 step "Generate WITHOUT --entity: Orders"
 generate Orders "$WORK/out1"
 D1="$WORK/out1/src/Modules/Orders/ModularMonolith.Modules.Orders.Domain"
-[ -f "$D1/Order.cs" ]        || fail "expected derived entity file $D1/Order.cs"
-[ -f "$D1/OrderPlaced.cs" ]  || fail "expected derived event file $D1/OrderPlaced.cs"
-[ ! -e "$D1/Orders.cs" ]     || fail "entity was not derived: found Orders.cs"
-grep -Eq 'class Order\b' "$D1/Order.cs" || fail "Order.cs does not declare class Order"
-[ -d "$WORK/out1/src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Orders" ] \
-  || fail "expected the plural entity folder Orders in the Application project"
+[ -f "$D1/Entities/Order.cs" ]       || fail "expected derived entity file $D1/Entities/Order.cs"
+[ -f "$D1/Events/OrderPlaced.cs" ]   || fail "expected derived event file $D1/Events/OrderPlaced.cs"
+[ ! -e "$D1/Entities/Orders.cs" ]    || fail "entity was not derived: found Entities/Orders.cs"
+grep -Eq 'class Order\b' "$D1/Entities/Order.cs" || fail "Entities/Order.cs does not declare class Order"
+[ -d "$WORK/out1/src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/PlaceOrder" ] \
+  || fail "expected the use-case folder Commands/PlaceOrder in the Application project"
 grep -rq 'OrdersController\|class OrdersController' "$WORK/out1/src/Modules/Orders/ModularMonolith.Modules.Orders.Api" 2>/dev/null \
   || grep -rq 'class Orders' "$WORK/out1/src/Modules/Orders/ModularMonolith.Modules.Orders.Api" \
   || fail "module-named controller/type not generated from the Name symbol"
@@ -103,10 +103,10 @@ echo "    ok: solution-filters/Orders.slnf emitted by the template engine alone"
 step "Generate WITH --entity: Inventory / Item"
 generate Inventory "$WORK/out2" --entity Item
 D2="$WORK/out2/src/Modules/Inventory/ModularMonolith.Modules.Inventory.Domain"
-[ -f "$D2/Item.cs" ]        || fail "expected overridden entity file $D2/Item.cs"
-[ -f "$D2/ItemPlaced.cs" ]  || fail "expected overridden event file $D2/ItemPlaced.cs"
-[ ! -e "$D2/Inventor.cs" ]  || fail "override ignored: derived Inventor.cs exists"
-grep -Eq 'class Item\b' "$D2/Item.cs" || fail "Item.cs does not declare class Item"
+[ -f "$D2/Entities/Item.cs" ]       || fail "expected overridden entity file $D2/Entities/Item.cs"
+[ -f "$D2/Events/ItemPlaced.cs" ]   || fail "expected overridden event file $D2/Events/ItemPlaced.cs"
+[ ! -e "$D2/Entities/Inventor.cs" ] || fail "override ignored: derived Entities/Inventor.cs exists"
+grep -Eq 'class Item\b' "$D2/Entities/Item.cs" || fail "Entities/Item.cs does not declare class Item"
 if grep -rIq 'Inventor\b' "$WORK/out2"; then fail "derived name 'Inventor' leaked into the output"; fi
 assert_clean_output "$WORK/out2"
 

@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using ModularMonolith.Modules.Orders.Domain;
+using ModularMonolith.Modules.Orders.Domain.Entities;
 using Npgsql;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
+using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 

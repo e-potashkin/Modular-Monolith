@@ -57,9 +57,9 @@ step "The repository's own tests run everything"
 expect true true tests/ModularMonolith.ArchitectureTests/ModuleBoundaryTests.cs
 
 step "One module's own code builds and tests, but needs no generator check"
-expect true false src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Order.cs
+expect true false src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Entities/Order.cs
 expect true false \
-  src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Order.cs \
+  src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Entities/Order.cs \
   src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests/PlaceOrderTests.cs
 
 step ".gitattributes is not prose: it is what keeps the scripts runnable on Windows"

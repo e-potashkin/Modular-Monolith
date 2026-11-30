@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using ModularMonolith.Modules.Orders.Infrastructure;
+using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
@@ -26,7 +27,7 @@ partial class _20261130062549_InitialCreate
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-        modelBuilder.Entity("ModularMonolith.Modules.Orders.Domain.Order", b =>
+        modelBuilder.Entity("ModularMonolith.Modules.Orders.Domain.Entities.Order", b =>
             {
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");

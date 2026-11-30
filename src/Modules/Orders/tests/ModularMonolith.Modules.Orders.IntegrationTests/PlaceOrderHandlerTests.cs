@@ -2,9 +2,10 @@ using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
-using ModularMonolith.Modules.Orders.Domain;
+using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Infrastructure;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
+using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
+using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 

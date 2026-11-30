@@ -6,12 +6,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ModularMonolith.Modules.Orders.Application;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
-using ModularMonolith.Modules.Orders.Domain;
+using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Domain.Events;
 using ModularMonolith.Modules.Orders.Infrastructure;
 using ModularMonolith.SharedKernel.Application;
 using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Infrastructure.Persistence;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
+using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 

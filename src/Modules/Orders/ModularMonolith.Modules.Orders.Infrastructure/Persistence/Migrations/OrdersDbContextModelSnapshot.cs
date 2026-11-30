@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using ModularMonolith.Modules.Orders.Infrastructure;
+using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
@@ -28,7 +29,7 @@ partial class OrdersDbContextModelSnapshot : ModelSnapshot
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-        modelBuilder.Entity("ModularMonolith.Modules.Orders.Domain.Order", b =>
+        modelBuilder.Entity("ModularMonolith.Modules.Orders.Domain.Entities.Order", b =>
             {
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
@@ -61,9 +62,9 @@ partial class OrdersDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("orders", "orders");
             });
 
-        modelBuilder.Entity("ModularMonolith.Modules.Orders.Domain.Order", b =>
+        modelBuilder.Entity("ModularMonolith.Modules.Orders.Domain.Entities.Order", b =>
             {
-                b.OwnsMany("ModularMonolith.Modules.Orders.Domain.OrderLine", "Lines", b1 =>
+                b.OwnsMany("ModularMonolith.Modules.Orders.Domain.Entities.OrderLine", "Lines", b1 =>
                     {
                         b1.Property<Guid>("OrderId")
                             .HasColumnType("uuid");

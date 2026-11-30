@@ -5,11 +5,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ModularMonolith.Contracts.ModuleName.Requests;
 using ModularMonolith.Contracts.ModuleName.Responses;
-using ModularMonolith.Modules.ModuleName.Api;
+using ModularMonolith.Modules.ModuleName.Api.Controllers.V1;
 using ModularMonolith.SharedKernel.Api.Controllers;
 using NSubstitute;
 
-using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.EntityName;
+using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.Entities.EntityName;
 
 namespace ModularMonolith.Modules.ModuleName.ApiTests;
 

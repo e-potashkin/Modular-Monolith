@@ -2,9 +2,10 @@ using System.Reflection;
 using ErrorOr;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 
-using ModularMonolith.Modules.Orders.Domain;
+using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Domain.Errors;
 
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
+using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.UnitTests;
 
@@ -15,7 +16,7 @@ namespace ModularMonolith.Modules.Orders.UnitTests;
 public sealed class OrderErrorsTests
 {
     private static readonly Type? Catalog =
-        typeof(Aggregate).Assembly.GetType("ModularMonolith.Modules.Orders.Domain.OrderErrors");
+        typeof(Aggregate).Assembly.GetType("ModularMonolith.Modules.Orders.Domain.Errors.OrderErrors");
 
     [Test]
     public async Task The_catalog_is_a_public_static_class_of_the_domain_layer()

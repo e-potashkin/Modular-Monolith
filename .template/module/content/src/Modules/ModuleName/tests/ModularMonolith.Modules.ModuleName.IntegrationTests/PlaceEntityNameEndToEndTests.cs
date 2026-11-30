@@ -11,11 +11,10 @@ using Microsoft.Extensions.Hosting;
 using ModularMonolith.Contracts.ModuleName.Requests;
 using ModularMonolith.Contracts.ModuleName.Responses;
 using ModularMonolith.Modules.ModuleName.Api;
-using ModularMonolith.Modules.ModuleName.Application;
+using ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;
 using ModularMonolith.SharedKernel.Api.Modules;
 using ModularMonolith.SharedKernel.Application;
-
-using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.EntityName;
+using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.Entities.EntityName;
 
 namespace ModularMonolith.Modules.ModuleName.IntegrationTests;
 

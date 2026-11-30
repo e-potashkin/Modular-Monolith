@@ -1,6 +1,6 @@
 using ModularMonolith.SharedKernel.Domain.Abstractions;
 
-namespace ModularMonolith.Modules.Orders.Domain;
+namespace ModularMonolith.Modules.Orders.Domain.Events;
 
 /// <summary>Raised when an order is confirmed.</summary>
 /// <param name="OrderId">The identifier of the confirmed order.</param>

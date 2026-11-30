@@ -14,6 +14,7 @@ public static class ModuleBoundaryRules
     public const string DomainPurityRule = "R2 domain purity";
     public const string IsolationRule = "R3 module isolation";
     public const string ApplicationLayeringRule = "R4 application layering";
+    public const string FolderLayoutRule = "R5 folder layout";
 
     private const string ModulesSegment = ".Modules.";
     private const string SharedKernelInfrastructure = "ModularMonolith.SharedKernel.Infrastructure";
@@ -150,6 +151,78 @@ public static class ModuleBoundaryRules
                     .Where(include => include.Length > 0)
                     .Select(include => Path.GetFileNameWithoutExtension(FileNameOf(include)))],
                 StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// Every module groups its layers the same way, and the folder path is the namespace. A reader
+    /// who learns one module finds the next without looking; see <c>.claude/rules/csharp.md</c>.
+    /// </summary>
+    /// <param name="moduleRoot">A module's folder under <c>src/Modules</c>.</param>
+    /// <returns>One message per violation.</returns>
+    public static IReadOnlyList<string> CheckFolderLayout(string moduleRoot)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(moduleRoot);
+
+        var module = new DirectoryInfo(moduleRoot).Name;
+        var violations = new List<string>();
+
+        foreach (var file in SourceFilesOf(moduleRoot))
+        {
+            var project = ProjectFolderOf(file, moduleRoot);
+            if (project is null || !project.Contains($".Modules.{module}.", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var declared = DeclaredNamespaceOf(file);
+            if (declared is null)
+            {
+                continue;
+            }
+
+            var expected = ExpectedNamespaceOf(file, moduleRoot, project);
+            if (!string.Equals(declared, expected, StringComparison.Ordinal))
+            {
+                violations.Add(
+                    $"{FolderLayoutRule}: '{Path.GetFileName(file)}' in module '{module}' declares namespace "
+                    + $"'{declared}' but its folder path says '{expected}'.");
+            }
+        }
+
+        return violations;
+    }
+
+    private static IEnumerable<string> SourceFilesOf(string moduleRoot) =>
+        Directory.EnumerateFiles(moduleRoot, "*.cs", SearchOption.AllDirectories)
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !path.Contains($"{Path.DirectorySeparatorChar}tests{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !path.Contains($"{Path.DirectorySeparatorChar}Migrations{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
+
+    private static string? ProjectFolderOf(string file, string moduleRoot)
+    {
+        var rel = Path.GetRelativePath(moduleRoot, file).Split(Path.DirectorySeparatorChar);
+        return rel.Length > 1 ? rel[0] : null;
+    }
+
+    private static string? DeclaredNamespaceOf(string file)
+    {
+        foreach (var line in File.ReadLines(file))
+        {
+            if (line.StartsWith("namespace ", StringComparison.Ordinal))
+            {
+                return line["namespace ".Length..].TrimEnd(';').Trim();
+            }
+        }
+
+        return null;
+    }
+
+    private static string ExpectedNamespaceOf(string file, string moduleRoot, string project)
+    {
+        var parts = Path.GetRelativePath(moduleRoot, file).Split(Path.DirectorySeparatorChar);
+        var folders = parts[1..^1];
+        return folders.Length == 0 ? project : project + "." + string.Join('.', folders);
     }
 
     private static string FileNameOf(string path) => path.Replace('\\', '/').Split('/')[^1];

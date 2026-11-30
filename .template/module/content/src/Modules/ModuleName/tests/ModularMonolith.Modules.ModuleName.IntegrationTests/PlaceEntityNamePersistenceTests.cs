@@ -1,9 +1,10 @@
 // SAMPLE: delete this file when you build your own module.
 using Microsoft.EntityFrameworkCore;
-using ModularMonolith.Modules.ModuleName.Application;
+using ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;
 using ModularMonolith.Modules.ModuleName.Infrastructure;
-
-using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.EntityName;
+using ModularMonolith.Modules.ModuleName.Infrastructure.Persistence;
+using ModularMonolith.SharedKernel.Infrastructure.Persistence;
+using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.Entities.EntityName;
 
 namespace ModularMonolith.Modules.ModuleName.IntegrationTests;
 
@@ -28,7 +29,7 @@ public sealed class PlaceEntityNamePersistenceTests
         ModuleNameDatabase.SkipIfUnavailable();
 
         await using var context = ModuleNameDatabase.NewContext();
-        var handler = new PlaceEntityNameCommandHandler(new EntityNameRepository(context), context);
+        var handler = new PlaceEntityNameCommandHandler(new Repository<Aggregate>(context), context);
         var placedOn = DateTimeOffset.UtcNow;
 
         var result = await handler.Handle(new PlaceEntityNameCommand("reference-1", placedOn), cancellationToken);

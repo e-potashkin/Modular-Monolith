@@ -1,4 +1,4 @@
-namespace ModularMonolith.Modules.Orders.Domain;
+namespace ModularMonolith.Modules.Orders.Domain.Entities;
 
 /// <summary>Where an order stands in its lifecycle.</summary>
 public enum OrderStatus

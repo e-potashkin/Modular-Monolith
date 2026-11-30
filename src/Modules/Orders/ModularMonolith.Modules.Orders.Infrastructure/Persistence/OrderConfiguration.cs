@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using ModularMonolith.Modules.Orders.Domain;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
+using ModularMonolith.Modules.Orders.Domain.Entities;
+using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
-namespace ModularMonolith.Modules.Orders.Infrastructure;
+namespace ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 
 /// <summary>Maps the order aggregate into the module's own schema.</summary>
 public sealed class OrderConfiguration : IEntityTypeConfiguration<Aggregate>

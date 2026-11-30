@@ -172,6 +172,42 @@ public sealed class ModuleBoundaryTests
     }
 
     [Test]
+    public async Task Folder_layout_flags_a_namespace_that_does_not_follow_its_folder()
+    {
+        var scratch = Directory.CreateTempSubdirectory("mm-layout-");
+        try
+        {
+            var moduleRoot = Path.Combine(scratch.FullName, "Sample");
+            var project = Path.Combine(moduleRoot, "ModularMonolith.Modules.Sample.Domain", "Entities");
+            Directory.CreateDirectory(project);
+            File.WriteAllText(
+                Path.Combine(project, "Thing.cs"),
+                "namespace ModularMonolith.Modules.Sample.Domain;\n\npublic sealed class Thing;\n");
+
+            var violations = ModuleBoundaryRules.CheckFolderLayout(moduleRoot);
+
+            await Assert.That(violations).Count().IsEqualTo(1);
+            await Assert.That(violations[0]).Contains("Thing.cs");
+            await Assert.That(violations[0]).Contains(ModuleBoundaryRules.FolderLayoutRule);
+        }
+        finally
+        {
+            scratch.Delete(recursive: true);
+        }
+    }
+
+    [Test]
+    public async Task Folder_layout_holds_for_every_module_on_disk()
+    {
+        var modules = Path.Combine(RepositoryRoot(), "src", "Modules");
+        var violations = Directory.GetDirectories(modules)
+            .SelectMany(ModuleBoundaryRules.CheckFolderLayout)
+            .ToList();
+
+        await Assert.That(violations).IsEmpty().Because(string.Join("; ", violations));
+    }
+
+    [Test]
     public async Task Application_layering_holds_for_every_module_project_on_disk()
     {
         var dependencies = ModuleBoundaryRules.ProjectDependencies(

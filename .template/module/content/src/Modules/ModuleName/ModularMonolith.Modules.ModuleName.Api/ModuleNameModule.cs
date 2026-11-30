@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+
 using ModularMonolith.Modules.ModuleName.Application;
 using ModularMonolith.Modules.ModuleName.Infrastructure;
 using ModularMonolith.SharedKernel.Api.Modules;

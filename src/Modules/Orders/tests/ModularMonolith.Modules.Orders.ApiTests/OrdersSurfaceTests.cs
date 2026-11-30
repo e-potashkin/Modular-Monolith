@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
 using ModularMonolith.Contracts.Orders.Requests;
 using ModularMonolith.Modules.Orders.Api;
+using ModularMonolith.Modules.Orders.Api.Controllers.V1;
 using ModularMonolith.SharedKernel.Api.Controllers;
 
 namespace ModularMonolith.Modules.Orders.ApiTests;

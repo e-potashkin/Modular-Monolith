@@ -83,6 +83,12 @@ the short rule set; those carry the reasoning. Where the two disagree, this file
 file is the thing to correct.
 
 
+- **Where a file goes.** Every module groups its layers the same way: `Domain/{Entities,Events,
+  Errors}`, `Application/{Commands,Queries}/<UseCase>/` with `Common/` for what a use case shares,
+  `Infrastructure/Persistence/`, `Api/Controllers/V<n>/`. The folder path is the namespace. One
+  folder per use case, named for the use case. The error catalog is Domain, not Application. A
+  folder appears when it holds something, not in advance. Detail and reasoning:
+  [`.claude/rules/csharp.md`](.claude/rules/csharp.md).
 - **Errors.** Handlers return `ErrorOr<T>`; no exceptions for expected failures. `ApiController`
   maps error type to status code, puts `code` in the `ProblemDetails` extensions and folds
   validation failures into `ValidationProblemDetails`. Do not map status codes in a module.

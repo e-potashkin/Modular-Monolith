@@ -2,9 +2,9 @@
 using ErrorOr;
 using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
-using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.EntityName;
+using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.Entities.EntityName;
 
-namespace ModularMonolith.Modules.ModuleName.Application;
+namespace ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;
 
 /// <summary>Places the aggregate. It returns a result and does not validate: the validation behaviour already did.</summary>
 /// <param name="repository">Stores the aggregate.</param>

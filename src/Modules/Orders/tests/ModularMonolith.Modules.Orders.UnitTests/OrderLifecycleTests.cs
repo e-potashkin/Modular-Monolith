@@ -1,4 +1,5 @@
-using ModularMonolith.Modules.Orders.Domain;
+using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Domain.Events;
 
 namespace ModularMonolith.Modules.Orders.UnitTests;
 

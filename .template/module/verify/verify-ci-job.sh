@@ -245,7 +245,7 @@ AGG="$(find "$SCRATCH/broken/src/SharedKernel" -name AggregateRoot.cs -print -qu
 [ -n "$AGG" ] || fail "test setup: AggregateRoot.cs not found in the scratch copy"
 grep -q 'void Raise(' "$AGG" || fail "test setup: AggregateRoot.Raise not found"
 sed -i.bak 's/void Raise(/void RaiseRenamed(/' "$AGG" && rm -f "$AGG.bak"
-grep -q "aggregate.Raise(" "$REPO/.template/module/content/src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Domain/EntityName.cs" \
+grep -q "aggregate.Raise(" "$REPO/.template/module/content/src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Domain/Entities/EntityName.cs" \
   || fail "test setup: the template no longer calls Raise; pick another shared member"
 
 set +e; NOUT="$(cd "$SCRATCH/broken" && PATH="$SHIM:$PATH" bash "$SCRATCH/broken/$JOB_SCRIPT_REL" 2>&1)"; NCODE=$?; set -e

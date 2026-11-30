@@ -1,4 +1,4 @@
-using ModularMonolith.Modules.ModuleName.Application;
+using ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;
 
 namespace ModularMonolith.Modules.ModuleName.UnitTests;
 

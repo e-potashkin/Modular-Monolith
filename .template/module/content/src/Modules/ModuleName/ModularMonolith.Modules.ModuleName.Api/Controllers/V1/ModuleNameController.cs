@@ -3,10 +3,10 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ModularMonolith.Contracts.ModuleName.Requests;
 using ModularMonolith.Contracts.ModuleName.Responses;
-using ModularMonolith.Modules.ModuleName.Application;
+using ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;
 using ModularMonolith.SharedKernel.Api.Controllers;
 
-namespace ModularMonolith.Modules.ModuleName.Api;
+namespace ModularMonolith.Modules.ModuleName.Api.Controllers.V1;
 
 /// <summary>
 /// The example endpoint. It sits on the shared base controller, which renders errors in one

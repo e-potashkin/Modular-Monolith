@@ -6,10 +6,10 @@ using ModularMonolith.Modules.Orders.Application.Commands.CancelOrder;
 using ModularMonolith.Modules.Orders.Application.Commands.ConfirmOrder;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 using ModularMonolith.Modules.Orders.Application.Queries.GetOrder;
-using ModularMonolith.Modules.Orders.Domain;
+using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.SharedKernel.Api.Controllers;
 
-namespace ModularMonolith.Modules.Orders.Api;
+namespace ModularMonolith.Modules.Orders.Api.Controllers.V1;
 
 /// <summary>
 /// The orders endpoints: place, read, confirm and cancel. They sit on the shared base controller,

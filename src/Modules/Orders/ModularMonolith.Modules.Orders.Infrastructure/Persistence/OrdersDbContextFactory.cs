@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using ModularMonolith.SharedKernel.Infrastructure.Persistence;
 
-namespace ModularMonolith.Modules.Orders.Infrastructure;
+namespace ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 
 /// <summary>Lets the EF Core command-line tools build the module's context without running the host.</summary>
 public sealed class OrdersDbContextFactory : IDesignTimeDbContextFactory<OrdersDbContext>

@@ -8,10 +8,11 @@ using Microsoft.Extensions.DependencyInjection;
 using MockQueryable;
 using ModularMonolith.Contracts.Orders.Requests;
 using ModularMonolith.Modules.Orders.Application.Queries.GetOrder;
-using ModularMonolith.Modules.Orders.Domain;
+using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Domain.Errors;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
-using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
+using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.ApiTests;
 

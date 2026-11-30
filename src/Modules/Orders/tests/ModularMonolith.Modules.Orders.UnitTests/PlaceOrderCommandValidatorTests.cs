@@ -1,6 +1,6 @@
 using FluentValidation.Results;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
-using ModularMonolith.Modules.Orders.Domain;
+using ModularMonolith.Modules.Orders.Domain.Entities;
 
 namespace ModularMonolith.Modules.Orders.UnitTests;
 

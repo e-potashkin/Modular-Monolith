@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ModularMonolith.Modules.ModuleName.Infrastructure;
-using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.EntityName;
+using ModularMonolith.Modules.ModuleName.Infrastructure.Persistence;
+using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.Entities.EntityName;
 
 namespace ModularMonolith.Modules.ModuleName.IntegrationTests;
 

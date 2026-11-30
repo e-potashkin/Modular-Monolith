@@ -1,5 +1,7 @@
 using ModularMonolith.Modules.ModuleName.Api;
+using ModularMonolith.Modules.ModuleName.Api.Controllers.V1;
 using ModularMonolith.Modules.ModuleName.Infrastructure;
+using ModularMonolith.Modules.ModuleName.Infrastructure.Persistence;
 using ModularMonolith.SharedKernel.Api.Modules;
 
 namespace ModularMonolith.Modules.ModuleName.ApiTests;

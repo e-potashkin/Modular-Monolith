@@ -1,7 +1,8 @@
 using ErrorOr;
+using ModularMonolith.Modules.Orders.Domain.Events;
 using ModularMonolith.SharedKernel.Domain.Abstractions;
 
-namespace ModularMonolith.Modules.Orders.Domain;
+namespace ModularMonolith.Modules.Orders.Domain.Entities;
 
 /// <summary>
 /// The order aggregate root. It owns its lines, is built only through <see cref="Place"/>, and
