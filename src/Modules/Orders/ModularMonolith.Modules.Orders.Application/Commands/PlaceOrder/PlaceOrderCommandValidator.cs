@@ -17,7 +17,14 @@ public sealed class PlaceOrderCommandValidator : AbstractValidator<PlaceOrderCom
     /// <summary>Declares the rules.</summary>
     public PlaceOrderCommandValidator()
     {
-        RuleFor(command => command.Reference).NotEmpty().MaximumLength(Aggregate.ReferenceMaxLength);
+        // Each rule carries its own message, because each is a separate failure the caller can
+        // meet on its own — and the contract publishes what the caller receives, so a message the
+        // validator does not produce is a contract the service cannot honour.
+        RuleFor(command => command.Reference)
+            .NotEmpty()
+            .WithMessage("A caller reference is required.")
+            .MaximumLength(Aggregate.ReferenceMaxLength)
+            .WithMessage($"A caller reference is at most {Aggregate.ReferenceMaxLength} characters.");
 
         RuleFor(command => command.Lines)
             .NotEmpty()
@@ -30,7 +37,9 @@ public sealed class PlaceOrderCommandValidator : AbstractValidator<PlaceOrderCom
             .WithMessage($"An order carries at most {MaxLines} order lines.");
 
         RuleForEach(command => command.Lines)
-            .ChildRules(line => line.RuleFor(l => l.Quantity).InclusiveBetween(MinQuantity, MaxQuantity));
+            .ChildRules(line => line.RuleFor(l => l.Quantity)
+                .InclusiveBetween(MinQuantity, MaxQuantity)
+                .WithMessage($"A quantity must be a whole number between {MinQuantity} and {MaxQuantity}."));
 
         RuleFor(command => command.Lines)
             .Custom((lines, context) =>

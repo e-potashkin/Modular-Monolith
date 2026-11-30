@@ -105,7 +105,7 @@ paths:
                   summary: The reference already names a different order (AC-04c)
                   value:
                     type: "https://tools.ietf.org/html/rfc9110#section-15.5.10"
-                    title: "This caller reference already names a different order."
+                    title: "This reference already names a different order."
                     status: 409
                     code: "Orders.ReferenceAlreadyUsed"
                 theMarkCouldNotBeCleared:
@@ -124,7 +124,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
               example:
-                title: "The order was stored, but its follow-up work did not finish."
+                title: "The order is stored, but its follow-up work is incomplete. Retry the same request."
                 status: 500
                 code: "Orders.FollowUpIncomplete"
                 orderId: "0199a0d0-1111-7000-8000-000000000001"
@@ -226,7 +226,7 @@ components:
           schema:
             $ref: '#/components/schemas/ProblemDetails'
           example:
-            title: "No order carries that identifier."
+            title: "No order has the requested identifier."
             status: 404
             code: "Orders.OrderNotFound"
 
@@ -248,7 +248,7 @@ components:
             stateForbidsTheMove:
               summary: The order's state forbids the move (AC-06)
               value:
-                title: "A confirmed order can no longer be cancelled."
+                title: "The order's current status does not allow this change."
                 status: 409
                 code: "Orders.StateTransitionNotAllowed"
             changedConcurrently:
@@ -280,8 +280,8 @@ components:
                 title: "One or more validation errors occurred."
                 status: 400
                 errors:
-                  Reference: ["The caller reference must not be blank and must be at most 64 characters."]
-                  "Lines[0].Quantity": ["The quantity must be a whole number between 1 and 10000."]
+                  Reference: ["A caller reference is required."]
+                  "Lines[0].Quantity": ["A quantity must be a whole number between 1 and 10000."]
             repeatedProduct:
               summary: One product named on two lines (AC-02b)
               value:
