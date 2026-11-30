@@ -4,7 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
-using ModularMonolith.SharedKernel.Infrastructure.Persistence;
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
 
 namespace ModularMonolith.Modules.Orders.Application;
@@ -23,7 +22,7 @@ namespace ModularMonolith.Modules.Orders.Application;
 public sealed class PlaceOrderCommandHandler(
     IRepository<Aggregate> repository,
     IUnitOfWork unitOfWork,
-    DomainEventDispatchResult dispatchResult,
+    IDomainEventDispatchResult dispatchResult,
     IServiceScopeFactory scopeFactory,
     TimeProvider timeProvider,
     ILogger<PlaceOrderCommandHandler> logger)

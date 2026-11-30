@@ -142,6 +142,47 @@ public sealed class ModuleBoundaryTests
     }
 
     [Test]
+    public async Task Application_layering_flags_a_module_application_that_reaches_the_shared_infrastructure()
+    {
+        var dependencies = new Dictionary<string, IReadOnlyCollection<string>>
+        {
+            [OrdersApp] = ["ModularMonolith.SharedKernel.Infrastructure"],
+        };
+
+        var violations = ModuleBoundaryRules.CheckApplicationLayering(dependencies);
+
+        await Assert.That(violations).Count().IsEqualTo(1);
+        await Assert.That(violations[0]).Contains("Orders");
+        await Assert.That(violations[0]).Contains("SharedKernel.Infrastructure");
+        await Assert.That(violations[0]).Contains(ModuleBoundaryRules.ApplicationLayeringRule);
+    }
+
+    [Test]
+    public async Task Application_layering_allows_the_shared_application_and_leaves_other_layers_alone()
+    {
+        var dependencies = new Dictionary<string, IReadOnlyCollection<string>>
+        {
+            [OrdersApp] = ["ModularMonolith.SharedKernel.Application", "ModularMonolith.Modules.Orders.Domain"],
+
+            // Infrastructure is where persistence belongs; the rule is about the application layer.
+            ["ModularMonolith.Modules.Orders.Infrastructure"] = ["ModularMonolith.SharedKernel.Infrastructure"],
+        };
+
+        await Assert.That(ModuleBoundaryRules.CheckApplicationLayering(dependencies)).IsEmpty();
+    }
+
+    [Test]
+    public async Task Application_layering_holds_for_every_module_project_on_disk()
+    {
+        var dependencies = ModuleBoundaryRules.ProjectDependencies(
+            Path.Combine(RepositoryRoot(), "src", "Modules"));
+
+        var violations = ModuleBoundaryRules.CheckApplicationLayering(dependencies);
+
+        await Assert.That(violations).IsEmpty().Because(string.Join("; ", violations));
+    }
+
+    [Test]
     public async Task Isolation_holds_for_every_module_project_on_disk()
     {
         // Read from the csproj files, not from GetReferencedAssemblies: the compiler keeps only

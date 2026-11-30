@@ -6,8 +6,8 @@ using MockQueryable;
 using ModularMonolith.Modules.Orders.Application;
 using ModularMonolith.Modules.Orders.Domain;
 using ModularMonolith.SharedKernel.Application;
+using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
-using ModularMonolith.SharedKernel.Infrastructure.Persistence;
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
 
 namespace ModularMonolith.Modules.Orders.UnitTests;
@@ -77,7 +77,7 @@ public sealed class PlaceOrderTests
             .AddSingleton<IUnitOfWork>(unitOfWork)
 
             // The host registers the dispatcher's outcome scoped; no dispatcher runs here, so it stays empty.
-            .AddScoped<DomainEventDispatchResult>()
+            .AddScoped<IDomainEventDispatchResult, NoDispatchFailures>()
             .AddSingleton<TimeProvider>(new FixedTimeProvider(Now))
             .BuildServiceProvider();
 
@@ -105,6 +105,14 @@ public sealed class PlaceOrderTests
         public void Add(Aggregate aggregate) => Added.Add(aggregate);
 
         public void Remove(Aggregate aggregate) => Added.Remove(aggregate);
+    }
+
+    /// <summary>A dispatch outcome with nothing to report: these tests never fail a handler.</summary>
+    private sealed class NoDispatchFailures : IDomainEventDispatchResult
+    {
+        public int Succeeded => 0;
+
+        public IReadOnlyList<DomainEventHandlerFailure> Failures => [];
     }
 
     private sealed class FakeUnitOfWork : IUnitOfWork

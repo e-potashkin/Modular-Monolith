@@ -13,8 +13,11 @@ public static class ModuleBoundaryRules
     public const string WiringRule = "R1 wiring completeness";
     public const string DomainPurityRule = "R2 domain purity";
     public const string IsolationRule = "R3 module isolation";
+    public const string ApplicationLayeringRule = "R4 application layering";
 
     private const string ModulesSegment = ".Modules.";
+    private const string SharedKernelInfrastructure = "ModularMonolith.SharedKernel.Infrastructure";
+
     private static readonly string[] InternalLayers = ["Domain", "Application", "Infrastructure", "Api"];
     private static readonly string[] ForbiddenInDomain = ["MediatR", "Microsoft.EntityFrameworkCore"];
 
@@ -65,6 +68,34 @@ public static class ModuleBoundaryRules
                     && !string.Equals(other, module, StringComparison.Ordinal)
                     && InternalLayers.Contains(LayerOf(dependency)))
                 .Select(dependency => $"{IsolationRule}: module '{module}' ({assembly}) references '{dependency}', another module's internals."));
+        }
+
+        return violations;
+    }
+
+    /// <summary>
+    /// A module's Application project does not reference the shared kernel's Infrastructure. The
+    /// application layer depends on abstractions, not on the persistence that implements them —
+    /// EF Core itself reaches it by decision (ADR-0006), which is a package, not this project.
+    /// </summary>
+    /// <param name="dependenciesByProject">Project name to the names of the projects it references.</param>
+    /// <returns>One message per violation.</returns>
+    public static IReadOnlyList<string> CheckApplicationLayering(
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>> dependenciesByProject)
+    {
+        ArgumentNullException.ThrowIfNull(dependenciesByProject);
+
+        var violations = new List<string>();
+        foreach (var (project, dependencies) in dependenciesByProject)
+        {
+            if (ModuleOf(project) is not { } module || !string.Equals(LayerOf(project), "Application", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            violations.AddRange(dependencies
+                .Where(dependency => string.Equals(dependency, SharedKernelInfrastructure, StringComparison.Ordinal))
+                .Select(_ => $"{ApplicationLayeringRule}: module '{module}' ({project}) references '{SharedKernelInfrastructure}'; the application layer depends on abstractions, not on persistence."));
         }
 
         return violations;

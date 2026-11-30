@@ -8,6 +8,7 @@ using MockQueryable;
 using ModularMonolith.Modules.Orders.Api;
 using ModularMonolith.Modules.Orders.Application;
 using ModularMonolith.SharedKernel.Application;
+using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
 using ModularMonolith.SharedKernel.Infrastructure.Persistence;
 using NSubstitute;
@@ -59,6 +60,8 @@ internal sealed class OrdersApiHost : IAsyncDisposable
         builder.Services.AddScoped(_ => repository);
         builder.Services.AddScoped(_ => Substitute.For<IUnitOfWork>());
         builder.Services.AddScoped<DomainEventDispatchResult>();
+        builder.Services.AddScoped<IDomainEventDispatchResult>(provider =>
+            provider.GetRequiredService<DomainEventDispatchResult>());
         builder.Services.AddApi();
         builder.Services.AddControllers()
             .AddApplicationPart(typeof(OrdersController).Assembly)
