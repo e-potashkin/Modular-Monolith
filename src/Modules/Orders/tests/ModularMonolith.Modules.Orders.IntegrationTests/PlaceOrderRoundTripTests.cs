@@ -116,9 +116,9 @@ public sealed class PlaceOrderRoundTripTests
         await Assert.That(retry.IsError).IsFalse();
 
         // Two, the budget: the tracked read that finds the order by its reference, and the write
-        // that clears the mark once the handler has succeeded. The re-raise issues no command of
-        // its own — raising an event dirties no column — and the save it needs to re-enter the
-        // dispatcher is the same save that clears the mark.
+        // that clears the mark once the handler has succeeded. The handler calls SaveChanges twice
+        // — once to re-enter the dispatcher, once to clear the mark — but the first dirties no
+        // column, because raising an event changes none, so it issues no statement to count.
         await Assert.That(counter.RoundTrips).IsEqualTo(2);
     }
 

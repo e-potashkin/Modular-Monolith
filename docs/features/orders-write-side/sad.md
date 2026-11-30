@@ -545,7 +545,7 @@ sequenceDiagram
         end
     end
     Host-->>Caller: the outcome of the move
-    Note over Caller,DB: the unfinished-follow-up mark of AC-13b is written by the placement path alone;<br/>a failed transition is retried by sending the move again
+    Note over Caller,DB: the unfinished-follow-up mark of AC-13b is written by the placement path alone;<br/>a failed transition has no retry route — AC-06 refuses the repeated move,<br/>so the answer names the move as stored and promises nothing further
 ```
 
 **Critical flow 5: two transitions racing on one order**

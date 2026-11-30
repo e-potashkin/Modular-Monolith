@@ -449,7 +449,6 @@ components:
             - Orders.OrderChangedConcurrently
             - Orders.FollowUpIncomplete
             - Orders.TransitionFollowUpIncomplete
-            - Orders.DuplicateProduct
       additionalProperties: true
 
     ValidationProblemDetails:

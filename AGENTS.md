@@ -132,7 +132,8 @@ file is the thing to correct.
   deployment adds its own. The shared `ApiController` carries `[Authorize]`, so every module
   endpoint requires an authenticated caller unless it opts out. The Orders example opts out on every
   endpoint with `[AllowAnonymous]`, by a deliberate decision: an example nobody can call teaches
-  nothing. That decision covers that controller only; anything else keeps the closed default, and
+  nothing. The same decision, for the same reason, covers the sample endpoint the generator emits,
+  which its author deletes along with the sample; anything else keeps the closed default, and
   `[AllowAnonymous]` is never added just to make a test pass.
 - **Style is enforced by the build.** StyleCop runs through `StyleCop.ruleset` at the repository
   root, and `TreatWarningsAsErrors` makes every violation an error. Change a severity in the

@@ -66,10 +66,19 @@ command twice and asserting one row. See `.claude/rules/system-design.md` and
 
 ## The sample's domain event
 
-The example aggregate raises a domain event when it is placed. Nothing dispatches it yet: the
-shared kernel carries `IDomainEvent`, `AggregateRoot.Raise`, `DomainEventNotification` and
-`IDomainEventHandler`, and no publisher. The event accumulates on the tracked aggregate and no
-handler runs. Publishing it is a later roadmap step, so do not build a flow that depends on it.
+The example aggregate raises a domain event when it is placed, and the shared kernel's
+`DomainEventDispatchInterceptor` publishes it **after** the unit of work commits — so a handler you
+register for it really runs. Two behaviours to know before you depend on it:
+
+- It **defers while an explicit transaction is open**: the hook fires when the save returns, not
+  when an enclosing transaction commits. The events stay on the aggregates and the first save
+  outside a transaction delivers them.
+- It **clears an aggregate's events before publishing**, so a handler that fails has already lost
+  its event — a retry has to re-raise it.
+
+A handler that throws does not stop the others, and nothing propagates out of the save: the
+failures land on a scoped `IDomainEventDispatchResult`, and **your command handler must read it**
+and return an error if it grew. Nothing else reports them.
 
 ## Where this module's contracts live
 

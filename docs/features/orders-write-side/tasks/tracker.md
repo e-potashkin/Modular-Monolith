@@ -24,5 +24,17 @@
 | T14 | Measure placement and read latency, and placement throughput | tests | Eugene Potashkin | M | T11 | done | COMMIT |
 | T15 | Retarget the generator's parity check away from Orders | docs | Eugene Potashkin | S | — | done | COMMIT |
 | T16 | Remove every sample marker and verify none remains | docs | Eugene Potashkin | S | T11, T15 | done | COMMIT |
+| T17 | Report a transition whose follow-up failed | app | Eugene Potashkin | M | T9 | done | COMMIT |
+| T18 | Close the placement path's four recovery defects | app | Eugene Potashkin | L | T8 | done | COMMIT |
+| T19 | Put the owed-work retry back inside the round-trip budget | app | Eugene Potashkin | S | T18 | done | COMMIT |
+| T20 | Store the product identifier as sent, and reach AC-03's message | infra | Eugene Potashkin | M | T6, T7 | done | COMMIT |
+| T21 | Pin the two AC-02 cases model binding owns | test | Eugene Potashkin | S | T7 | done | COMMIT |
+| T22 | Correct every document the implementation outran | docs | Eugene Potashkin | L | T17, T19, T20 | done | COMMIT |
+
+> **Added at the `review` gate, 2026-11-30.** T17–T22 are the findings from
+> `_review/review-2026-11-30.md` that the owner sent back to `implement` — the nine stage-1
+> findings and the ten documentation corrections. The other fourteen findings are deferred in
+> `spec.md` §8 with an owner and a due stage.
+
 
 **Total:** 16 tasks, ~14.0 person-days.
