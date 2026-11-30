@@ -542,3 +542,75 @@ repository rather than something a person did. A usage metric here would be inve
   false by design. Default now: retarget the check at the throwaway module the automated build
   already generates on every run, and say in `AGENTS.md` that Orders is no longer the parity
   target. — owner: Eugene Potashkin, due: before `sdd:tasks`
+
+### Deferred at the `review` gate, 2026-11-30
+
+Fifteen stage-2 findings from `_review/review-2026-11-30.md` were deferred rather than fixed in
+this change. None of them is an acceptance-criterion gap; each is recorded with an owner and the
+stage it is due by.
+
+- [ ] **F9 — the retry's clearing save is unguarded.** `PlaceOrderCommandHandler.cs:106` saves
+  `ClearFollowUpPending()` with no `try`/`catch`, unlike the identical hazard both transition
+  handlers guard. Two concurrent retries of a pending order, or a retry racing a confirm, give one
+  of them `DbUpdateConcurrencyException` — a bare 500 with no `code`, raised *after* the follow-up
+  work already succeeded. — owner: Eugene Potashkin, due: before `sdd:ship`
+- [ ] **F10 — the `23505` recovery cannot tell the reference index from the order-lines key.**
+  `PlaceOrderCommandHandler.cs:57` keys only on SQLSTATE, so an `order_lines` primary-key violation
+  is treated as a reference race, finds no order, and throws a 500 naming the wrong cause
+  (`:127`). `Order.Place` also carries no at-most-one-line-per-product guard, which
+  `.claude/rules/system-design.md` asks the factory to hold. Reachable whenever the aggregate is
+  built outside the validated pipeline. — owner: Eugene Potashkin, due: before `sdd:ship`
+- [ ] **F11 — events of a unit of work that never committed survive on the tracked aggregate.**
+  `DomainEventDispatchInterceptor` nulls its snapshot on failure but never clears the aggregates'
+  events, and has no `TransactionRolledBack` hook, so a later successful save in the same scope
+  would dispatch them. No path reaches it today; ADR-0001 names it a live trap for this
+  repository. — owner: Tech Lead, due: before roadmap step 5
+- [ ] **F12 — one scoped interceptor holds one snapshot for every module context in the scope.**
+  `DomainEventDispatchInterceptor.cs:23` with `ModuleDataAccess.cs:30-37`. Harmless while one
+  module exists; once two contexts save concurrently in one request scope, the second `Collect`
+  overwrites the first's snapshot. `DomainEventDispatchResult` has the same scope-wide shape, so
+  the absolute `Failures.Count > 0` check would read another module's failures. — owner: Tech
+  Lead, due: before roadmap step 5
+- [ ] **F13 — a domain-event handler failure is recorded and never logged.** The exception is put
+  on the scoped accumulator and nowhere else; the interceptor takes no `ILogger`. — owner: Eugene
+  Potashkin, due: before roadmap step 5
+- [ ] **F14 — AC-08's "can still be confirmed, cancelled" clause is untested.** Only the "read"
+  third is covered; nothing transitions an order with `FollowUpPending = true`, so a future guard
+  on that flag would pass the suite. — owner: Eugene Potashkin, due: before `sdd:ship`
+- [ ] **F15 — the second HTTP e2e flow the test plan promises does not exist.** Confirm and cancel
+  run over HTTP only with persistence substituted, and against the real database only below HTTP,
+  so `sad.md` §6 flow 4 never runs end to end. — owner: Eugene Potashkin, due: before `sdd:ship`
+- [ ] **F16 — AC-14's "platform first" and "reports what it applied" are never exercised with the
+  Orders module present.** The module's migrations are only ever applied directly; the host's
+  `-- migrate` pass is tested with no module registered. §6's claim that `verify-migration.sh`
+  "already runs over every module present" is wrong — it blanks the tracked modules first. Fix the
+  §6 wording or add the test. — owner: Eugene Potashkin, due: before roadmap step 5
+- [ ] **F17 — the Availability NFR row has no measurement.** `sad.md` QG-6 promises a test
+  asserting the readiness-check set is unchanged; nothing asserts it. The fact holds, but §6 ¶1
+  says a target whose measurement is never built is decoration. — owner: Eugene Potashkin, due:
+  before roadmap step 6
+- [ ] **F18 — the ≤3-minute module-suite budget names a per-module CI job that does not exist.**
+  The build runs the whole solution under a 20-minute timeout; the only per-module job builds a
+  generated throwaway. Add a job over `solution-filters/Orders.slnf` or correct §6. — owner:
+  Eugene Potashkin, due: before roadmap step 6
+- [ ] **F19 — the migration-reversibility row names a script that no longer covers Orders**, and
+  the test that does (`OrdersMigrationTests`) asserts only `orders.orders` on the revert, never
+  `orders.order_lines`. — owner: Eugene Potashkin, due: before roadmap step 5
+- [ ] **F27 — AC-03's error is built at the call site, outside the catalog.** `Order.cs:54-56`
+  returns code `Order.NoLines`, off the `Orders.*` shape `OrderErrorsTests` pins, so it escapes
+  both the catalog and its test. — owner: Eugene Potashkin, due: before roadmap step 5
+- [ ] **F28 — two new conventions are half-checked or unchecked.** `CheckFolderLayout` only
+  compares the declared namespace to the folder path, so an aggregate back in the project root or
+  an error catalog in Application would pass R5. The per-layer global usings in
+  `Directory.Build.props` appear in no rule file and have no test. `AGENTS.md` requires a
+  convention's test in the same change. — owner: Eugene Potashkin, due: before roadmap step 5
+- [ ] **F29 — the sample-marker rule's template half passes on a single surviving marker.**
+  `SampleMarkerTests.cs:77-84` asserts only `IsNotEmpty()`, so a template that lost 17 of its 18
+  markers still goes green. — owner: Eugene Potashkin, due: before roadmap step 5
+- [ ] **F30 — minor.** "ADR-000N" names two different documents from one assembly (a feature ADR
+  and a repository ADR) — worst at `ModuleBoundaryRules.cs:87`, a file that outlives the feature
+  folder. Named arguments are missing where two same-typed parameters are passed positionally
+  (`OrdersController.cs:81-87`, `GetOrderQueryHandler.cs:40`). Task ids lead four test summaries,
+  which `.claude/rules/csharp.md:18` forbids. `FollowUpProbe._calls` is an unsynchronised `List`
+  appended from an event handler while its sibling `LogCapture` locks. — owner: Eugene Potashkin,
+  due: before roadmap step 5
