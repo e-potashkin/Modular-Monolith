@@ -10,7 +10,7 @@
 |---|---|---|---|---|---|---|---|
 | T1 | Expose tracked and untracked queryables from the shared repository | infra | Eugene Potashkin | M | — | todo | — |
 | T2 | Dispatch domain events from a SaveChanges interceptor | infra | Eugene Potashkin | L | — | todo | — |
-| T3 | Model the order aggregate, its lines and its placement event | domain | Eugene Potashkin | M | — | todo | — |
+| T3 | Model the order aggregate, its lines and its placement event | domain | Eugene Potashkin | M | — | done | COMMIT |
 | T4 | Add the lifecycle guard and the confirm and cancel moves | domain | Eugene Potashkin | S | T3 | todo | — |
 | T5 | Create the orders table and its unique caller reference, in the module's first migration | migration | Eugene Potashkin | M | T3 | todo | — |
 | T6 | Map the order lines as an owned collection and add their migration | migration | Eugene Potashkin | M | T5 | todo | — |

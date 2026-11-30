@@ -51,7 +51,7 @@
         "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests"
       ],
       "file": "docs/features/orders-write-side/tasks/t3-order-aggregate-and-lines.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T4",

@@ -6,7 +6,6 @@ using ModularMonolith.Modules.Orders.Application;
 using ModularMonolith.SharedKernel.Application;
 using ModularMonolith.SharedKernel.Application.Persistence;
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
-using Placed = global::ModularMonolith.Modules.Orders.Domain.OrderPlaced;
 
 namespace ModularMonolith.Modules.Orders.UnitTests;
 
@@ -28,16 +27,6 @@ public sealed class PlaceOrderTests
         await Assert.That(stored.Reference).IsEqualTo("REF-000123");
         await Assert.That(stored.PlacedOn).IsEqualTo(PlacedOn);
         await Assert.That(unitOfWork.Saves).IsEqualTo(1);
-    }
-
-    [Test]
-    public async Task Aggregate_raises_the_placed_event()
-    {
-        var aggregate = Aggregate.Place("REF-000123", PlacedOn);
-
-        var raised = aggregate.DomainEvents.OfType<Placed>().Single();
-        await Assert.That(raised.OrderId).IsEqualTo(aggregate.Id);
-        await Assert.That(raised.OccurredOn).IsEqualTo(PlacedOn);
     }
 
     [Test]

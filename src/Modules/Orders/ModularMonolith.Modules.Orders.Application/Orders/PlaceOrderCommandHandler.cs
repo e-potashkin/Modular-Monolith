@@ -1,5 +1,6 @@
 // SAMPLE: delete this file when you build your own module.
 using ErrorOr;
+using ModularMonolith.Modules.Orders.Domain;
 using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
@@ -15,7 +16,15 @@ public sealed class PlaceOrderCommandHandler(IRepository<Aggregate> repository, 
     /// <inheritdoc />
     public async Task<ErrorOr<Guid>> Handle(PlaceOrderCommand request, CancellationToken cancellationToken)
     {
-        var aggregate = Aggregate.Place(request.Reference, request.PlacedOn);
+        // Interim: a single placeholder line keeps the sample command compiling. The placement
+        // command carries real lines in T7/T8, which replace this.
+        var placed = Aggregate.Place(request.Reference, [new OrderLine(Guid.CreateVersion7(), 1)], request.PlacedOn);
+        if (placed.IsError)
+        {
+            return placed.Errors;
+        }
+
+        var aggregate = placed.Value;
         repository.Add(aggregate);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

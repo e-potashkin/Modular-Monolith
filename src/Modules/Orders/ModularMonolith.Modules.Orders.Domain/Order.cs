@@ -1,22 +1,25 @@
-// SAMPLE: delete this file when you build your own module.
+using ErrorOr;
 using ModularMonolith.SharedKernel.Domain.Abstractions;
 
 namespace ModularMonolith.Modules.Orders.Domain;
 
 /// <summary>
-/// The example aggregate root. It shows four conventions: an identifier generated in the
-/// application, a string bounded by a stated limit, a timestamp that carries an offset, and a
-/// domain event raised by the aggregate rather than by the handler.
+/// The order aggregate root. It owns its lines, is built only through <see cref="Place"/>, and
+/// changes only through named methods.
 /// </summary>
 public class Order : AggregateRoot
 {
     /// <summary>The longest reference the module accepts.</summary>
     public const int ReferenceMaxLength = 64;
 
-    private Order(string reference, DateTimeOffset placedOn)
+    private readonly List<OrderLine> _lines = [];
+
+    private Order(string reference, IReadOnlyCollection<OrderLine> lines, DateTimeOffset placedOn)
     {
         Reference = reference;
         PlacedOn = placedOn;
+        Status = OrderStatus.Placed;
+        _lines.AddRange(lines);
     }
 
     // Required by EF Core when it materialises a stored row.
@@ -25,36 +28,45 @@ public class Order : AggregateRoot
         Reference = string.Empty;
     }
 
-    /// <summary>The caller's reference for this item.</summary>
+    /// <summary>The caller's reference for this order.</summary>
     public string Reference { get; private set; }
 
-    /// <summary>When the item was placed. The value keeps its offset.</summary>
+    /// <summary>When the order was placed. The value keeps its offset.</summary>
     public DateTimeOffset PlacedOn { get; private set; }
 
-    /// <summary>Creates the aggregate and records that it was placed.</summary>
-    /// <remarks>
-    /// <b>This example is deliberately not idempotent.</b> Two identical requests create two rows:
-    /// <c>Reference</c> reads like a natural business key but carries no unique index, and nothing
-    /// checks before inserting. The sample is kept at its smallest, so it shows the layers rather
-    /// than every rule.
-    /// <para>
-    /// A real retryable command must not copy that. <c>.claude/rules/system-design.md</c> requires
-    /// a natural unique business key or a check before executing, and
-    /// <c>.claude/rules/testing.md</c> requires a test that runs the command twice and asserts one
-    /// row. Add the unique index in a migration and return a conflict error on the second call.
-    /// </para>
-    /// </remarks>
-    /// <param name="reference">The caller's reference.</param>
-    /// <param name="placedOn">When the item was placed.</param>
-    /// <returns>The new aggregate, carrying an <see cref="OrderPlaced"/> event.</returns>
-    public static Order Place(string reference, DateTimeOffset placedOn)
-    {
-        var aggregate = new Order(reference, placedOn);
+    /// <summary>Where the order stands in its lifecycle.</summary>
+    public OrderStatus Status { get; private set; }
 
-        // The event is raised here because that is where the rule lives. Nothing dispatches
-        // it yet: the shared kernel has the abstractions and no dispatcher, so the event
-        // accumulates on the tracked aggregate. Publishing it is a later roadmap step.
-        aggregate.Raise(new OrderPlaced(aggregate.Id, placedOn));
-        return aggregate;
+    /// <summary>Whether a follow-up for this order is still owed.</summary>
+    public bool FollowUpPending { get; private set; }
+
+    /// <summary>The lines the order carries. Mutation goes through the root.</summary>
+    public IReadOnlyCollection<OrderLine> Lines => _lines;
+
+    /// <summary>Creates an order and records that it was placed.</summary>
+    /// <param name="reference">The caller's reference.</param>
+    /// <param name="lines">The lines the order carries. At least one is required.</param>
+    /// <param name="placedOn">When the order was placed.</param>
+    /// <returns>The new order carrying an <see cref="OrderPlaced"/> event, or a validation error when there are no lines.</returns>
+    public static ErrorOr<Order> Place(string reference, IReadOnlyCollection<OrderLine> lines, DateTimeOffset placedOn)
+    {
+        if (lines.Count == 0)
+        {
+            return Error.Validation(
+                code: "Order.NoLines",
+                description: "An order needs at least one order line.");
+        }
+
+        var order = new Order(reference, lines, placedOn);
+
+        // Nothing dispatches the event yet: the shared kernel has no dispatcher, so it accumulates.
+        order.Raise(new OrderPlaced(order.Id, placedOn, [.. order._lines]));
+        return order;
     }
+
+    /// <summary>Records that a follow-up for this order is owed.</summary>
+    public void MarkFollowUpPending() => FollowUpPending = true;
+
+    /// <summary>Records that the owed follow-up was handled.</summary>
+    public void ClearFollowUpPending() => FollowUpPending = false;
 }

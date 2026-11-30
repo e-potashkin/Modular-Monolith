@@ -1,6 +1,7 @@
 // SAMPLE: delete this file when you build your own module.
 using Microsoft.EntityFrameworkCore;
 using ModularMonolith.Modules.Orders.Application;
+using ModularMonolith.Modules.Orders.Domain;
 using ModularMonolith.Modules.Orders.Infrastructure;
 
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
@@ -77,7 +78,10 @@ public sealed class PlaceOrderPersistenceTests
         OrdersDatabase.SkipIfUnavailable();
 
         await using var context = OrdersDatabase.NewContext();
-        context.Set<Aggregate>().Add(Aggregate.Place(new string('x', 65), DateTimeOffset.UtcNow));
+
+        // Interim: a single placeholder line; T7/T8 replace the sample command this exercises.
+        var order = Aggregate.Place(new string('x', 65), [new OrderLine(Guid.CreateVersion7(), 1)], DateTimeOffset.UtcNow).Value;
+        context.Set<Aggregate>().Add(order);
 
         await Assert.That(async () => await context.SaveChangesAsync(cancellationToken))
             .Throws<DbUpdateException>();
