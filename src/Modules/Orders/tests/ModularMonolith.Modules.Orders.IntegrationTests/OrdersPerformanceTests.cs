@@ -58,6 +58,7 @@ public sealed class OrdersPerformanceTests
             await Assert.That(status).IsEqualTo(HttpStatusCode.Created);
         }
 
+        // The count is asserted, the figure is not: a p95 over 200 ms publishes and stays green.
         await Assert.That(samples.Count).IsEqualTo(Measured);
         PerformanceReport.Publish(
             "Latency p95, placing an order",
@@ -96,6 +97,7 @@ public sealed class OrdersPerformanceTests
             await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
         }
 
+        // The count is asserted, the figure is not: a p95 over 100 ms publishes and stays green.
         await Assert.That(samples.Count).IsEqualTo(Measured);
         PerformanceReport.Publish(
             "Latency p95, fetching one order",
@@ -121,10 +123,13 @@ public sealed class OrdersPerformanceTests
         await DriveAsync(host, ThroughputWarmUp, cancellationToken);
 
         var started = Stopwatch.GetTimestamp();
-        var placements = await DriveAsync(host, ThroughputWindow, cancellationToken);
+        var (placements, refusals) = await DriveAsync(host, ThroughputWindow, cancellationToken);
         var elapsed = Stopwatch.GetElapsedTime(started);
 
+        // The measurement is asserted; the figure is not. A throughput below the budget publishes
+        // and stays green, because this runs on hardware the repository does not control.
         await Assert.That(elapsed).IsGreaterThanOrEqualTo(ThroughputWindow);
+        await Assert.That(refusals).IsEqualTo(0);
         await Assert.That(placements).IsGreaterThan(0);
 
         var method = $"{ThroughputWarmUp.TotalSeconds:F0} s warm-up, {ThroughputWindow.TotalSeconds:F0} s measured, "
@@ -159,30 +164,41 @@ public sealed class OrdersPerformanceTests
         await Assert.That(report).Contains("Throughput, placing an order");
     }
 
-    /// <summary>Places orders at a fixed concurrency until the window closes, counting the successes.</summary>
+    /// <summary>Places orders at a fixed concurrency until the window closes, counting both outcomes.</summary>
     /// <param name="host">The host to drive.</param>
     /// <param name="window">How long to drive it.</param>
     /// <param name="cancellationToken">Observed throughout.</param>
-    /// <returns>How many placements succeeded.</returns>
-    private static async Task<int> DriveAsync(OrdersHttpHost host, TimeSpan window, CancellationToken cancellationToken)
+    /// <returns>How many placements succeeded, and how many did not.</returns>
+    private static async Task<(int Placed, int Refused)> DriveAsync(
+        OrdersHttpHost host,
+        TimeSpan window,
+        CancellationToken cancellationToken)
     {
         var deadline = Stopwatch.GetTimestamp();
         var placed = 0;
+        var refused = 0;
 
         async Task WorkAsync()
         {
             while (Stopwatch.GetElapsedTime(deadline) < window)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+
+                // Both outcomes are counted. A refusal answers far faster than a placement, so
+                // dropping them silently would turn a broken run into a flattering figure.
                 if (await PlaceAsync(host, cancellationToken) == HttpStatusCode.Created)
                 {
                     Interlocked.Increment(ref placed);
+                }
+                else
+                {
+                    Interlocked.Increment(ref refused);
                 }
             }
         }
 
         await Task.WhenAll(Enumerable.Range(0, ThroughputConcurrency).Select(_ => WorkAsync()));
-        return placed;
+        return (placed, refused);
     }
 
     private static async Task<HttpStatusCode> PlaceAsync(OrdersHttpHost host, CancellationToken cancellationToken)
