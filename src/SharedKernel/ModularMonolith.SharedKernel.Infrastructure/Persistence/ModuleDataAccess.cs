@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ModularMonolith.SharedKernel.Infrastructure.Persistence;
 
@@ -28,6 +29,9 @@ public static class ModuleDataAccess
             ArgumentNullException.ThrowIfNull(services);
             ArgumentException.ThrowIfNullOrWhiteSpace(schema);
 
+            services.TryAddScoped<DomainEventDispatchResult>();
+            services.TryAddScoped<DomainEventDispatchInterceptor>();
+
             // AddDbContext registers the context scoped by default; that is deliberate.
             services.AddDbContext<TContext>((provider, options) =>
             {
@@ -37,6 +41,7 @@ public static class ModuleDataAccess
                         $"No '{ConnectionName}' connection string is configured.");
 
                 ConfigureOptions(options, connectionString, schema);
+                options.AddInterceptors(provider.GetRequiredService<DomainEventDispatchInterceptor>());
             });
 
             return services;

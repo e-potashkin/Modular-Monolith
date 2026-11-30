@@ -33,7 +33,7 @@
         "tests/ModularMonolith.SharedKernel.Tests"
       ],
       "file": "docs/features/orders-write-side/tasks/t2-domain-event-dispatcher.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T3",
