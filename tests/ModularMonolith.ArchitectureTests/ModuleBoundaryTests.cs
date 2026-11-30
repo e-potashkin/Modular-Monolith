@@ -1,6 +1,9 @@
 using System.Reflection;
 using System.Xml.Linq;
+using ErrorOr;
 using ModularMonolith.SharedKernel.Api.Modules;
+using ModularMonolith.SharedKernel.Application.Messaging;
+using ModularMonolith.SharedKernel.Application.Persistence;
 using ModularMonolith.SharedKernel.Domain.Abstractions;
 
 namespace ModularMonolith.ArchitectureTests;
@@ -128,18 +131,20 @@ public sealed class ModuleBoundaryTests
     [Test]
     public async Task CommandHandlerDependencies_finds_a_handler_by_its_interface_not_its_name()
     {
-        // The repository enforces no naming convention for a handler type, so a rule that keys on
-        // the name suffix is one rename away from passing vacuously.
-        var found = ModuleBoundaryRules.CommandHandlerDependencies(typeof(ModularMonolith.Modules.Orders.Domain.Entities.Order).Assembly
-            .GetReferencedAssemblies().Length >= 0
-            ? System.Reflection.Assembly.Load("ModularMonolith.Modules.Orders.Application")
-            : throw new InvalidOperationException());
+        // The repository enforces no naming convention for a handler type, so a rule keyed on a
+        // name suffix is one rename away from passing vacuously. This fixture is named nothing
+        // like "CommandHandler" and must still be found. It lives in this assembly, so the
+        // fixture needs no module present — the CI job that blanks the modules still runs it.
+        var found = ModuleBoundaryRules.CommandHandlerDependencies(typeof(ModuleBoundaryTests).Assembly);
 
-        await Assert.That(found).IsNotEmpty();
-        await Assert.That(found.Keys.Any(name => name.Contains("PlaceOrder", StringComparison.Ordinal))).IsTrue();
+        var key = found.Keys.SingleOrDefault(name => name.EndsWith(nameof(PlaceSomething), StringComparison.Ordinal));
 
-        // And it reports every handler rather than throwing when two share a simple name.
-        await Assert.That(found.Keys.Distinct(StringComparer.Ordinal).Count()).IsEqualTo(found.Count);
+        await Assert.That(key).IsNotNull();
+
+        // Keyed by full name, so two handlers sharing a simple name are both reported rather
+        // than making the dictionary throw.
+        await Assert.That(key!.Contains('.', StringComparison.Ordinal)).IsTrue();
+        await Assert.That(found[key]).Contains("IUnitOfWork");
     }
 
     [Test]
@@ -364,4 +369,21 @@ public sealed class ModuleBoundaryTests
 
         return dir?.FullName ?? throw new InvalidOperationException("Repository root not found.");
     }
+}
+
+/// <summary>The command the discovery fixture handles.</summary>
+/// <param name="Reference">Any value; the fixture never reads it.</param>
+internal sealed record PlaceSomethingCommand(string Reference) : ICommand<Guid>;
+
+/// <summary>
+/// A command handler named nothing like one, and taking a unit of work and the dispatch result,
+/// so R7's discovery half has a fixture that does not depend on any module being present.
+/// </summary>
+/// <param name="unitOfWork">Never used; the fixture exists for its constructor signature.</param>
+/// <param name="dispatchResult">Never used; see above.</param>
+internal sealed class PlaceSomething(IUnitOfWork unitOfWork, IDomainEventDispatchResult dispatchResult)
+    : ICommandHandler<PlaceSomethingCommand, Guid>
+{
+    public Task<ErrorOr<Guid>> Handle(PlaceSomethingCommand request, CancellationToken cancellationToken) =>
+        Task.FromResult<ErrorOr<Guid>>(unitOfWork is null || dispatchResult is null ? Guid.Empty : Guid.Empty);
 }

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using MockQueryable;
 using ModularMonolith.Modules.ModuleName.Application;
 using ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;
+using ModularMonolith.Modules.ModuleName.Domain.Errors;
 using ModularMonolith.SharedKernel.Application;
 using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
@@ -69,10 +70,31 @@ public sealed class PlaceEntityNameTests
         await Assert.That(result.FirstError.Type).IsEqualTo(ErrorType.Validation);
     }
 
-    private static (ISender Sender, FakeRepository Repository, FakeUnitOfWork UnitOfWork) Build()
+    /// <summary>
+    /// The rule R7 exists for, proved rather than assumed. The dispatcher collects a post-commit
+    /// handler failure instead of throwing it, so a command that saves and does not read the
+    /// result answers success for work that did not happen. R7 only checks that the handler
+    /// *takes* the result; this is what checks that it reads it.
+    /// </summary>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task A_follow_up_handler_that_failed_is_reported_rather_than_swallowed(CancellationToken cancellationToken)
+    {
+        var dispatch = new HandlerFailsOnSave();
+        var (sender, _, _) = Build(dispatch);
+
+        ErrorOr<Guid> result = await sender.Send(new PlaceEntityNameCommand("reference-1", PlacedOn), cancellationToken);
+
+        await Assert.That(result.IsError).IsTrue();
+        await Assert.That(result.FirstError.Code).IsEqualTo(EntityNameErrors.FollowUpIncomplete.Code);
+    }
+
+    private static (ISender Sender, FakeRepository Repository, FakeUnitOfWork UnitOfWork) Build(
+        HandlerFailsOnSave? dispatchResult = null)
     {
         var repository = new FakeRepository();
-        var unitOfWork = new FakeUnitOfWork();
+        var unitOfWork = new FakeUnitOfWork(dispatchResult);
         var provider = new ServiceCollection()
             .AddLogging()
 
@@ -83,19 +105,41 @@ public sealed class PlaceEntityNameTests
             .AddApplication()
             .AddSingleton<IRepository<Aggregate>>(repository)
             .AddSingleton<IUnitOfWork>(unitOfWork)
-            .AddSingleton<IDomainEventDispatchResult, NoDispatchFailures>()
+            .AddSingleton<IDomainEventDispatchResult>(dispatchResult ?? new HandlerFailsOnSave(failing: false))
             .AddSingleton(TimeProvider.System)
             .BuildServiceProvider();
 
         return (provider.GetRequiredService<ISender>(), repository, unitOfWork);
     }
 
-    /// <summary>A dispatch outcome with nothing to report: these tests never fail a handler.</summary>
-    private sealed class NoDispatchFailures : IDomainEventDispatchResult
+    /// <summary>
+    /// The dispatch outcome, as the real interceptor leaves it: empty until a save runs the
+    /// handlers, and carrying a failure afterwards when <c>failing</c> is set. The handler reads
+    /// the <em>delta</em> across its save, so an outcome that already carries a failure before
+    /// the save proves nothing.
+    /// </summary>
+    /// <param name="failing">Whether the save should record a failed handler.</param>
+    private sealed class HandlerFailsOnSave(bool failing = true) : IDomainEventDispatchResult
     {
-        public int Succeeded => 0;
+        private readonly List<DomainEventHandlerFailure> _failures = [];
 
-        public IReadOnlyList<DomainEventHandlerFailure> Failures => [];
+        public int Succeeded { get; private set; }
+
+        public IReadOnlyList<DomainEventHandlerFailure> Failures => _failures;
+
+        /// <summary>Called by the fake unit of work, because the save is what runs the handlers.</summary>
+        public void Dispatch()
+        {
+            if (failing)
+            {
+                _failures.Add(new DomainEventHandlerFailure(
+                    typeof(HandlerFailsOnSave),
+                    new InvalidOperationException("The follow-up failed on purpose.")));
+                return;
+            }
+
+            Succeeded++;
+        }
     }
 
     private sealed class FakeRepository : IRepository<Aggregate>
@@ -116,13 +160,16 @@ public sealed class PlaceEntityNameTests
         public void Remove(Aggregate aggregate) => Added.Remove(aggregate);
     }
 
-    private sealed class FakeUnitOfWork : IUnitOfWork
+    private sealed class FakeUnitOfWork(HandlerFailsOnSave? dispatch = null) : IUnitOfWork
     {
         public int Saves { get; private set; }
 
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
             Saves++;
+
+            // The save is what dispatches the domain events, so the stand-in does it here too.
+            dispatch?.Dispatch();
             return Task.FromResult(1);
         }
     }
