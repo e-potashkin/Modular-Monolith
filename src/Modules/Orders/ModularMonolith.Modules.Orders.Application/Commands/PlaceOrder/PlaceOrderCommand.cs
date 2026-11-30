@@ -1,7 +1,7 @@
 using ModularMonolith.Modules.Orders.Domain;
 using ModularMonolith.SharedKernel.Application.Messaging;
 
-namespace ModularMonolith.Modules.Orders.Application;
+namespace ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 
 /// <summary>Asks the module to place a new order. The placement moment is the system's, never the caller's.</summary>
 /// <param name="Reference">The caller's reference. It must not be blank and holds at most 64 characters.</param>

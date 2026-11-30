@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 using ModularMonolith.Modules.Orders.Domain;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;

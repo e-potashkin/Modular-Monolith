@@ -1,9 +1,9 @@
 using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 using ModularMonolith.Modules.Orders.Domain;
 using ModularMonolith.Modules.Orders.Infrastructure;
-
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
@@ -264,12 +264,12 @@ public sealed class PlaceOrderHandlerTests
         OrdersDatabase.SkipIfUnavailable();
         await using var harness = PlaceOrderHarness.Create();
         await using var scope = harness.CreateScope();
-        var handler = ActivatorUtilities.CreateInstance<ModularMonolith.Modules.Orders.Application.PlaceOrderCommandHandler>(
+        var handler = ActivatorUtilities.CreateInstance<ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder.PlaceOrderCommandHandler>(
             scope.ServiceProvider);
         var tooLong = new string('x', Aggregate.ReferenceMaxLength + 1);
 
         await Assert.That(async () => await handler.Handle(
-            new ModularMonolith.Modules.Orders.Application.PlaceOrderCommand(tooLong, [First]),
+            new ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder.PlaceOrderCommand(tooLong, [First]),
             cancellationToken)).Throws<DbUpdateException>();
 
         await Assert.That((await PlaceOrderHarness.StoredAsync(cancellationToken)).Count).IsEqualTo(0);

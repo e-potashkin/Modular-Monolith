@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace ModularMonolith.Modules.Orders.Application;
+namespace ModularMonolith.Modules.Orders.Application.Commands.CancelOrder;
 
 /// <summary>
 /// Warnings for the cancel handler. They carry the order identifier and the error code only.

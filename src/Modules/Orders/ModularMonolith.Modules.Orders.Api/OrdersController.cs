@@ -2,7 +2,10 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ModularMonolith.Contracts.Orders.Requests;
 using ModularMonolith.Contracts.Orders.Responses;
-using ModularMonolith.Modules.Orders.Application;
+using ModularMonolith.Modules.Orders.Application.Commands.CancelOrder;
+using ModularMonolith.Modules.Orders.Application.Commands.ConfirmOrder;
+using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
+using ModularMonolith.Modules.Orders.Application.Queries.GetOrder;
 using ModularMonolith.Modules.Orders.Domain;
 using ModularMonolith.SharedKernel.Api.Controllers;
 

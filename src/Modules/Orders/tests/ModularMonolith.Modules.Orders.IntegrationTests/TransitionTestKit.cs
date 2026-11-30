@@ -2,11 +2,11 @@ using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using ModularMonolith.Modules.Orders.Application;
+using ModularMonolith.Modules.Orders.Application.Commands.CancelOrder;
+using ModularMonolith.Modules.Orders.Application.Commands.ConfirmOrder;
 using ModularMonolith.Modules.Orders.Domain;
 using ModularMonolith.SharedKernel.Application.Persistence;
 using ModularMonolith.SharedKernel.Infrastructure.Persistence;
-
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;

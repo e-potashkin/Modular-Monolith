@@ -1,9 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using ModularMonolith.Modules.Orders.Application;
+using ModularMonolith.Modules.Orders.Application.Commands.CancelOrder;
+using ModularMonolith.Modules.Orders.Application.Commands.ConfirmOrder;
 using ModularMonolith.Modules.Orders.Domain;
 using ModularMonolith.SharedKernel.Application.Messaging;
-
 using static ModularMonolith.Modules.Orders.IntegrationTests.TransitionTestKit;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;

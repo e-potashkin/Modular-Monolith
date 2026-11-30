@@ -5,7 +5,7 @@ using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
 
-namespace ModularMonolith.Modules.Orders.Application;
+namespace ModularMonolith.Modules.Orders.Application.Queries.GetOrder;
 
 /// <summary>
 /// Reads one order untracked and projects it before anything materialises, so the database selects

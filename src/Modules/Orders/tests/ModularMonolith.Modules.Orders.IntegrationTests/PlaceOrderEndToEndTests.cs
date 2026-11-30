@@ -11,10 +11,9 @@ using Microsoft.Extensions.Hosting;
 using ModularMonolith.Contracts.Orders.Requests;
 using ModularMonolith.Contracts.Orders.Responses;
 using ModularMonolith.Modules.Orders.Api;
-using ModularMonolith.Modules.Orders.Application;
+using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 using ModularMonolith.SharedKernel.Api.Modules;
 using ModularMonolith.SharedKernel.Application;
-
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;

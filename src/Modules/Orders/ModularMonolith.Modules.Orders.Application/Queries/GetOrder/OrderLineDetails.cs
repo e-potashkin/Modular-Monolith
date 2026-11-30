@@ -1,4 +1,4 @@
-namespace ModularMonolith.Modules.Orders.Application;
+namespace ModularMonolith.Modules.Orders.Application.Queries.GetOrder;
 
 /// <summary>One line of an order as a query returns it.</summary>
 /// <param name="ProductId">The identifier of the product the line orders.</param>

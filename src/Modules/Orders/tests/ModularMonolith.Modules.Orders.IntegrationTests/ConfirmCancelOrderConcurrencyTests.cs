@@ -1,6 +1,4 @@
-using ModularMonolith.Modules.Orders.Application;
 using ModularMonolith.Modules.Orders.Domain;
-
 using static ModularMonolith.Modules.Orders.IntegrationTests.TransitionTestKit;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;

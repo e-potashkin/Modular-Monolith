@@ -1,6 +1,10 @@
 using System.Reflection;
 using ErrorOr;
-using ModularMonolith.Modules.Orders.Application;
+using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
+
+using ModularMonolith.Modules.Orders.Domain;
+
+using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
 
 namespace ModularMonolith.Modules.Orders.UnitTests;
 
@@ -11,10 +15,10 @@ namespace ModularMonolith.Modules.Orders.UnitTests;
 public sealed class OrderErrorsTests
 {
     private static readonly Type? Catalog =
-        typeof(PlaceOrderCommand).Assembly.GetType("ModularMonolith.Modules.Orders.Application.OrderErrors");
+        typeof(Aggregate).Assembly.GetType("ModularMonolith.Modules.Orders.Domain.OrderErrors");
 
     [Test]
-    public async Task The_catalog_is_a_public_static_class_of_the_application_layer()
+    public async Task The_catalog_is_a_public_static_class_of_the_domain_layer()
     {
         await Assert.That(Catalog).IsNotNull();
         await Assert.That(Catalog!.IsPublic).IsTrue();

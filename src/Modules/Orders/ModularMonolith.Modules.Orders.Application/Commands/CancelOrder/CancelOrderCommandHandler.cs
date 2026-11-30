@@ -6,25 +6,25 @@ using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
 
-namespace ModularMonolith.Modules.Orders.Application;
+namespace ModularMonolith.Modules.Orders.Application.Commands.CancelOrder;
 
 /// <summary>
-/// Confirms the order. The aggregate says whether the move is allowed; this handler loads it tracked,
+/// Cancels the order. The aggregate says whether the move is allowed; this handler loads it tracked,
 /// asks, applies the change and saves once.
 /// </summary>
 /// <param name="repository">Reads and stores the aggregate.</param>
 /// <param name="unitOfWork">Commits the change and dispatches the raised events.</param>
 /// <param name="timeProvider">Supplies the moment of the change, which is the system's and never the caller's.</param>
 /// <param name="logger">Receives one warning per refusal, with identifiers and codes only.</param>
-public sealed class ConfirmOrderCommandHandler(
+public sealed class CancelOrderCommandHandler(
     IRepository<Aggregate> repository,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
-    ILogger<ConfirmOrderCommandHandler> logger)
-    : ICommandHandler<ConfirmOrderCommand>
+    ILogger<CancelOrderCommandHandler> logger)
+    : ICommandHandler<CancelOrderCommand>
 {
     /// <inheritdoc />
-    public async Task<ErrorOr<Success>> Handle(ConfirmOrderCommand request, CancellationToken cancellationToken)
+    public async Task<ErrorOr<Success>> Handle(CancelOrderCommand request, CancellationToken cancellationToken)
     {
         var order = await repository.GetByIdAsync(request.OrderId, cancellationToken);
         if (order is null)
@@ -32,12 +32,12 @@ public sealed class ConfirmOrderCommandHandler(
             return Refuse(request.OrderId, OrderErrors.OrderNotFound);
         }
 
-        if (!order.IsValidTransition(OrderStatus.Confirmed))
+        if (!order.IsValidTransition(OrderStatus.Cancelled))
         {
             return Refuse(order.Id, OrderErrors.StateTransitionNotAllowed);
         }
 
-        order.Confirm(timeProvider.GetUtcNow());
+        order.Cancel(timeProvider.GetUtcNow());
 
         try
         {
@@ -55,7 +55,7 @@ public sealed class ConfirmOrderCommandHandler(
 
     private Error Refuse(Guid orderId, Error error)
     {
-        ConfirmOrderCommandHandlerLogMessages.ConfirmRefused(logger, orderId, error.Code);
+        CancelOrderCommandHandlerLogMessages.CancelRefused(logger, orderId, error.Code);
         return error;
     }
 }

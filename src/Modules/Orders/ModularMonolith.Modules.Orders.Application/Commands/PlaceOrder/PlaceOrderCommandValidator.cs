@@ -1,7 +1,7 @@
 using FluentValidation;
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
 
-namespace ModularMonolith.Modules.Orders.Application;
+namespace ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 
 /// <summary>
 /// Checks the command's shape and ranges before the handler runs, and reports every failure in

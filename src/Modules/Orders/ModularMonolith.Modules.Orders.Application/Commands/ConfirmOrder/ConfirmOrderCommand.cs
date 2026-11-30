@@ -1,6 +1,6 @@
 using ModularMonolith.SharedKernel.Application.Messaging;
 
-namespace ModularMonolith.Modules.Orders.Application;
+namespace ModularMonolith.Modules.Orders.Application.Commands.ConfirmOrder;
 
 /// <summary>Confirms a placed order.</summary>
 /// <param name="OrderId">The order to confirm.</param>

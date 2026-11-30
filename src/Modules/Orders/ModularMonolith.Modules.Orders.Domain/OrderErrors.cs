@@ -1,6 +1,6 @@
 using ErrorOr;
 
-namespace ModularMonolith.Modules.Orders.Application;
+namespace ModularMonolith.Modules.Orders.Domain;
 
 /// <summary>
 /// The module's one error catalog. A handler returns these values rather than building an
@@ -40,7 +40,7 @@ public static class OrderErrors
     /// </summary>
     /// <param name="orderId">The stored order.</param>
     /// <returns>The catalog error carrying the order identifier.</returns>
-    internal static Error FollowUpIncompleteFor(Guid orderId) => Error.Failure(
+    public static Error FollowUpIncompleteFor(Guid orderId) => Error.Failure(
         code: FollowUpIncomplete.Code,
         description: FollowUpIncomplete.Description,
         metadata: new Dictionary<string, object> { ["orderId"] = orderId });
