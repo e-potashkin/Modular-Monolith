@@ -8,7 +8,7 @@
 
 | # | Task | Layer | Owner | Estimate | Blocked by | Status | Step |
 |---|---|---|---|---|---|---|---|
-| T1 | Expose tracked and untracked queryables from the shared repository | infra | Eugene Potashkin | M | — | todo | — |
+| T1 | Expose tracked and untracked queryables from the shared repository | infra | Eugene Potashkin | M | — | done | COMMIT |
 | T2 | Dispatch domain events from a SaveChanges interceptor | infra | Eugene Potashkin | L | — | todo | — |
 | T3 | Model the order aggregate, its lines and its placement event | domain | Eugene Potashkin | M | — | done | COMMIT |
 | T4 | Add the lifecycle guard and the confirm and cancel moves | domain | Eugene Potashkin | S | T3 | todo | — |

@@ -17,6 +17,23 @@ public interface IRepository<TAggregate>
     /// <returns>The aggregate, or <see langword="null"/> when no aggregate has that identity.</returns>
     Task<TAggregate?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Starts an untracked query over the aggregates. It exists so a handler composes its own
+    /// comparison or projection instead of the interface growing a named finder per use case.
+    /// Changes made to what it returns are not seen by the unit of work, so it never serves a
+    /// command that mutates.
+    /// </summary>
+    /// <returns>A query whose results the change tracker does not follow.</returns>
+    IQueryable<TAggregate> GetQueryable();
+
+    /// <summary>
+    /// Starts a tracked query over the aggregates. It exists for the mutating path: the unit of
+    /// work must see the change, and the domain-event dispatcher finds the aggregate in the
+    /// change tracker.
+    /// </summary>
+    /// <returns>A query whose results the change tracker follows.</returns>
+    IQueryable<TAggregate> GetTrackingQueryable();
+
     /// <summary>Adds a new aggregate.</summary>
     /// <param name="aggregate">The aggregate to add.</param>
     void Add(TAggregate aggregate);

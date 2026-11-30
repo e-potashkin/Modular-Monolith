@@ -9,8 +9,8 @@ files_hint: ["src/SharedKernel/ModularMonolith.SharedKernel.Application/Persiste
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 # T1 — Expose tracked and untracked queryables from the shared repository
 

@@ -17,7 +17,7 @@
         "src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/Persistence/OrderRepository.cs"
       ],
       "file": "docs/features/orders-write-side/tasks/t1-shared-repository-queryables.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T2",

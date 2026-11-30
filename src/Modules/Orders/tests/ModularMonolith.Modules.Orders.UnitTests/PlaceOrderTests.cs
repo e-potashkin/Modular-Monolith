@@ -82,6 +82,10 @@ public sealed class PlaceOrderTests
         public Task<Aggregate?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult(Added.FirstOrDefault(a => a.Id == id));
 
+        public IQueryable<Aggregate> GetQueryable() => Added.AsQueryable();
+
+        public IQueryable<Aggregate> GetTrackingQueryable() => Added.AsQueryable();
+
         public void Add(Aggregate aggregate) => Added.Add(aggregate);
 
         public void Remove(Aggregate aggregate) => Added.Remove(aggregate);
