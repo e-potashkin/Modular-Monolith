@@ -242,7 +242,7 @@
         "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"
       ],
       "file": "docs/features/orders-write-side/tasks/t12-concurrency-tests.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T13",

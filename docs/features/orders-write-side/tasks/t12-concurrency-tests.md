@@ -9,8 +9,8 @@ files_hint: ["src/Modules/Orders/tests/ModularMonolith.Modules.Orders.Integratio
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 # T12 — Prove retry safety and lifecycle safety under concurrency
 
