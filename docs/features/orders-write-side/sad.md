@@ -449,20 +449,11 @@ sequenceDiagram
     Note over SK: every handler runs even after one of them fails
     SK-->>Orders: the collected handler failures
     Orders->>SK: leave this order marked as owing follow-up work
-    alt the mark is written
-        SK->>DB: persist that the follow-up work is unfinished
-        Orders-->>Host: failure, naming the order as stored but incomplete
-    else a rival moved the row first
-        Orders->>SK: re-read the order and apply the mark again, bounded
-        alt an attempt wins
-            SK->>DB: persist that the follow-up work is unfinished
-            Orders-->>Host: failure, naming the order as stored but incomplete
-        else every attempt loses
-            Orders-->>Host: a conflict — the work is owed and could not be recorded (AC-13b)
-            Note over Orders,Host: this answer is the only notice the work exists; a later retry sees a healthy order
-        end
-    end
-    Host-->>Caller: the outcome, and the order identifier it did record
+    Orders->>SK: persist that the follow-up work is unfinished
+    Note over Orders,DB: a targeted write carrying no concurrency token, so a rival moving the row cannot refuse it
+    SK->>DB: set the unfinished-follow-up fact
+    Orders-->>Host: failure, naming the order as stored but incomplete
+    Host-->>Caller: failure, and the order identifier it did record
 
     Caller->>Host: retry the same placement
     Host->>Orders: place-order command

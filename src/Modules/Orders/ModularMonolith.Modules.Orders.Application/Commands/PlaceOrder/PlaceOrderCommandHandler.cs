@@ -34,11 +34,6 @@ public sealed class PlaceOrderCommandHandler(
     // ours, and ResolveLostRaceAsync rethrows the original rather than inventing a cause.
     private const string UniqueViolation = "23505";
 
-    // How many times the unfinished-follow-up mark is re-read and re-applied against a rival that
-    // moves the row first. Bounded, because a caller is waiting and a rival that wins three races
-    // in a row is not one more attempt away from losing.
-    private const int MarkAttempts = 3;
-
     /// <inheritdoc />
     public async Task<ErrorOr<Guid>> Handle(PlaceOrderCommand request, CancellationToken cancellationToken)
     {
@@ -89,75 +84,34 @@ public sealed class PlaceOrderCommandHandler(
 
         if (dispatchResult.Failures.Count > failuresBefore)
         {
-            aggregate.MarkFollowUpPending();
-
-            // CancellationToken.None, deliberately: the order is already committed, and this write
-            // is the only record that its follow-up is owed. A caller that disconnects mid-handler
-            // would otherwise cancel it, leaving an order that looks healthy in every query while
-            // the work is lost — and the next retry would report success and never redo it.
-            try
-            {
-                await unitOfWork.SaveChangesAsync(CancellationToken.None);
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                return await ReapplyMarkAsync(aggregate.Id);
-            }
-
+            await MarkFollowUpPendingAsync(aggregate.Id);
             return FollowUpIncomplete(aggregate.Id);
         }
 
         return aggregate.Id;
     }
 
-    // The row moved between the insert's commit and the mark, so the mark's token was stale. This
-    // is the case `.claude/rules/database.md` names for a bounded retry: the mark asserts that
-    // follow-up work is owed, which is still true of the row however the rival left it, so
-    // re-reading and re-applying is correct rather than a guess. Returning the error instead would
-    // read tidily and still write no mark — and an order with no mark is one the next retry
-    // reports success for while the work stays undone, which is the whole failure AC-13b exists to
-    // prevent. Each attempt takes a clean scope, because this context's tracker holds the stale
-    // aggregate and a re-query would hand it straight back.
-    private async Task<ErrorOr<Guid>> ReapplyMarkAsync(Guid orderId)
-    {
-        for (var attempt = 0; attempt < MarkAttempts; attempt++)
-        {
-            await using var scope = scopeFactory.CreateAsyncScope();
-            var repositoryInScope = scope.ServiceProvider.GetRequiredService<IRepository<Aggregate>>();
-
-            var order = await repositoryInScope.GetTrackingQueryable()
-                .Where(candidate => candidate.Id == orderId)
-                .FirstOrDefaultAsync(CancellationToken.None);
-
-            if (order is null)
-            {
-                // Nothing left to mark. Something removed the order after we stored it, and saying
-                // its follow-up is owed would name an order the caller can no longer read.
-                return Refuse(orderId, OrderErrors.OrderChangedConcurrently);
-            }
-
-            order.MarkFollowUpPending();
-
-            try
-            {
-                await scope.ServiceProvider.GetRequiredService<IUnitOfWork>()
-                    .SaveChangesAsync(CancellationToken.None);
-                return FollowUpIncomplete(orderId);
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                // Lost again. Another attempt re-reads the row as it now is.
-            }
-        }
-
-        // The budget is spent and the mark is genuinely unwritten. Be clear about what this costs:
-        // the owed work is lost on this path whatever is returned, because a later retry reads a
-        // healthy order and reports success. This answer is the only notice the work exists, so it
-        // says the one thing that is true — the order moved under us — rather than claiming the
-        // follow-up is recorded as owed, which would invite exactly the retry that runs nothing.
-        // AC-13b names this path and the contract's 409 separates it from the recoverable case.
-        return Refuse(orderId, OrderErrors.OrderChangedConcurrently);
-    }
+    // The one record that this order's follow-up work is owed, so losing it loses the work: the
+    // next retry would find a healthy order and report success. Two things make it hard to lose.
+    //
+    // It carries **no concurrency token**. A tracked save would attach the order's `xmin`, and a
+    // rival moving the row between the insert's commit and this write would then refuse it — but
+    // there is nothing here for a token to protect. The mark asserts that follow-up work is owed,
+    // and no edit a rival can make to the order renders that untrue, so a conflict is not a
+    // conflict. `.claude/rules/database.md` sanctions a targeted write for exactly this: a column
+    // with no domain behaviour of its own. It is also why this is the one place the module writes
+    // a column without going through a named aggregate method — the method exists and
+    // `Order.Place` uses it, but reaching the row through the tracker is what would attach the
+    // token this write must not carry.
+    //
+    // It observes `CancellationToken.None`. The order is already committed; a caller that
+    // disconnects mid-handler must not be able to cancel the record that work is owed.
+    private Task MarkFollowUpPendingAsync(Guid orderId) =>
+        repository.GetQueryable()
+            .Where(order => order.Id == orderId)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(order => order.FollowUpPending, true),
+                CancellationToken.None);
 
     // The same reference, and one placement: a match answers with the first identifier, unless the
     // first attempt left follow-up work owing, which this retry attempts again.

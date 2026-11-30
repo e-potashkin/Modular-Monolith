@@ -34,8 +34,9 @@ paths:
   do not all behave alike:
   - **Writing the mark** that follow-up work is owed. It uses `CancellationToken.None` — the first
     save is already committed, and a caller that disconnects must not be able to skip the record
-    that work is owed. It is also the one write worth retrying on a concurrency failure: see the
-    Concurrency section below.
+    that work is owed. It is also the one write in the module that goes through
+    `ExecuteUpdateAsync` rather than a named aggregate method: see the Concurrency section below
+    for why it must carry no token, and the bullet above for why that is a sanctioned use.
   - **Re-entering the dispatcher** on a retry. This save writes no column at all; raising the event
     again and saving is the only way back into the post-commit handlers. It observes the request's
     token, because nothing is owed yet that losing it would lose.
@@ -55,21 +56,22 @@ paths:
 - Handle `DbUpdateConcurrencyException`; never let it escape as an unmapped 500. **Whether to retry
   is the use case's decision, not a default.** The Orders module works both answers, so compare
   them rather than picking a habit:
-  - **Retry** when the change is still correct against the row as it now is. Writing the
-    unfinished-follow-up mark is that case — it asserts that work is owed, which no rival's edit
-    makes untrue — so `PlaceOrderCommandHandler` re-reads and re-applies it, bounded, each attempt
-    in a clean scope. Losing that write loses the record that the work is owed, and the next retry
-    then reports success and runs nothing.
+  - **Ask first whether the write needs a token at all.** A token protects a change that could be
+    invalidated by what a concurrent writer did. A write that asserts something no concurrent
+    edit can make untrue has nothing to protect, and giving it a token invents a conflict and then
+    needs a retry to survive it. The Orders module's unfinished-follow-up mark is that case: it
+    records that work is owed, which stays true however the order moved, so
+    `PlaceOrderCommandHandler` writes it with a targeted `ExecuteUpdateAsync` that carries no
+    token and cannot raise `DbUpdateConcurrencyException`. This is the one place the module writes
+    a column without a named aggregate method, because reaching the row through the tracker is
+    what would attach the token.
+  - **Retry** when the change is still correct against the row as it now is but the write does
+    need a token — re-read fresh state and re-apply, bounded, and decide in advance what an
+    exhausted budget answers. A retry that silently degrades into the failure it was added to
+    prevent is worse than no retry.
   - **Do not retry** when the winner's change may have made the operation invalid. A state
     transition is that case: the Orders module returns `OrderChangedConcurrently` for the caller to
     decide afresh — see ADR-0003 under `docs/features/orders-write-side/adr/`.
-  - A bounded retry needs an answer for exhausting its budget, and that answer deserves the same
-    scrutiny as the retry. The placement returns `OrderChangedConcurrently`, which is honest about
-    what happened and nothing more: on that path the mark is genuinely unwritten, so the owed work
-    is lost whatever code is returned, and claiming the follow-up is recorded as owed would invite
-    a retry that reports success and runs nothing. **Decide what an exhausted budget answers, and
-    write down what it costs** — a retry that silently degrades into the failure it was added to
-    prevent is worse than no retry.
   - In a background job a concurrency failure usually means another writer won — log and skip
     rather than error.
 

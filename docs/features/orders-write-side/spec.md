@@ -406,14 +406,12 @@ the order carrying a fact that is no longer true, with nothing to prompt the cor
 calling service is told the order moved and can read it again — and a further retry clears the
 fact, because the work is safe to repeat, which this criterion already requires of it.
 
-**The first answer carries the same conflict for the opposite reason, and it is weaker.** Writing
-the unfinished-follow-up fact can itself lose a race, and the system re-reads and re-applies it a
-bounded number of times before giving up. If every attempt loses, the fact is never recorded: the
-follow-up work failed, the order looks healthy, and a later retry therefore reports success and
-re-runs nothing. The calling service is told the order moved, and that answer is **the only notice
-the owed work exists** — acting on it means reconciling that order by hand rather than retrying.
-This is the one path on which the guarantee above does not hold, and it is accepted here because
-every alternative loses the same work while saying less about it.
+**Recording the fact does not itself race.** Writing it is a targeted write that carries no
+concurrency token, because the fact asserts that work is owed and nothing a concurrent request
+does to the order makes that untrue. So there is no conflict to lose: whatever else is happening
+to the order, the fact lands. The only ways it goes unrecorded are the ways any write can fail —
+the database unreachable, the process dying between the commit and the write — and those are
+infrastructure failures the system reports as such rather than outcomes this criterion carves.
 
 The Orders module registers no handler for its own events, as §1 states. The handler that fails
 in this criterion is one the shared kernel's own tests register. The unfinished-follow-up fact is
@@ -421,8 +419,9 @@ written by the placement path whenever any handler for that unit of work fails a
 so the rule has a path a test can break without the example module growing a handler whose only
 purpose is to be an example.
 
-A retry is therefore always the calling service's right move: it either finishes the owed work
-and reports success, or reports failure and leaves the order for the next attempt. The work a
+A retry is therefore always the calling service's right move: it finishes the owed work and
+reports success, reports failure and leaves the order for the next attempt, or reports the
+conflict above — which the next retry clears, because the order still carries the fact. The work a
 handler owes must itself be safe to repeat, because a retry runs it again.
 
 Reporting failure for a request that stored an order is deliberate, and the spec says so plainly:
