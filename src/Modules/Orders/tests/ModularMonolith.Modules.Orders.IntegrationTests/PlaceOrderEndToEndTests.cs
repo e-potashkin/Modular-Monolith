@@ -80,9 +80,6 @@ public sealed class PlaceOrderEndToEndTests
         // module that stopped registering its persistence, or whose controllers never reached
         // MVC, must fail here — wiring those by hand would hide exactly that.
         builder.Services.AddModules(builder.Configuration, typeof(OrdersModule).Assembly);
-        builder.Services
-            .AddAuthentication(ApiTestScheme.Name)
-            .AddScheme<ApiTestSchemeOptions, ApiTestScheme>(ApiTestScheme.Name, null);
         builder.Services.AddAuthorization();
 
         var app = builder.Build();

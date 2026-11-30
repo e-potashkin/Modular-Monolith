@@ -27,11 +27,12 @@ internal sealed class OrdersApiHost : IAsyncDisposable
 {
     private readonly WebApplication _app;
 
-    private OrdersApiHost(WebApplication app, HttpClient client, IRepository<Aggregate> repository)
+    private OrdersApiHost(WebApplication app, HttpClient client, IRepository<Aggregate> repository, IUnitOfWork unitOfWork)
     {
         _app = app;
         Client = client;
         Repository = repository;
+        UnitOfWork = unitOfWork;
     }
 
     /// <summary>Calls the module's endpoints.</summary>
@@ -40,13 +41,22 @@ internal sealed class OrdersApiHost : IAsyncDisposable
     /// <summary>The substitute the handler stores through.</summary>
     public IRepository<Aggregate> Repository { get; }
 
+    /// <summary>The substitute the handlers commit through.</summary>
+    public IUnitOfWork UnitOfWork { get; }
+
     /// <summary>Starts the module in memory.</summary>
     /// <param name="withAuthenticationScheme">
     /// True registers a scheme that authenticates every caller, standing in for the scheme a
     /// deployment supplies. False leaves the skeleton's posture: authentication services, no scheme.
     /// </param>
+    /// <param name="configureServices">
+    /// Runs last, so a test can replace a registration, for instance the sender, to see how the
+    /// controller renders an error the real handlers cannot be made to produce.
+    /// </param>
     /// <returns>The started host.</returns>
-    public static async Task<OrdersApiHost> StartAsync(bool withAuthenticationScheme)
+    public static async Task<OrdersApiHost> StartAsync(
+        bool withAuthenticationScheme,
+        Action<IServiceCollection>? configureServices = null)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
@@ -58,7 +68,8 @@ internal sealed class OrdersApiHost : IAsyncDisposable
 
         builder.Services.AddSharedApplication(typeof(PlaceOrderCommand).Assembly);
         builder.Services.AddScoped(_ => repository);
-        builder.Services.AddScoped(_ => Substitute.For<IUnitOfWork>());
+        var unitOfWork = Substitute.For<IUnitOfWork>();
+        builder.Services.AddScoped(_ => unitOfWork);
         builder.Services.AddScoped<DomainEventDispatchResult>();
         builder.Services.AddScoped<IDomainEventDispatchResult>(provider =>
             provider.GetRequiredService<DomainEventDispatchResult>());
@@ -74,6 +85,7 @@ internal sealed class OrdersApiHost : IAsyncDisposable
         }
 
         builder.Services.AddAuthorization();
+        configureServices?.Invoke(builder.Services);
 
         var app = builder.Build();
 
@@ -85,7 +97,7 @@ internal sealed class OrdersApiHost : IAsyncDisposable
 
             await app.StartAsync();
 
-            return new OrdersApiHost(app, app.GetTestClient(), repository);
+            return new OrdersApiHost(app, app.GetTestClient(), repository, unitOfWork);
         }
         catch
         {

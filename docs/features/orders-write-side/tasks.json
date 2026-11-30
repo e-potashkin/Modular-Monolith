@@ -223,7 +223,7 @@
         "AGENTS.md"
       ],
       "file": "docs/features/orders-write-side/tasks/t11-endpoints-and-wire-contract.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T12",

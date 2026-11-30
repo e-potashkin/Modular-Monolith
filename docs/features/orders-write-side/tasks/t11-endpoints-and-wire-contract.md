@@ -9,8 +9,8 @@ files_hint: ["src/Modules/Orders/ModularMonolith.Modules.Orders.Api", "shared/Mo
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 # T11 — Expose the four endpoints and their wire contract
 

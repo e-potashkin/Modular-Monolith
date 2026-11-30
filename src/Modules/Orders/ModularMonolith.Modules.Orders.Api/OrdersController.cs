@@ -9,21 +9,21 @@ using ModularMonolith.SharedKernel.Api.Controllers;
 namespace ModularMonolith.Modules.Orders.Api;
 
 /// <summary>
-/// The example endpoint. It sits on the shared base controller, which renders errors in one
-/// place, and it maps no status code of its own.
+/// The orders endpoints: place, read, confirm and cancel. They sit on the shared base controller,
+/// which renders errors in one place, and this controller maps no status code of its own.
 ///
-/// It is deliberately <see cref="AllowAnonymousAttribute"/>: the skeleton supplies no
-/// authentication scheme, so an inherited [Authorize] would make the example uncallable. Delete
-/// this attribute with the rest of the sample — a real endpoint inherits the closed default.
+/// Every endpoint is <see cref="AllowAnonymousAttribute"/> by a deliberate decision: this module
+/// is an example, and an example nobody can call teaches nothing. The base controller's
+/// [Authorize] is untouched, and a real endpoint inherits the closed default.
 /// </summary>
 [Route("api/v1/[controller]")]
 [AllowAnonymous]
 public sealed class OrdersController : ApiController
 {
-    /// <summary>Places a new item.</summary>
-    /// <param name="request">The item to place.</param>
+    /// <summary>Places a new order.</summary>
+    /// <param name="request">The order to place.</param>
     /// <param name="cancellationToken">Observed while the command runs.</param>
-    /// <returns>The identifier of the new item, or the rendered error.</returns>
+    /// <returns>The identifier of the new order, or the rendered error.</returns>
     [HttpPost]
     public async Task<ActionResult<PlaceOrderResponse>> Place(
         PlaceOrderRequest request,
@@ -36,4 +36,51 @@ public sealed class OrdersController : ApiController
             id => Created($"{Request.Path}/{id}", new PlaceOrderResponse(id)),
             errors => Problem(errors));
     }
+
+    /// <summary>Reads one order.</summary>
+    /// <param name="id">The order's identifier.</param>
+    /// <param name="cancellationToken">Observed while the query runs.</param>
+    /// <returns>The order, or the rendered error.</returns>
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<OrderResponse>> Get(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await Sender.Send(new GetOrderQuery(id), cancellationToken);
+
+        return result.Match<ActionResult<OrderResponse>>(
+            order => Ok(ToResponse(order)),
+            errors => Problem(errors));
+    }
+
+    /// <summary>Confirms an order.</summary>
+    /// <param name="id">The order's identifier.</param>
+    /// <param name="cancellationToken">Observed while the command runs.</param>
+    /// <returns>No content, or the rendered error.</returns>
+    [HttpPost("{id:guid}/confirm")]
+    public async Task<ActionResult> Confirm(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await Sender.Send(new ConfirmOrderCommand(id), cancellationToken);
+
+        return result.Match<ActionResult>(_ => NoContent(), errors => Problem(errors));
+    }
+
+    /// <summary>Cancels an order.</summary>
+    /// <param name="id">The order's identifier.</param>
+    /// <param name="cancellationToken">Observed while the command runs.</param>
+    /// <returns>No content, or the rendered error.</returns>
+    [HttpPost("{id:guid}/cancel")]
+    public async Task<ActionResult> Cancel(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await Sender.Send(new CancelOrderCommand(id), cancellationToken);
+
+        return result.Match<ActionResult>(_ => NoContent(), errors => Problem(errors));
+    }
+
+    private static OrderResponse ToResponse(OrderDetails order) =>
+        new(
+            order.Id,
+            order.Reference,
+            order.Status,
+            order.PlacedOn,
+            order.FollowUpPending,
+            order.Lines.Select(line => new OrderLineResponse(line.ProductId, line.Quantity)).ToArray());
 }

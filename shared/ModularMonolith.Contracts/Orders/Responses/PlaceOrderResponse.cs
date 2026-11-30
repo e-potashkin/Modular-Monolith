@@ -1,4 +1,3 @@
-// SAMPLE: delete this file when you build your own module.
 namespace ModularMonolith.Contracts.Orders.Responses;
 
 /// <summary>The body of a successful place response.</summary>

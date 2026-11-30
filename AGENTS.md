@@ -98,9 +98,10 @@ file is the thing to correct.
 - **No authentication scheme or authorization policy is chosen here**, and for the same reason: a
   scheme and a policy are decisions of the service. The host leaves the pipeline position where a
   deployment adds its own. The shared `ApiController` carries `[Authorize]`, so every module
-  endpoint requires an authenticated caller. The one opt-out is the generated example endpoint,
-  which is `[AllowAnonymous]` so a fresh module is callable before a scheme exists; it is deleted
-  with the rest of the sample.
+  endpoint requires an authenticated caller unless it opts out. The Orders example opts out on every
+  endpoint with `[AllowAnonymous]`, by a deliberate decision: an example nobody can call teaches
+  nothing. That decision covers that controller only; anything else keeps the closed default, and
+  `[AllowAnonymous]` is never added just to make a test pass.
 - **Style is enforced by the build.** StyleCop runs through `StyleCop.ruleset` at the repository
   root, and `TreatWarningsAsErrors` makes every violation an error. Change a severity in the
   ruleset, not with a scattered `#pragma`; a scoped suppression carries a comment saying why.
