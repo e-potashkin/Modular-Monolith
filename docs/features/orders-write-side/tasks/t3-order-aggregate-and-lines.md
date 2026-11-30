@@ -77,7 +77,7 @@ Internal — no API surface.
 
 ### AC-01 — US-01 — happy path
 
-> **Given** an authenticated calling service
+> **Given** a calling service
 > **When** it places an order carrying at least one order line and a caller reference it has not
 > used before
 > **Then** the system records the order as placed, with its lines and the moment the system placed
@@ -87,7 +87,7 @@ Internal — no API surface.
 
 ### AC-03 — US-01 — domain invariant, an order needs at least one line
 
-> **Given** an authenticated calling service
+> **Given** a calling service
 > **When** it places an order carrying no order lines
 > **Then** the system blocks the placement, records no order, and tells the calling service that an
 > order needs at least one order line
@@ -96,7 +96,7 @@ Internal — no API surface.
 
 ### AC-11 — US-01 — cross-context, identifiers this module does not own
 
-> **Given** an authenticated calling service placing an order whose order lines name products this
+> **Given** a calling service placing an order whose order lines name products this
 > service does not contain
 > **When** the order is placed
 > **Then** the system records the order against those identifiers without resolving them, and

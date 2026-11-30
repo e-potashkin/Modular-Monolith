@@ -63,7 +63,7 @@ Internal — no API surface.
 
 ### AC-05 — US-03 — happy path, confirming an order
 
-> **Given** an authenticated calling service and a placed order
+> **Given** a calling service and a placed order
 > **When** it confirms that order
 > **Then** the system records the order as confirmed and confirms the change to the calling service
 >
@@ -71,7 +71,7 @@ Internal — no API surface.
 
 ### AC-05b — US-03 — happy path, cancelling a placed order
 
-> **Given** an authenticated calling service and a placed order
+> **Given** a calling service and a placed order
 > **When** it cancels that order
 > **Then** the system records the order as cancelled and confirms the change to the calling service
 >
@@ -79,7 +79,7 @@ Internal — no API surface.
 
 ### AC-06 — US-03 — domain invariant, the lifecycle has no way back
 
-> **Given** an order that is already confirmed, and an authenticated calling service
+> **Given** an order that is already confirmed, and a calling service
 > **When** the calling service attempts to cancel the order
 > **Then** the system blocks the change, leaves the order confirmed, and tells the calling service
 > that a confirmed order can no longer be cancelled

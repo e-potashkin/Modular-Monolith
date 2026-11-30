@@ -80,7 +80,7 @@ This task writes the two handlers: each loads the order tracked, asks the aggreg
 
 ### AC-05 — US-03 — happy path, confirming an order
 
-> **Given** an authenticated calling service and a placed order
+> **Given** a calling service and a placed order
 > **When** it confirms that order
 > **Then** the system records the order as confirmed and confirms the change to the calling service
 >
@@ -88,7 +88,7 @@ This task writes the two handlers: each loads the order tracked, asks the aggreg
 
 ### AC-05b — US-03 — happy path, cancelling a placed order
 
-> **Given** an authenticated calling service and a placed order
+> **Given** a calling service and a placed order
 > **When** it cancels that order
 > **Then** the system records the order as cancelled and confirms the change to the calling service
 >
@@ -96,7 +96,7 @@ This task writes the two handlers: each loads the order tracked, asks the aggreg
 
 ### AC-06 — US-03 — domain invariant, the lifecycle has no way back
 
-> **Given** an order that is already confirmed, and an authenticated calling service
+> **Given** an order that is already confirmed, and a calling service
 > **When** the calling service attempts to cancel the order
 > **Then** the system blocks the change, leaves the order confirmed, and tells the calling service
 > that a confirmed order can no longer be cancelled
@@ -105,7 +105,7 @@ This task writes the two handlers: each loads the order tracked, asks the aggreg
 
 ### AC-06b — US-03 — domain invariant, two transitions racing on one order
 
-> **Given** a placed order and two authenticated calling services
+> **Given** a placed order and two calling services
 > **When** one confirms it and the other cancels it at the same time
 > **Then** exactly one of the two takes effect, the other is told the order changed underneath it
 > and must be read again, and the order ends in one of the two states rather than in both
@@ -114,7 +114,7 @@ This task writes the two handlers: each loads the order tracked, asks the aggreg
 
 ### AC-07 — US-03 — error, acting on an order that does not exist
 
-> **Given** an authenticated calling service
+> **Given** a calling service
 > **When** it attempts to confirm or cancel an identifier that names no order
 > **Then** the system makes no change and tells the calling service that the order was not found
 >

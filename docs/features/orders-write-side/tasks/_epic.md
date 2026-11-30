@@ -16,8 +16,9 @@ placement yields one order rather than two.
   kernel's persistence and dispatch, the module's migrations, the measurements spec §6 requires, and
   the generator's parity check.
 - **Out:** publishing across a module boundary (roadmap step 5); listing, filtering, paging and
-  caching (step 8); ownership, caller identity and any authorization decision beyond "the caller is
-  authenticated"; modelling a product; pricing, payment, fulfilment and stock.
+  caching (step 8); authentication, ownership, caller identity and any authorization decision —
+  the example requires no authenticated caller at all (AC-10); modelling a product; pricing,
+  payment, fulfilment and stock.
 
 ## Task map
 
@@ -88,7 +89,7 @@ See [tracker.md](./tracker.md) for status. Machine contract: [tasks.json](../tas
 | T8 | Place an order retry-safely, with the module's error catalog | app | T1, T2, T5, T6, T7 | Two identical placements leave one row and return one identifier |
 | T9 | Confirm and cancel an order under the guard and the concurrency token | app | T4, T8 | Each refused transition returns its code and leaves the order unmoved |
 | T10 | Read one order back through a projected query | app | T8 | The read returns all seven facts and writes nothing |
-| T11 | Expose the four endpoints and their wire contract | ports | T8, T9, T10 | Four routes exist, none anonymous, and the module maps no status code |
+| T11 | Expose the four endpoints and their wire contract | ports | T8, T9, T10 | Four routes exist, all anonymous by decision, and the module maps no status code |
 | T12 | Prove retry safety and lifecycle safety under concurrency | tests | T8, T9 | Both races behave as specified, and both tests go red when their rule is removed |
 | T13 | Count the database round trips an order command issues | tests | T8 | A placement issues at most two round trips, and a third fails the build |
 | T14 | Measure placement and read latency, and placement throughput | tests | T11 | Three figures are published by the build, and a miss does not fail it |
@@ -101,6 +102,10 @@ See [tracker.md](./tracker.md) for status. Machine contract: [tasks.json](../tas
   why the unfinished-follow-up mark is optimistic, and T13 is its measurement.
 - **The module's own test suite stays ≤ 3 minutes.** T12 and T14 are the expensive ones; they share
   one container and one Respawn reset.
+- **The example is unauthenticated by decision (AC-10).** Every Orders endpoint carries
+  `[AllowAnonymous]`; the shared `ApiController` keeps `[Authorize]` and `ClosedByDefaultTests`
+  still proves it. T11 carries the wording fix to `security.md` and `AGENTS.md`. **This example
+  must not be deployed where it can be reached.**
 - **No module maps a status code.** `ApiController` turns an `Error` into a response in one place.
 - **The Domain layer references neither the mediator nor the ORM**, and an architecture test
   enforces it. ADR-0006 brings EF into the *Application* layer, which that rule never covered.

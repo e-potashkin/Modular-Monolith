@@ -13,11 +13,12 @@ feature only.
 
 ### Roles
 
-- **Calling service** — the authenticated caller that places, confirms, cancels and reads orders
-  over the service's HTTP surface. In a real deployment it is another service or a front end; in
-  this repository it is whatever the integration tests drive. It is the actor every acceptance
+- **Calling service** — the caller that places, confirms, cancels and reads orders over the
+  service's HTTP surface. In a real deployment it is another service or a front end; in this
+  repository it is whatever the integration tests drive. It is the actor every acceptance
   criterion in §5 speaks about unless another role is named. **The module learns nothing about it
-  beyond the fact that it authenticated** — no identity is read, and orders belong to nobody.
+  at all** — the example requires no authentication (AC-10), reads no identity, and orders belong
+  to nobody.
 - **Module author** — a developer adding a module to a service built from this skeleton. They
   read the Orders module to learn the conventions before writing their own. They are the reason
   an example module exists at all.

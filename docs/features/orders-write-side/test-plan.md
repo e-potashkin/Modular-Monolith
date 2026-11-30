@@ -52,7 +52,8 @@ Component, visual-regression and e2e-through-UI are **N/A**: `sad.md` declares
 | AC-08 reading an order back | one order is returned with all seven facts and nothing changes | integration | lines, reference, state, the placed moment and the follow-up fact come back; nothing is written |
 | AC-08 wire shape | the order response matches the agreed contract | contract | the response carries the agreed fields, with the state as a word rather than a number |
 | AC-09 reading an unknown order | fetching an unknown identifier is refused | integration | the answer says the order was not found; nothing is written |
-| AC-10 an unauthenticated caller | every route refuses a caller the scheme does not authenticate | integration | no route is anonymous and no action is performed |
+| AC-10 no authentication, by decision | every route is served with no scheme registered | integration | all four routes answer and the action is performed, because every endpoint opts out |
+| AC-10 the shared default is untouched | an endpoint that does not opt out still cannot be satisfied | integration | the existing closed-by-default test still passes on its own controller, unchanged |
 | AC-11 identifiers this module does not own | product identifiers are recorded without being resolved | integration | the order stores them as given; no other module's data is read |
 | AC-12 the module teaches the convention | no file under the source tree still carries the sample marker | unit | the marker sweep finds nothing under the module or its wire-contract folder, and still finds the generator's own template content |
 | AC-13 events reach their handlers after the commit | a committed unit of work reaches every handler; an uncommitted one reaches none | integration | every registered handler runs, failures are collected not thrown, and one pass is made |
@@ -80,7 +81,9 @@ Each row below is its own test, not a branch inside a happy-path test.
 - **One handler of three failing** → the other two still run; all failures are collected and returned.
 - **An event raised inside a handler** → not dispatched in the same pass.
 - **A database holding the sample's duplicate references** → the unique-index migration fails loudly. That is the intended direction to fail.
-- **No authentication scheme registered** → the request raises rather than answering as a rejected token. Deliberate; it names what is missing.
+- **No authentication scheme registered, an Orders route** → **served normally.** That is AC-10: the example is callable in a fresh checkout.
+- **No authentication scheme registered, an endpoint that does not opt out** → the request raises rather than answering as a rejected token. Deliberate; it names what is missing. AC-10 does not weaken this, and the existing test must keep passing untouched.
+- **A deployment registers a scheme and sends no token to an Orders route** → still served. The opt-out wins, which is why a real service deletes it with the example.
 
 ## Test data
 

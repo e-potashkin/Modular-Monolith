@@ -74,7 +74,7 @@ No DB changes.
 
 ### AC-02 — US-01 — error, invalid input
 
-> **Given** an authenticated calling service
+> **Given** a calling service
 > **When** it places an order whose caller reference is blank or longer than 64 characters, whose
 > order lines carry a quantity that is not a whole number between 1 and 10,000, whose order lines
 > name a product identifier that is not a GUID, or which carries more than 100 order lines
@@ -85,7 +85,7 @@ No DB changes.
 
 ### AC-02b — US-01 — error, one product named on two lines
 
-> **Given** an authenticated calling service
+> **Given** a calling service
 > **When** it places an order naming the same product on more than one order line
 > **Then** the system blocks the placement, records no order, and tells the calling service which
 > product is repeated
@@ -94,7 +94,7 @@ No DB changes.
 
 ### AC-03 — US-01 — domain invariant, an order needs at least one line
 
-> **Given** an authenticated calling service
+> **Given** a calling service
 > **When** it places an order carrying no order lines
 > **Then** the system blocks the placement, records no order, and tells the calling service that an
 > order needs at least one order line

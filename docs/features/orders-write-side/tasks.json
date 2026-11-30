@@ -214,11 +214,13 @@
       "acs": [
         "AC-10"
       ],
-      "dod": "Four routes exist, none anonymous, and the module maps no status code",
+      "dod": "Four routes exist, all anonymous by decision, and the module maps no status code",
       "files_hint": [
         "src/Modules/Orders/ModularMonolith.Modules.Orders.Api",
         "shared/ModularMonolith.Contracts/Orders",
-        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests"
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests",
+        ".claude/rules/security.md",
+        "AGENTS.md"
       ],
       "file": "docs/features/orders-write-side/tasks/t11-endpoints-and-wire-contract.md",
       "status": "todo"

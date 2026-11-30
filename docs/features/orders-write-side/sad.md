@@ -27,7 +27,7 @@ service** that uses the module over HTTP, and the **module author** who reads it
 `AGENTS.md` states in prose.
 
 **The example models no owner.** An order belongs to nobody, and the module reads no caller
-identity, no claim and no user. A calling service authenticates, and that is everything the module
+identity, no claim and no user, and requires no authentication at all. That is everything the module
 knows about it. This is `spec.md` §1 ¶4's decision, carried here unchanged and visible in every
 section below: it is why §3 draws no identity flow, why §5 adds no caller-identity component, and
 why §4 holds no authorization decision.
@@ -63,7 +63,10 @@ the only issuer of an identity in this repository is a test stand-in scheme, and
 evidenced only against a stand-in teaches a pattern a module author cannot copy with confidence.
 The cost is accepted and named: the module demonstrates five conventions rather than six, and how
 an authorization decision is reached is left to the service that chooses an authentication scheme.
-Source: `spec.md` §1 ¶4 and §3.
+**The module goes one step further and requires no authentication either** (`spec.md` AC-10): every
+Orders endpoint carries `[AllowAnonymous]`, because the skeleton registers no scheme and an example
+nobody can call teaches nothing. The shared `ApiController` keeps `[Authorize]`, so the closed
+default a module author inherits is untouched. Source: `spec.md` §1 ¶4, §3 and AC-10.
 
 ## 2. Constraints
 
@@ -94,9 +97,9 @@ today, and each one shapes a decision in §4 or §5.
 | Found in the repository today | Consequence for this feature |
 |---|---|
 | `AggregateRoot.DomainEvents` and `ClearDomainEvents()` exist; `DomainEventNotification<TDomainEvent>` and `IDomainEventHandler<T>` exist; **nothing publishes them** | The dispatcher is net-new. The MediatR wrapper shape is already fixed by the existing types |
-| `OrdersDbContext` **implements** `IUnitOfWork` directly and does not override `SaveChangesAsync`. There is no `SaveChangesInterceptor`, no transaction wrapper and no decorator around `SaveChanges` anywhere in the shared kernel | Exactly two hook points exist for a post-commit dispatcher — see §4 |
+| `OrdersDbContext` **implements** `IUnitOfWork` directly and does not override `SaveChangesAsync`. There is no `SaveChangesInterceptor`, no transaction wrapper and no decorator around `SaveChanges` anywhere in the shared kernel | Two hook points exist in the code as it stands — see §4. ADR-0001 weighs a third, a shared base unit-of-work class, which does not exist here and would have to be introduced |
 | `IRepository<TAggregate>` exposes `GetByIdAsync`, `Add`, `Remove` and nothing else | Retry-safe placement needs a lookup by natural key that does not exist yet |
-| No `ICurrentUser`, no `IHttpContextAccessor` wrapper, no `User.FindFirst` anywhere in `src/`, `shared/` or the tests | Nothing to build and nothing to change: the module reads no identity (§1 ¶2), so the existing `[Authorize]` default is the whole of its authorization surface |
+| No `ICurrentUser`, no `IHttpContextAccessor` wrapper, no `User.FindFirst` anywhere in `src/`, `shared/` or the tests | Nothing to build and nothing to change: the module reads no identity (§1 ¶2) and requires no authentication (AC-10), so it has no authorization surface at all. The shared `ApiController`'s `[Authorize]` stays as the default a real endpoint inherits |
 | No `IsRowVersion`, `xmin`, `RowVersion`, `ConcurrencyToken` or `DbUpdateConcurrencyException` anywhere. Nothing catches a unique-violation either | Optimistic concurrency is net-new, with no in-repo precedent to copy |
 | `ApiController.Problem(...)` maps **only `errors[0]`** unless every error is `Validation`; the all-validation path puts the code in the model-state key rather than the `code` extension | A handler returning several errors loses all but the first — carried as a §11 risk |
 | `core.OutboxMessage` exists (`Id, Type, Payload, OccurredOn, ProcessedOn?, Error?`) with no writer, no dispatcher and no attempt counter | The AC-13b unfinished-follow-up marker must not masquerade as the outbox |
@@ -144,30 +147,31 @@ owner (§1 ¶2).
 
 **The trust boundary.** Everything outside the service is untrusted. The caller reference and the
 product identifiers arrive in the request body and are validated for shape only — never resolved
-against anything. The boundary the service enforces is a single one: **the caller must be
-authenticated**. Every endpoint inherits that from the shared `ApiController` and opts out of
-nothing. Past it, the module makes no further authorization decision, because it reads no identity
-to decide about. The deployment's authentication scheme is therefore an external system this
-feature depends on and does not supply — the skeleton chooses no scheme, so with none registered
-the endpoints cannot be satisfied at all.
+against anything. **The service enforces no trust boundary of its own at all** (AC-10): every
+Orders endpoint carries `[AllowAnonymous]`, so anyone who can reach the service can act on any
+order. There is no authentication to pass and no authorization decision to make, because the module
+reads no identity to decide about. The practical consequence is that **this example must not be
+deployed anywhere it can be reached** — it is a skeleton's worked example, not a service. The
+deployment's authentication scheme is therefore no longer an external system this feature depends
+on; the shared `ApiController` keeps `[Authorize]` for the endpoints a module author writes, and a
+service built from this skeleton supplies its own scheme then.
 
-<!-- brownfield: .NET 11 modular monolith; the Orders module exists as a generated sample (18 files marked `// SAMPLE: delete this file`); SharedKernel declares the domain-event abstractions but nothing dispatches them; no authentication scheme is registered and nothing anywhere reads a claim; no optimistic concurrency anywhere. -->
+<!-- brownfield: .NET 11 modular monolith; the Orders module exists as a generated sample (18 files marked `// SAMPLE: delete this file`); SharedKernel declares the domain-event abstractions but nothing dispatches them; no authentication scheme is registered, the sample endpoint already opts out with `[AllowAnonymous]`, and nothing anywhere reads a claim; no optimistic concurrency anywhere. -->
 
 **External systems (in / out):**
 
 | Actor or system | Type | Interaction |
 |---|---|---|
 | Calling service | System (external) | Places, confirms, cancels and reads back orders over HTTP. In this repository it is whatever the integration tests drive |
-| Deployment's authentication scheme | System (external) | Authenticates the caller. Supplied by the deployment, never by the skeleton; in tests, by a stand-in scheme. The module reads nothing from it beyond the fact of authentication |
 | Operator | Person (external) | Runs the migration pass before traffic is served, through the host's `migrate` start mode |
 | Application database | System (external process) | PostgreSQL. Holds the `orders` schema and the platform's `core` schema |
 | Module author | Person (external) | Reads the module as the convention reference. Does not interact with the running service — the audience for the code, not for the API |
 
 **Deliberately outside this context.** No message broker, no second module and no cache take part
 in this feature. Publishing across a module boundary is roadmap step 5 (`spec.md` §3), so the
-Inventory module and the broker appear in neither diagram below. No identity provider appears as a
-source of *data* either: the authentication scheme proves the caller is authenticated and supplies
-nothing the module stores.
+Inventory module and the broker appear in neither diagram below. **No authentication scheme appears either**, and not only as a source of
+data: AC-10 opts every Orders endpoint out, so no scheme takes part in this feature at any point. A
+service built from this skeleton adds one for its own endpoints.
 
 **C4 Context (L1):**
 
@@ -178,14 +182,11 @@ C4Context
     System_Ext(caller, "Calling service", "Another service or front end placing and managing orders")
     Person_Ext(operator, "Operator", "Deploys the service and runs the migration pass")
 
-    System(service, "ModularMonolith service", "Records orders, moves them through their lifecycle and reads them back. Orders have no owner")
+    System(service, "ModularMonolith service", "Records orders, moves them through their lifecycle and reads them back. Orders have no owner, and the example endpoints require no authenticated caller")
 
-    System_Ext(authscheme, "Deployment authentication scheme", "Authenticates the caller, and is chosen by the deployment rather than by the skeleton. The module reads no claim from it")
     SystemDb(appdb, "Application database", "PostgreSQL holding the orders schema and the platform core schema")
 
-    Rel(caller, authscheme, "Obtains credentials", "deployment's own protocol")
-    Rel(caller, service, "Places, confirms, cancels and reads back orders", "HTTPS / JSON")
-    Rel(service, authscheme, "Authenticates the caller, and nothing more", "deployment's own scheme")
+    Rel(caller, service, "Places, confirms, cancels and reads back orders, with no credentials of any kind", "HTTPS / JSON")
     Rel(operator, service, "Runs the migration pass before traffic", "migrate start mode")
     Rel(service, appdb, "Reads and writes orders and order lines", "EF Core / Npgsql")
 ```
@@ -248,11 +249,12 @@ normally written *inside* the transaction it describes? — is resolved by adopt
 default: keep the dispatch point, and let step 5 carry the conflict. It is recorded as a
 consequence in ADR-0001 and as a risk in §11.
 
-**No authorization decision appears in this section.** The module reads no caller identity (§1 ¶2),
-so beyond the closed-by-default `[Authorize]` the shared `ApiController` already carries, there is
-nothing for this feature to decide. A service built from this skeleton adds ownership together with
-the authentication scheme it chooses, following the guard-predicate pattern decision 3 and §5
-demonstrate on the lifecycle.
+**No authentication or authorization decision appears in this section**, because AC-10 removed
+both from the example: every Orders endpoint carries `[AllowAnonymous]`, the module reads no caller
+identity (§1 ¶2), and there is nothing left for this feature to decide. The shared `ApiController`
+keeps its closed-by-default `[Authorize]`, so this is the example opting out rather than the
+skeleton changing its posture. A service built from this skeleton adds authentication and ownership
+together, following the guard-predicate pattern decision 3 and §5 demonstrate on the lifecycle.
 
 **One decision was deferred rather than taken** — how the unfinished-follow-up fact of AC-13b is
 recorded on an order. See the §11 row; it must be resolved before `sdd:data-model`, because that
@@ -314,7 +316,8 @@ src/Modules/Orders/
 │       ├── OrderRepository.cs        derives the shared Repository<Order> (ADR-0006)
 │       └── Migrations/               module-owned, its own schema
 ├── …Orders.Api/
-│   ├── OrdersController.cs           inherits [Authorize]; no [AllowAnonymous]
+│   ├── OrdersController.cs           [AllowAnonymous] by decision (AC-10); the base
+│   │                                 controller's [Authorize] is untouched
 │   └── OrdersModule.cs               [Module("Orders")]
 └── …Orders.Contracts/               (unchanged; no sibling module consumes Orders yet)
 
@@ -338,7 +341,6 @@ C4Container
 
     System_Ext(caller, "Calling service", "Places and manages orders")
     Person_Ext(operator, "Operator", "Runs the migration pass")
-    System_Ext(authscheme, "Deployment authentication scheme", "Authenticates the caller")
 
     Container_Boundary(service, "ModularMonolith service") {
         Container(host, "API host", "ASP.NET Core on .NET 11", "Discovers modules, routes requests, runs the migration pass in migrate mode")
@@ -348,8 +350,7 @@ C4Container
 
     ContainerDb(appdb, "Application database", "PostgreSQL", "orders schema holding orders and order_lines, plus the platform core schema")
 
-    Rel(caller, host, "Places, confirms, cancels and reads back orders", "HTTPS / JSON")
-    Rel(host, authscheme, "Authenticates the caller", "deployment's own scheme")
+    Rel(caller, host, "Places, confirms, cancels and reads back orders, unauthenticated by decision", "HTTPS / JSON")
     Rel(operator, host, "Runs the migration pass", "migrate start mode")
     Rel(host, orders, "Registers and routes to")
     Rel(orders, sk, "Commands through the mediator pipeline, saves through the unit of work")
@@ -481,26 +482,23 @@ sequenceDiagram
     participant DB as Application database
 
     Note over Caller,DB: no order exists for this caller reference yet
+    Note over Caller,Host: the caller sends no credentials and none are required —<br/>every Orders endpoint opts out of the base controller's closed default (AC-10)
     Caller->>Host: place an order with a caller reference and its lines
-    alt the deployment's scheme does not authenticate the caller
-        Host-->>Caller: refused before the module is reached
-    else the caller is authenticated
-        Host->>Orders: place-order command
-        Orders->>Orders: check the request's shape and ranges in one pass
-        alt the pass found anything wrong
-            Note over Orders: a blank or over-long reference, a quantity outside one to ten thousand,<br/>a product identifier that is not a GUID, more than a hundred lines,<br/>or one product named on more than one line
-            Orders-->>Host: one refusal carrying every failure the pass found —<br/>each wrong field, what that field must be, and any repeated product by name
-        else the request's shape and ranges are sound
-            Orders->>Orders: build the order through its factory
-            alt the order carries no order lines
-                Orders-->>Host: refusal, an order needs at least one order line
-            else the factory's invariants hold
-                Note over Orders: the product identifiers are carried as given and resolved against nothing
-                Orders-->>Host: the placement continues as critical flow 1
-            end
+    Host->>Orders: place-order command
+    Orders->>Orders: check the request's shape and ranges in one pass
+    alt the pass found anything wrong
+        Note over Orders: a blank or over-long reference, a quantity outside one to ten thousand,<br/>a product identifier that is not a GUID, more than a hundred lines,<br/>or one product named on more than one line
+        Orders-->>Host: one refusal carrying every failure the pass found —<br/>each wrong field, what that field must be, and any repeated product by name
+    else the request's shape and ranges are sound
+        Orders->>Orders: build the order through its factory
+        alt the order carries no order lines
+            Orders-->>Host: refusal, an order needs at least one order line
+        else the factory's invariants hold
+            Note over Orders: the product identifiers are carried as given and resolved against nothing
+            Orders-->>Host: the placement continues as critical flow 1
         end
-        Host-->>Caller: the refusal, or the outcome of critical flow 1
     end
+    Host-->>Caller: the refusal, or the outcome of critical flow 1
     Note over Orders,DB: every refusal branch reaches neither the unit of work nor the database
 ```
 
@@ -689,7 +687,8 @@ finished module teach the repository's conventions to the engineer reading it, w
 by what the code says and is checked by review.
 
 Every §5 acceptance criterion is shown: AC-01, AC-04, AC-04b and AC-04c by critical flow 1; AC-13b
-by flow 2; AC-02, AC-02b, AC-03, AC-10 and AC-11 by flow 3; AC-05, AC-05b, AC-06 and AC-07 by
+by flow 2; AC-02, AC-02b, AC-03, AC-10 and AC-11 by flow 3 — AC-10 as the opening note, since
+after the decision there is no branch to draw; AC-05, AC-05b, AC-06 and AC-07 by
 flow 4; AC-06b by flow 5; AC-08 and AC-09 by flow 6; AC-13 by the dispatcher flow; AC-14 by the
 migration flow. **AC-12 is US-05's criterion and carries US-05's N/A** — it is satisfied by what a
 module author reads in the finished code, and is checked by review rather than by a flow.
@@ -747,8 +746,8 @@ such a service uses.
 | Concept | Convention | Where defined |
 |---|---|---|
 | Logging | Structured, through Serilog from the `Serilog` configuration section. `LoggingBehavior` records every request, its duration and the error codes returned — **codes and types only, never a description**, which can carry caller input. In addition, a handler writes one `LogWarning` before returning a business refusal, carrying **identifiers only**: the order identifier and the error code, never the caller reference or the line contents. | `AGENTS.md`; `.claude/rules/security.md`; this row |
-| Authentication | The deployment's own scheme. `ApiController` carries `[Authorize]` and the module adds no `[AllowAnonymous]` and no bare `ControllerBase` anywhere. With no scheme registered the endpoints cannot be satisfied, and that is the safe direction to fail. | `.claude/rules/security.md` |
-| Authorization | **None beyond "the caller is authenticated".** The module reads no claim and no caller identity, and an order belongs to nobody. Deliberate — §1 ¶2, `spec.md` §1 ¶4 and §3. | `spec.md` §3, §6.1 |
+| Authentication | **None, by decision (AC-10).** Every Orders endpoint carries `[AllowAnonymous]`, so the example is callable in a fresh checkout where the skeleton registers no scheme. The shared `ApiController` keeps `[Authorize]`, and its closed-by-default test still proves it on a controller that does not opt out — so the default a module author inherits is unchanged. `security.md` requires a deliberate human decision behind every `[AllowAnonymous]`; AC-10 is that decision. | `spec.md` AC-10; §11 |
+| Authorization | **None at all.** The module reads no claim and no caller identity, and an order belongs to nobody — so anyone who can reach the service can act on any order. Deliberate — §1 ¶2, `spec.md` §1 ¶4, §3 and §6.1. **This example must not be deployed where it can be reached.** | `spec.md` §3, §6.1, AC-10 |
 | Error handling | Handlers return `ErrorOr<T>`; no exceptions for expected failures. The module declares **one static `OrderErrors` catalog** — `OrderNotFound`, `StateTransitionNotAllowed`, `ReferenceAlreadyUsed`, `OrderChangedConcurrently`, `FollowUpIncomplete` — and handlers return its values rather than constructing an `Error` at the call site, so one code never gets two descriptions. `FollowUpIncomplete` is the fifth: AC-13b's answer for an order that was stored while a handler failed after the commit, added when `sdd:api` found §6 flow 2's failure path had no code. `ApiController` maps error type to status and puts `code` in the `ProblemDetails` extensions; the module maps no status codes. | `AGENTS.md`; this row |
 | ID strategy | GUID version 7 from `Guid.CreateVersion7()`, assigned in the application, never by the database. | `AGENTS.md` |
 | Validation layering | Shape and range in a FluentValidation validator run by `ValidationBehavior` — reference length, quantity bounds, line count, product identifier shape, duplicate product. Business rules as guard predicates on the aggregate. Uniqueness in the database, as a unique index. A query takes no validator. | `.claude/rules/system-design.md`; ADR-0002 |
@@ -875,6 +874,8 @@ carried forward from `spec.md` §8. Both kinds carry a mandatory owner and a due
 | Open architectural decision: retargeting `verify-parity.sh`, which asserts the Orders module is still the generator's output and which this feature makes false by design | Open question | Resolve before `sdd:tasks`. `spec.md` §8 states the default: point the check at the throwaway module the build already generates on every run, and record in `AGENTS.md` that Orders is no longer the parity target | Eugene Potashkin |
 | The domain-event dispatcher ships with **no module consuming its own events**, so a capability nobody exercises reaches step 5 with its gaps undiscovered | Medium | Accepted knowingly in `spec.md` §1 ¶6. The shared kernel's own tests register handlers, including one that fails, so the mechanism is evidenced even though no module uses it. Step 5 is the first real consumer and is the next roadmap step, which keeps the gap short | Skeleton maintainer |
 | Post-commit dispatch may not survive step 5's outbox, which normally writes its row inside the transaction it describes | Medium | `spec.md` §8 resolved this by default — keep the dispatch point, let step 5 carry the conflict. Recorded in ADR-0001's Consequences. If step 5 needs atomicity it supersedes ADR-0001 rather than amending it, and the module code barely moves because the mechanism is in the shared kernel | Tech Lead |
+| **Deviation from `.claude/rules/security.md` and `AGENTS.md`:** both say the generated example endpoint is the *one* `[AllowAnonymous]` opt-out and that it is deleted with the sample. AC-10 makes every Orders endpoint an opt-out and keeps it after the sample is gone | Low | Deliberate, decided by the repository's owner and recorded as AC-10. `security.md` already requires a human decision behind every `[AllowAnonymous]`, so the rule is satisfied rather than broken — but its *wording* now describes a world with one opt-out that no longer exists. **T11 carries the wording fix to both files.** The shared `ApiController` keeps `[Authorize]`, so the closed default a real endpoint inherits is untouched, and `ClosedByDefaultTests` still proves it on its own controller | Eugene Potashkin |
+| **The example ships unauthenticated, so it must not be deployed where it can be reached** | Medium | Accepted as the cost of AC-10: an example nobody can call teaches nothing, and the skeleton registers no scheme. Stated in `spec.md` §6.1 and §3, in §8 here, and in the module's own code comment. A service built from this skeleton deletes the attribute with the example and adds a scheme | Eugene Potashkin |
 | **Deviation from `.claude/rules/database.md`:** that file prescribes a bounded retry on `DbUpdateConcurrencyException`; this feature returns a conflict instead and does not retry | Low | Deliberate and stated in ADR-0003 and §8: AC-06b requires the loser to be told to read again, and a retry would answer with a lifecycle error instead. The rules file is not edited here, so a reader comparing them sees a contradiction unless they reach §11 | Tech Lead |
 | `ApiController.Problem(...)` maps **only `errors[0]`** unless every error is a validation error, so a handler returning several errors loses all but the first | Medium | Out of this feature's scope to fix. The module sidesteps it by returning one error at a time, which is what the guard-predicate pattern produces anyway. Raised here so the next feature that needs multi-error responses finds it recorded rather than discovering it | Skeleton maintainer |
 | ADR-0006 returns `IQueryable` from the repository, so the aggregate boundary becomes a convention again — a handler *can* project a fragment of an order or query order lines around the root, and nothing stops it | Medium | Accepted in ADR-0006. `performance.md` and code review are the only guards today. An architecture test asserting that no handler outside the module's own infrastructure references `OrderLine` directly would close it, and is worth considering in roadmap step 6 | Tech Lead |
@@ -894,9 +895,10 @@ carried forward from `spec.md` §8. Both kinds carry a mandatory owner and a due
 - **No rate limit on placing orders.** `spec.md` §6.1 accepts this explicitly: a limit is a
   deployment's decision about its own callers, and a number chosen here would have no traffic
   behind it.
-- **The module makes no authorization decision beyond "the caller is authenticated".** Deliberate
-  (§1 ¶2). The first thing a service built from this skeleton must add is ownership, and the
-  guard-predicate pattern this module demonstrates on the lifecycle is the shape that rule follows.
+- **The module requires no authentication and makes no authorization decision at all.** Deliberate
+  (§1 ¶2, AC-10). The first things a service built from this skeleton must add are a scheme and
+  ownership, and the guard-predicate pattern this module demonstrates on the lifecycle is the shape
+  that ownership rule follows.
 
 ## 12. Glossary
 

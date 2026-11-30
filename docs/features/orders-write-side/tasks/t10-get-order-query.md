@@ -81,7 +81,7 @@ Latency target: **p95 ≤ 100 ms** for this read (`spec.md` §6). Nothing is wri
 
 ### AC-08 — US-04 — happy path, reading an order back
 
-> **Given** an authenticated calling service and a recorded order
+> **Given** a calling service and a recorded order
 > **When** it fetches that order by its identifier
 > **Then** the system returns the order's lines as product identifiers and quantities, its caller
 > reference, its current lifecycle state, the moment the system placed it, and whether its
@@ -91,7 +91,7 @@ Latency target: **p95 ≤ 100 ms** for this read (`spec.md` §6). Nothing is wri
 
 ### AC-09 — US-04 — error, reading an order that does not exist
 
-> **Given** an authenticated calling service
+> **Given** a calling service
 > **When** it fetches an identifier that names no order
 > **Then** the system tells the calling service that the order was not found, and changes nothing
 >

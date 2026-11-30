@@ -1,5 +1,10 @@
 # API sync report — orders-write-side — 2026-11-28
 
+> **Revised 2026-11-30.** `spec.md` AC-10 was inverted: the example requires no authentication, so
+> every Orders endpoint carries `[AllowAnonymous]`. The contract lost its global `security`
+> requirement, its `BearerAuth` scheme, the `Unauthenticated` response and all four `401`s. Finding
+> 2 — the BearerAuth deviation — is gone with them. The re-validation below was rerun after that.
+
 **Contract:** [`openapi.yaml`](./openapi.yaml) · OpenAPI 3.1 · 4 operations.
 **Interface kind:** HTTP/REST, from `sad.md` frontmatter `target_surfaces: [backend-service]` —
 read, not re-derived. **Size:** L (full surface). **Route:** full.
@@ -16,10 +21,10 @@ natural business key instead (ADR-0002), which is the §6 flow-1 behaviour the c
 
 | Operation | Method + path | User story | Acceptance criteria |
 |---|---|---|---|
-| `placeOrder` | `POST /api/v1/orders` | US-01, US-02 | AC-01, AC-02, AC-02b, AC-03, AC-04, AC-04b, AC-04c, AC-10, AC-11, AC-13b |
-| `getOrder` | `GET /api/v1/orders/{id}` | US-04 | AC-08, AC-09, AC-10 |
-| `confirmOrder` | `POST /api/v1/orders/{id}/confirm` | US-03 | AC-05, AC-06, AC-06b, AC-07, AC-10 |
-| `cancelOrder` | `POST /api/v1/orders/{id}/cancel` | US-03 | AC-05b, AC-06, AC-06b, AC-07, AC-10 |
+| `placeOrder` | `POST /api/v1/orders` | US-01, US-02 | AC-01, AC-02, AC-02b, AC-03, AC-04, AC-04b, AC-04c, AC-11, AC-13b |
+| `getOrder` | `GET /api/v1/orders/{id}` | US-04 | AC-08, AC-09 |
+| `confirmOrder` | `POST /api/v1/orders/{id}/confirm` | US-03 | AC-05, AC-06, AC-06b, AC-07 |
+| `cancelOrder` | `POST /api/v1/orders/{id}/cancel` | US-03 | AC-05b, AC-06, AC-06b, AC-07 |
 
 ## Field origins
 
@@ -64,7 +69,6 @@ criterion, or the shared kernel's own rendering code.
 | 1 | the insert commits | `201` |
 | 2 | a handler failed after the commit | `500 Orders.FollowUpIncomplete` |
 | 2 | the owed work now succeeds / still fails | `201` on a retry / `500` again |
-| 3 | not authenticated | `401` |
 | 3 | shape or range wrong, repeated product, no lines | `400` with the three examples |
 | 4 | no such order | `404 Orders.OrderNotFound` |
 | 4 | state forbids the move | `409 Orders.StateTransitionNotAllowed` |
@@ -82,13 +86,15 @@ operation or is explicitly outside the contract:
 | AC-01, AC-02, AC-02b, AC-03, AC-04, AC-04b, AC-04c, AC-11, AC-13b | `placeOrder` |
 | AC-05, AC-05b, AC-06, AC-06b, AC-07 | `confirmOrder`, `cancelOrder` |
 | AC-08, AC-09 | `getOrder` |
-| AC-10 | the global `security` requirement + the `401` on all four |
+| AC-10 | **the absence of any `security` requirement**, plus the statement in `info.description` that the API is unauthenticated by decision. After the inversion there is no refusal to describe |
 | AC-12 | **not a contract concern** — it asks that the finished module teach the repository's conventions. Checked by review |
 | AC-13 | **not a wire surface** — the dispatcher is in-process (ADR-0001); `Orders.FollowUpIncomplete` is the only part a caller ever sees |
 | AC-14 | **not a wire surface** — the migration pass is a start mode, not an endpoint |
 
-**No sequence gap found.** Every error and authorization response the contract needs is shown by a
-§6 branch — which is what the six flows added in the `sequences` stage were for.
+**No sequence gap found.** Every error response the contract needs is shown by a §6 branch — which
+is what the six flows added in the `sequences` stage were for. There is no authorization response
+left to show: AC-10 is now an opening note on flow 3, not a branch, because an endpoint that refuses
+nobody has no refusal path to draw.
 
 ## Findings
 
@@ -98,13 +104,13 @@ a fifth. Resolved by your decision: `FollowUpIncomplete` was added to §8's erro
 a sentence saying where it came from. The catalog and the contract now agree before anyone writes
 `OrderErrors`. **Check 2 passes because of this fix, not in spite of it.**
 
-**2 — accepted deviation, documented in place. `BearerAuth` against `security.md`.**
-`.claude/rules/security.md` says the skeleton chooses no authentication scheme, and that a
-placeholder scheme would be the skeleton choosing the one thing it says it does not choose. The
-contract declares `BearerAuth` anyway, for tooling. Accepted knowingly: the scheme's `description`
-states plainly that the skeleton selected nothing and that a deployment replaces it, **no rules file
-was edited, and no code gains a scheme** — so `security.md` stays true about the service. A reader
-comparing the two finds the reconciliation here.
+**2 — WITHDRAWN 2026-11-30. The `BearerAuth` deviation no longer exists.**
+This finding recorded the contract declaring a bearer scheme against `security.md`'s statement that
+the skeleton chooses none. AC-10 removed authentication from the example entirely, so the contract
+now declares **no** security scheme and no `security` requirement at all. There is nothing left to
+reconcile. The deviation that replaced it is a different one, and it lives in `sad.md` §11: both
+`security.md` and `AGENTS.md` describe the generated example endpoint as the *one* `[AllowAnonymous]`
+opt-out, deleted with the sample — wording that AC-10 outdates. T11 carries the fix to both files.
 
 **3 — accepted deviation. The error envelope is RFC 7807, not `{code, message, details?}`.**
 This pipeline's default envelope is not what the service emits. `ApiController` renders
