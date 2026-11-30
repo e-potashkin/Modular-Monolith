@@ -1,5 +1,6 @@
 using ErrorOr;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
@@ -260,14 +261,18 @@ public sealed class PlaceOrderHandlerTests
         CancellationToken cancellationToken)
     {
         OrdersDatabase.SkipIfUnavailable();
-        await using var harness = PlaceOrderHarness.Create();
+
+        // Provoked directly rather than through an over-long reference: the aggregate refuses
+        // that before any SQL runs, and relying on a column overflow tested the column as much
+        // as the filter. A fabricated non-23505 failure tests only what this is about.
+        var impostor = new NotAUniqueViolation();
+        await using var harness = PlaceOrderHarness.Create(impostor.Register);
         await using var scope = harness.CreateScope();
         var handler = ActivatorUtilities.CreateInstance<ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder.PlaceOrderCommandHandler>(
             scope.ServiceProvider);
-        var tooLong = new string('x', Order.ReferenceMaxLength + 1);
 
         await Assert.That(async () => await handler.Handle(
-            new ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder.PlaceOrderCommand(tooLong, [First]),
+            new ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder.PlaceOrderCommand("REF-NOT-UNIQUE-VIOLATION", [First]),
             cancellationToken)).Throws<DbUpdateException>();
 
         await Assert.That((await PlaceOrderHarness.StoredAsync(cancellationToken)).Count).IsEqualTo(0);
@@ -310,5 +315,20 @@ public sealed class PlaceOrderHandlerTests
 
             return await base.SavingChangesAsync(eventData, result, cancellationToken);
         }
+    }
+
+    /// <summary>Fails the insert with a database error that is not a unique violation.</summary>
+    private sealed class NotAUniqueViolation : SaveChangesInterceptor
+    {
+        public void Register(IServiceCollection services) =>
+            services.AddDbContext<OrdersDbContext>(options => options.AddInterceptors(this));
+
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default) =>
+            throw new DbUpdateException(
+                "the database refused the insert for a reason that is not a unique violation",
+                new Npgsql.PostgresException("out of disk", "FATAL", "FATAL", "53100"));
     }
 }

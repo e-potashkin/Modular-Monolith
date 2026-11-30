@@ -69,18 +69,4 @@ public sealed class PlaceOrderPersistenceTests
         await Assert.That(applied).IsNotEmpty();
         await Assert.That(historySchema).Contains(OrdersDbContext.SchemaName);
     }
-
-    [Test]
-    public async Task A_reference_longer_than_the_column_is_refused_by_the_database(CancellationToken cancellationToken)
-    {
-        OrdersDatabase.SkipIfUnavailable();
-
-        await using var context = OrdersDatabase.NewContext();
-
-        var order = Order.Place(new string('x', 65), [new OrderLine(Guid.CreateVersion7(), 1)], DateTimeOffset.UtcNow).Value;
-        context.Set<Order>().Add(order);
-
-        await Assert.That(async () => await context.SaveChangesAsync(cancellationToken))
-            .Throws<DbUpdateException>();
-    }
 }

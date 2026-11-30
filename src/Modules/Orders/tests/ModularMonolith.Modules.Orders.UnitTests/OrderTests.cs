@@ -1,5 +1,6 @@
 using ErrorOr;
 using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Domain.Errors;
 using ModularMonolith.Modules.Orders.Domain.Events;
 
 namespace ModularMonolith.Modules.Orders.UnitTests;
@@ -12,6 +13,69 @@ namespace ModularMonolith.Modules.Orders.UnitTests;
 public sealed class OrderTests
 {
     private static readonly DateTimeOffset PlacedOn = new(2026, 11, 27, 10, 15, 0, TimeSpan.Zero);
+
+    /// <summary>
+    /// The aggregate is the last word on whether an order is well formed, not the validator. A
+    /// handler is one caller; a domain-event handler, a future importer or a test is another, and
+    /// each would otherwise be free to build an order the module says cannot exist. These three
+    /// are invariants of an order rather than bounds on a request: an order is identified by its
+    /// reference, that reference fits the column the module gives it, and a line is for at least
+    /// one of something. The arbitrary request caps — 10,000 per line, 100 lines — stay in the
+    /// validator, which is what spec §5 means by bounds that are not business rules.
+    /// </summary>
+    /// <param name="blank">A reference carrying nothing that identifies the order.</param>
+    /// <returns>The running test.</returns>
+    [Test]
+    [Arguments("")]
+    [Arguments("   ")]
+    public async Task Place_refuses_a_reference_that_identifies_nothing(string blank)
+    {
+        ErrorOr<Order> result = Order.Place(blank, [new OrderLine(Guid.CreateVersion7(), 1)], PlacedOn);
+
+        await Assert.That(result.IsError).IsTrue();
+        await Assert.That(result.FirstError.Code).IsEqualTo(OrderErrors.ReferenceRequired.Code);
+    }
+
+    [Test]
+    public async Task Place_refuses_a_reference_longer_than_the_column_that_stores_it()
+    {
+        var tooLong = new string('x', Order.ReferenceMaxLength + 1);
+
+        ErrorOr<Order> result = Order.Place(tooLong, [new OrderLine(Guid.CreateVersion7(), 1)], PlacedOn);
+
+        await Assert.That(result.IsError).IsTrue();
+        await Assert.That(result.FirstError.Code).IsEqualTo(OrderErrors.ReferenceTooLong.Code);
+    }
+
+    [Test]
+    [Arguments(0)]
+    [Arguments(-1)]
+    public async Task Place_refuses_a_line_that_is_for_no_items(int quantity)
+    {
+        var product = Guid.CreateVersion7();
+
+        ErrorOr<Order> result = Order.Place("REF-1", [new OrderLine(product, quantity)], PlacedOn);
+
+        await Assert.That(result.IsError).IsTrue();
+        await Assert.That(result.FirstError.Code).IsEqualTo(OrderErrors.QuantityNotPositive.Code);
+        await Assert.That(result.FirstError.Description.Contains(product.ToString(), StringComparison.Ordinal)).IsTrue();
+    }
+
+    /// <summary>
+    /// AC-03's refusal comes from the module's catalog like every other, so one code never carries
+    /// two descriptions and `OrderErrorsTests` can see it. It was built at the call site with a
+    /// code off the `Orders.*` shape, which is the review finding F27.
+    /// </summary>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task Place_refuses_an_order_with_no_lines_from_the_catalog()
+    {
+        ErrorOr<Order> result = Order.Place("REF-1", [], PlacedOn);
+
+        await Assert.That(result.IsError).IsTrue();
+        await Assert.That(result.FirstError.Code).IsEqualTo(OrderErrors.NoLines.Code);
+        await Assert.That(result.FirstError.Code).StartsWith("Orders.");
+    }
 
     [Test]
     public async Task Place_records_the_order_as_placed_with_its_lines_reference_and_moment()

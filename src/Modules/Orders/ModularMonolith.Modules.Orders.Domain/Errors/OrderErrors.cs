@@ -1,3 +1,5 @@
+using ModularMonolith.Modules.Orders.Domain.Entities;
+
 namespace ModularMonolith.Modules.Orders.Domain.Errors;
 
 /// <summary>
@@ -33,6 +35,26 @@ public static class OrderErrors
         description: "The order is stored, but its follow-up work is incomplete. Retry the same request.");
 
     /// <summary>One product is named on more than one of the order's lines.</summary>
+    /// <summary>An order was placed with no lines. AC-03.</summary>
+    public static Error NoLines { get; } = Error.Validation(
+        code: "Orders.NoLines",
+        description: "An order needs at least one order line.");
+
+    /// <summary>An order was placed with no reference to identify it by.</summary>
+    public static Error ReferenceRequired { get; } = Error.Validation(
+        code: "Orders.ReferenceRequired",
+        description: "A caller reference is required.");
+
+    /// <summary>The reference is longer than the column that stores it.</summary>
+    public static Error ReferenceTooLong { get; } = Error.Validation(
+        code: "Orders.ReferenceTooLong",
+        description: $"A caller reference is at most {Order.ReferenceMaxLength} characters.");
+
+    /// <summary>A line was placed for no items. See <see cref="QuantityNotPositiveFor"/>.</summary>
+    public static Error QuantityNotPositive { get; } = Error.Validation(
+        code: "Orders.QuantityNotPositive",
+        description: "An order line is for at least one item.");
+
     public static Error DuplicateProduct { get; } = Error.Validation(
         code: "Orders.DuplicateProduct",
         description: "A product may be named on only one order line.");
@@ -83,6 +105,16 @@ public static class OrderErrors
     public static Error DuplicateProductFor(Guid productId) => Error.Validation(
         code: DuplicateProduct.Code,
         description: $"The product {productId} is named on more than one line.");
+
+    /// <summary>
+    /// <see cref="QuantityNotPositive"/> naming the product whose line is at fault, in the
+    /// description for the same reason <see cref="DuplicateProductFor"/> does.
+    /// </summary>
+    /// <param name="productId">The product on the offending line.</param>
+    /// <returns>The catalog error naming that product.</returns>
+    public static Error QuantityNotPositiveFor(Guid productId) => Error.Validation(
+        code: QuantityNotPositive.Code,
+        description: $"The line for product {productId} is for no items; an order line is for at least one.");
 
     private static Error Carrying(Error error, Guid orderId) => Error.Failure(
         code: error.Code,

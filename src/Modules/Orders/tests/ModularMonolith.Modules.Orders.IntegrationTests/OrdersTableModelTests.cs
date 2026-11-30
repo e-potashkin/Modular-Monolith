@@ -41,6 +41,24 @@ public sealed class OrdersTableModelTests
         }
     }
 
+    /// <summary>
+    /// The column keeps its limit although nothing can now reach it: <c>Order.Place</c> refuses
+    /// an over-long reference before any SQL runs, so the database is the backstop rather than
+    /// the first guard. Provoking it behaviourally would mean bypassing the aggregate, which
+    /// would test the bypass; what is worth pinning is that the backstop is still declared.
+    /// </summary>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task Reference_is_capped_at_the_length_the_aggregate_enforces()
+    {
+        await using var context = OrdersDatabase.NewContext();
+
+        var reference = context.Model.FindEntityType(typeof(Order))!.FindProperty(nameof(Order.Reference))!;
+
+        await Assert.That(reference.GetMaxLength()).IsEqualTo(Order.ReferenceMaxLength);
+        await Assert.That(reference.IsNullable).IsFalse();
+    }
+
     [Test]
     public async Task Reference_has_a_unique_index()
     {

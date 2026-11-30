@@ -7,7 +7,7 @@ namespace ModularMonolith.Modules.Orders.Domain.Entities;
 /// The order aggregate root. It owns its lines, is built only through <see cref="Place"/>, and
 /// changes only through named methods.
 /// </summary>
-public class Order : AggregateRoot
+public sealed class Order : AggregateRoot
 {
     /// <summary>The longest reference the module accepts.</summary>
     public const int ReferenceMaxLength = 64;
@@ -50,11 +50,32 @@ public class Order : AggregateRoot
     /// <returns>The new order carrying an <see cref="OrderPlaced"/> event, or a validation error when there are no lines.</returns>
     public static ErrorOr<Order> Place(string reference, IReadOnlyCollection<OrderLine> lines, DateTimeOffset placedOn)
     {
+        // The aggregate is the last word on whether an order is well formed. A handler is one
+        // caller and the validator guards its request; a domain-event handler, an importer or a
+        // test is another caller, and each would otherwise be free to build an order the module
+        // says cannot exist. What is guarded here is what is true of an *order* — it is
+        // identified by a reference, that reference fits the column, and a line is for at least
+        // one item. The arbitrary caps on a *request* (10,000 per line, 100 lines) stay in the
+        // validator, which is what spec §5 means by bounds that are not business rules.
+        if (string.IsNullOrWhiteSpace(reference))
+        {
+            return OrderErrors.ReferenceRequired;
+        }
+
+        if (reference.Length > ReferenceMaxLength)
+        {
+            return OrderErrors.ReferenceTooLong;
+        }
+
         if (lines.Count == 0)
         {
-            return Error.Validation(
-                code: "Order.NoLines",
-                description: "An order needs at least one order line.");
+            return OrderErrors.NoLines;
+        }
+
+        var empty = lines.FirstOrDefault(line => line.Quantity < 1);
+        if (empty is not null)
+        {
+            return OrderErrors.QuantityNotPositiveFor(empty.ProductId);
         }
 
         // AC-02b as a construction guard, so every stored order holds at most one line per product
