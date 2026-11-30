@@ -115,9 +115,11 @@ public sealed class PlaceOrderRoundTripTests
 
         await Assert.That(retry.IsError).IsFalse();
 
-        // Three: the read that finds the order, the save that re-raises the placed event for the
-        // handler, and the save that clears the mark once the handler succeeds. Two of those are
-        // the follow-up being redone, which §6 puts outside the budget.
+        // Three: the read that finds the order by its reference, the tracked re-read that is the
+        // only way back into the dispatcher, and the write that clears the mark once the handler
+        // has succeeded. The re-raise itself issues no command — raising an event dirties no
+        // column — so the two extra trips are the post-commit follow-up being redone, which §6
+        // puts outside the budget.
         await Assert.That(counter.RoundTrips).IsEqualTo(3);
     }
 
