@@ -30,6 +30,15 @@
 | T20 | Store the product identifier as sent, and reach AC-03's message | infra | Eugene Potashkin | M | T6, T7 | done | COMMIT |
 | T21 | Pin the two AC-02 cases model binding owns | test | Eugene Potashkin | S | T7 | done | COMMIT |
 | T22 | Correct every document the implementation outran | docs | Eugene Potashkin | L | T17, T19, T20 | done | COMMIT |
+| T23 | Let the acceptance criteria catch up with the code | docs | Eugene Potashkin | S | — | todo | — |
+| T24 | Say once that the check-before-execute read is tracked | docs | Eugene Potashkin | S | — | todo | — |
+| T25 | Answer a duplicate product in one wording | app | Eugene Potashkin | S | — | todo | — |
+| T26 | Pin AC-02's second clause, and example the binding key shape | test | Eugene Potashkin | S | — | todo | — |
+| T27 | Guard the last unguarded save, and read the failure count the same way everywhere | app | Eugene Potashkin | M | — | todo | — |
+| T28 | Carry the four partial corrections to every site that says the same thing | docs | Eugene Potashkin | M | T27 | todo | — |
+| T29 | Stop the generator shipping the defect the review just fixed | infra | Eugene Potashkin | M | — | todo | — |
+| T30 | Correct the documents this round of fixes outran | docs | Eugene Potashkin | L | T23, T25 | todo | — |
+| T31 | Restore the assertion that the mark belongs to the placement path | test | Eugene Potashkin | S | — | todo | — |
 
 > **Added at the `review` gate, 2026-11-30.** T17–T22 are the findings from
 > `_review/review-2026-11-30.md` that the owner sent back to `implement` — the nine stage-1
