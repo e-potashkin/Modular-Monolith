@@ -200,7 +200,7 @@
         "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"
       ],
       "file": "docs/features/orders-write-side/tasks/t10-get-order-query.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T11",

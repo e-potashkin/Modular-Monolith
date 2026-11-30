@@ -143,6 +143,15 @@ internal sealed class LogCapture : ILoggerProvider
 
     public IReadOnlyList<Entry> Entries => _entries;
 
+    /// <summary>Forgets what was logged so far, so a test can look at one step alone.</summary>
+    public void Clear()
+    {
+        lock (_entries)
+        {
+            _entries.Clear();
+        }
+    }
+
     public ILogger CreateLogger(string categoryName) => new Sink(categoryName, _entries);
 
     public void Dispose()
