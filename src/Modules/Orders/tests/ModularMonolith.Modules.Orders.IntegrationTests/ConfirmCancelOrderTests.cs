@@ -149,6 +149,12 @@ public sealed class ConfirmCancelOrderTests
         await Assert.That(result.FirstError.Metadata!["orderId"]).IsEqualTo(id);
         await Assert.That(await StoredStatusAsync(id, cancellationToken))
             .IsEqualTo(confirm ? OrderStatus.Confirmed : OrderStatus.Cancelled);
+
+        // The unfinished-follow-up mark belongs to the placement path alone — sad.md states it and
+        // AC-13b is written for a placement. The transition reports its failed follow-up and marks
+        // nothing, because the caller cannot retry the move to re-run the work. Nothing else
+        // checks that rule, so a change that started marking here would otherwise go green.
+        await Assert.That(await StoredFollowUpPendingAsync(id, cancellationToken)).IsFalse();
     }
 
     /// <summary>

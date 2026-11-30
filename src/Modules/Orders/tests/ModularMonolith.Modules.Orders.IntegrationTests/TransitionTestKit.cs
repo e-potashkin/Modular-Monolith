@@ -54,6 +54,16 @@ internal static class TransitionTestKit
         return (await reading.Set<Aggregate>().AsNoTracking().SingleAsync(order => order.Id == orderId, cancellationToken)).Status;
     }
 
+    /// <summary>Whether the stored order carries the unfinished-follow-up mark, read afresh.</summary>
+    /// <param name="orderId">The order to read.</param>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>What the row says, not what any tracker holds.</returns>
+    public static async Task<bool> StoredFollowUpPendingAsync(Guid orderId, CancellationToken cancellationToken)
+    {
+        await using var reading = OrdersDatabase.NewContext();
+        return (await reading.Set<Aggregate>().AsNoTracking().SingleAsync(order => order.Id == orderId, cancellationToken)).FollowUpPending;
+    }
+
     public static async Task<ErrorOr<Success>> SendAsync(
         PlaceOrderHarness harness,
         bool confirm,

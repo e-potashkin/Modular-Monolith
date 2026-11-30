@@ -38,7 +38,7 @@
 | T28 | Carry the four partial corrections to every site that says the same thing | docs | Eugene Potashkin | M | T27 | todo | — |
 | T29 | Stop the generator shipping the defect the review just fixed | infra | Eugene Potashkin | M | — | todo | — |
 | T30 | Correct the documents this round of fixes outran | docs | Eugene Potashkin | L | T23, T25 | todo | — |
-| T31 | Restore the assertion that the mark belongs to the placement path | test | Eugene Potashkin | S | — | todo | — |
+| T31 | Restore the assertion that the mark belongs to the placement path | test | Eugene Potashkin | S | — | done | COMMIT |
 
 > **Added at the `review` gate, 2026-11-30.** T17–T22 are the findings from
 > `_review/review-2026-11-30.md` that the owner sent back to `implement` — the nine stage-1
