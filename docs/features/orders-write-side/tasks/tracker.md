@@ -35,7 +35,7 @@
 | T25 | Answer a duplicate product in one wording | app | Eugene Potashkin | S | — | done | COMMIT |
 | T26 | Pin AC-02's second clause, and example the binding key shape | test | Eugene Potashkin | S | — | done | COMMIT |
 | T27 | Guard the last unguarded save, and read the failure count the same way everywhere | app | Eugene Potashkin | M | — | done | COMMIT |
-| T28 | Carry the four partial corrections to every site that says the same thing | docs | Eugene Potashkin | M | T27 | todo | — |
+| T28 | Carry the four partial corrections to every site that says the same thing | docs | Eugene Potashkin | M | T27 | done | COMMIT |
 | T29 | Stop the generator shipping the defect the review just fixed | infra | Eugene Potashkin | M | — | done | COMMIT |
 | T30 | Correct the documents this round of fixes outran | docs | Eugene Potashkin | L | T23, T25 | todo | — |
 | T31 | Restore the assertion that the mark belongs to the placement path | test | Eugene Potashkin | S | — | done | COMMIT |

@@ -36,8 +36,9 @@ different answers to the caller.
   racing on one order exactly 1 takes effect, verified by a test that fails the build.
 - `spec.md` AC-06b states what the loser is told, in words: the order changed and must be read
   again.
-- `.claude/rules/database.md` names the `xmin` system column as the PostgreSQL shape and says
-  `IsRowVersion()` does not apply.
+- `.claude/rules/database.md` names the `xmin` system column as the PostgreSQL shape, mapped as a
+  shadow property with `builder.Property<uint>("xmin").IsRowVersion()`. `IsRowVersion()` on a real
+  column is the SQL Server shape and does not apply here.
 - §2 Constraints: no new NuGet package; `spec.md` §6 budgets p95 ≤ 200 ms on the write path.
 
 ## Considered options

@@ -10,11 +10,11 @@
         "AC-04",
         "AC-08"
       ],
-      "dod": "Both queryables exist and `OrderRepository` derives from the shared implementation",
+      "dod": "Both queryables exist on IRepository<T>, the shared Repository<T> implements them, and the module registers that shared implementation directly \u2014 no named subclass, because one that adds no method is a type with nothing to say (.claude/rules/csharp.md). ADR-0006 records the marker interface it originally proposed as superseded in implementation.",
       "files_hint": [
         "src/SharedKernel/ModularMonolith.SharedKernel.Application/Persistence",
         "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Persistence",
-        "src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/Persistence/OrderRepository.cs"
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/DependencyInjection.cs"
       ],
       "file": "docs/features/orders-write-side/tasks/t1-shared-repository-queryables.md",
       "status": "done"
@@ -574,7 +574,7 @@
         "docs/features/orders-write-side/tasks/t1-shared-repository-queryables.md"
       ],
       "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
-      "status": "todo",
+      "status": "done",
       "origin": "review",
       "findings": [
         "G9",

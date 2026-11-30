@@ -86,7 +86,7 @@ Internal — no API surface.
 
 - [ ] Add `GetQueryable()` and `GetTrackingQueryable()` to `IRepository<T>` — `src/SharedKernel/ModularMonolith.SharedKernel.Application/Persistence/Persistence.cs`
 - [ ] Add the shared generic implementation `Repository<T>` — `src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Persistence/Repository.cs`
-- [ ] Retarget `OrderRepository` to derive from it, keeping the module-specific marker interface empty for now — `src/Modules/Orders/…Infrastructure/Persistence/OrderRepository.cs`
+- [ ] Register the shared `Repository<Order>` directly — `src/Modules/Orders/…Infrastructure/DependencyInjection.cs`. *Superseded in implementation:* this task first called for an `OrderRepository` deriving from the shared type and a marker interface. Neither was built — a subclass that adds no method is a type with nothing to say (`.claude/rules/csharp.md`), and ADR-0006 records the change.
 - [ ] Confirm the architecture test for the Domain layer still passes — `tests/ModularMonolith.ArchitectureTests/LayeringTests.cs`
 
 ## Edge cases
@@ -99,7 +99,7 @@ Internal — no API surface.
 ## Definition of Done
 
 - [ ] `IRepository<T>` exposes both queryables and the shared `Repository<T>` implements them
-- [ ] `OrderRepository` derives from the shared implementation and the solution builds with `TreatWarningsAsErrors` on
+- [ ] The module registers the shared `Repository<Order>` directly and the solution builds with `TreatWarningsAsErrors` on
 - [ ] A unit test asserts `GetQueryable()` returns an untracked query and `GetTrackingQueryable()` a tracked one
 - [ ] The Domain-layer architecture test still passes — the ORM has not reached Domain
 - [ ] every Hard Rule inlined above still holds

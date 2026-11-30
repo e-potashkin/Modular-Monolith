@@ -95,7 +95,7 @@ Internal — these tests drive the handlers, not the HTTP surface.
 - [ ] Write the racing-transition test: confirm and cancel one order simultaneously, assert one succeeded, one got `Orders.OrderChangedConcurrently`, and the order is in exactly one final state
 - [ ] Share one container and one Respawn reset across both, to hold the ≤ 3 minute budget
 - [ ] Delete the unique index locally and confirm the first test goes red; restore it
-- [ ] Delete `UseXminAsConcurrencyToken()` locally and confirm the second goes red; restore it
+- [ ] Delete `Property<uint>("xmin").IsRowVersion()` locally and confirm the second goes red; restore it
 
 ## Edge cases
 

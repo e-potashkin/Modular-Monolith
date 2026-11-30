@@ -32,7 +32,7 @@ This task adds the module's **first** migration. The generator emits none — it
 
 ## Inlined context
 
-> **Promote-time instruction** — do not copy the staged SQL anywhere. Write `OrderConfiguration` to map the aggregate, the unique `Reference` index and `UseXminAsConcurrencyToken()`, then run `dotnet ef migrations add InitialCreate --project src/Modules/Orders/…Infrastructure --startup-project src/Host/ModularMonolith.Host --context OrdersDbContext --output-dir Persistence/Migrations`, then **diff the generated migration against the staged SQL**. The module has no migration, so this is its first.
+> **Promote-time instruction** — do not copy the staged SQL anywhere. Write `OrderConfiguration` to map the aggregate, the unique `Reference` index and the shadow concurrency property `Property<uint>("xmin").IsRowVersion()`, then run `dotnet ef migrations add InitialCreate --project src/Modules/Orders/…Infrastructure --startup-project src/Host/ModularMonolith.Host --context OrdersDbContext --output-dir Persistence/Migrations`, then **diff the generated migration against the staged SQL**. The module has no migration, so this is its first.
 >
 > — `_audit/data-model-2026-11-28.md, promote-time instruction, abridged`
 
@@ -40,7 +40,7 @@ This task adds the module's **first** migration. The generator emits none — it
 >
 > — `adr/0002-key-retry-safety-on-a-unique-caller-reference.md, decision, abridged`
 
-> **ADR-0003 decision:** optimistic concurrency with `xmin` as the token. No DDL — PostgreSQL maintains the system column; EF maps it with `UseXminAsConcurrencyToken()`.
+> **ADR-0003 decision:** optimistic concurrency with `xmin` as the token. No DDL — PostgreSQL maintains the system column; EF maps it as a shadow property with `Property<uint>("xmin").IsRowVersion()`. `UseXminAsConcurrencyToken()` was the old spelling and the pinned provider no longer has it.
 >
 > — `adr/0003-refuse-the-losing-transition-with-xmin.md, decision, abridged`
 
@@ -102,7 +102,7 @@ Internal — no API surface.
 
 ## Checklist
 
-- [ ] Map the table, its key, every column and `UseXminAsConcurrencyToken()` — `…Orders.Infrastructure/Persistence/OrderConfiguration.cs`
+- [ ] Map the table, its key, every column and `Property<uint>("xmin").IsRowVersion()` — `…Orders.Infrastructure/Persistence/OrderConfiguration.cs`
 - [ ] Add the unique index on `Reference` — same file
 - [ ] Generate `InitialCreate` with the documented `dotnet ef migrations add` command
 - [ ] Diff the generated migration against `01_create_orders.up.sql` / `.down.sql` and reconcile any difference

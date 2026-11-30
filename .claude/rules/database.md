@@ -29,10 +29,19 @@ paths:
 - Load through the repository, mutate through aggregate methods, save through the module's `IUnitOfWork`. Domain events dispatch after `SaveChanges`.
 - One command, one `SaveChanges`, one transaction. No HTTP or broker call inside the transaction.
   **One sanctioned exception:** a command that must record the outcome of post-commit domain-event
-  handlers saves a second time to write that fact, because the first save is what runs them. The
-  compensating write uses `CancellationToken.None` — the first save is already committed, and a
-  caller that disconnects must not be able to skip the record that work is owed.
-  `PlaceOrderCommandHandler` is the worked example; the behaviour it serves is AC-13b.
+  handlers saves again, because the first save is what runs them. `PlaceOrderCommandHandler` is
+  the worked example and the behaviour it serves is AC-13b. Three writes fall under it, and they
+  do not all behave alike:
+  - **Writing the mark** that follow-up work is owed. It uses `CancellationToken.None` — the first
+    save is already committed, and a caller that disconnects must not be able to skip the record
+    that work is owed. It is also the one write worth retrying on a concurrency failure: see the
+    Concurrency section below.
+  - **Re-entering the dispatcher** on a retry. This save writes no column at all; raising the event
+    again and saving is the only way back into the post-commit handlers. It observes the request's
+    token, because nothing is owed yet that losing it would lose.
+  - **Clearing the mark** once the owed work succeeded. It observes the request's token too, and a
+    concurrency failure there is answered rather than retried: the work is done, only the mark is
+    stale, and a further retry clears it.
 - Bulk changes may use `ExecuteUpdateAsync` / `ExecuteDeleteAsync`, but they bypass the change tracker and domain events — only for data with no domain behaviour.
 - The context is scoped and stateless between requests. Never cache an entity on it or share it between command and query work.
 
@@ -44,12 +53,22 @@ paths:
   provider no longer has it** — it went after Npgsql.EntityFrameworkCore.PostgreSQL 8, and
   `Directory.Packages.props` pins 11. `OrderConfiguration` is the worked example.
 - Handle `DbUpdateConcurrencyException`; never let it escape as an unmapped 500. **Whether to retry
-  is the use case's decision, not a default.** A bounded retry that re-reads fresh state and
-  re-applies suits a change that is still correct against the row as it now is. A state transition
-  is the opposite case: the winner's change may have made the move invalid, so the Orders module
-  deliberately does not retry and returns `OrderChangedConcurrently` for the caller to decide
-  afresh — see ADR-0003 under `docs/features/orders-write-side/adr/`. In a background job a
-  concurrency failure usually means another writer won — log and skip rather than error.
+  is the use case's decision, not a default.** The Orders module works both answers, so compare
+  them rather than picking a habit:
+  - **Retry** when the change is still correct against the row as it now is. Writing the
+    unfinished-follow-up mark is that case — it asserts that work is owed, which no rival's edit
+    makes untrue — so `PlaceOrderCommandHandler` re-reads and re-applies it, bounded, each attempt
+    in a clean scope. Losing that write loses the record that the work is owed, and the next retry
+    then reports success and runs nothing.
+  - **Do not retry** when the winner's change may have made the operation invalid. A state
+    transition is that case: the Orders module returns `OrderChangedConcurrently` for the caller to
+    decide afresh — see ADR-0003 under `docs/features/orders-write-side/adr/`.
+  - A bounded retry needs an answer for exhausting its budget, and it is not the error the retry
+    was avoiding. The placement answers `OrderChangedConcurrently` there, because the mark is then
+    genuinely unwritten and telling the caller its follow-up is owed would invite a retry that
+    reports success.
+  - In a background job a concurrency failure usually means another writer won — log and skip
+    rather than error.
 
 ## Migrations
 
