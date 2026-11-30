@@ -64,6 +64,46 @@ public class Order : AggregateRoot
         return order;
     }
 
+    /// <summary>
+    /// Whether the order may move from its current status to <paramref name="target"/>. Only the
+    /// moves listed here are permitted; every other pair, including a move to the current status,
+    /// is refused. Confirmed and cancelled are final.
+    /// </summary>
+    /// <param name="target">The status the order would move to.</param>
+    /// <returns><c>true</c> when the move is permitted; otherwise <c>false</c>.</returns>
+    public bool IsValidTransition(OrderStatus target) => (Status, target) switch
+    {
+        (OrderStatus.Placed, OrderStatus.Confirmed) => true,
+        (OrderStatus.Placed, OrderStatus.Cancelled) => true,
+        _ => false,
+    };
+
+    /// <summary>Moves the order to confirmed and records it. A refused move changes nothing and raises nothing.</summary>
+    /// <param name="occurredOn">When the order was confirmed.</param>
+    public void Confirm(DateTimeOffset occurredOn)
+    {
+        if (!IsValidTransition(OrderStatus.Confirmed))
+        {
+            return;
+        }
+
+        Status = OrderStatus.Confirmed;
+        Raise(new OrderConfirmed(Id, occurredOn));
+    }
+
+    /// <summary>Moves the order to cancelled and records it. A refused move changes nothing and raises nothing.</summary>
+    /// <param name="occurredOn">When the order was cancelled.</param>
+    public void Cancel(DateTimeOffset occurredOn)
+    {
+        if (!IsValidTransition(OrderStatus.Cancelled))
+        {
+            return;
+        }
+
+        Status = OrderStatus.Cancelled;
+        Raise(new OrderCancelled(Id, occurredOn));
+    }
+
     /// <summary>Records that a follow-up for this order is owed.</summary>
     public void MarkFollowUpPending() => FollowUpPending = true;
 
