@@ -1,18 +1,18 @@
 ---
 id: T5
-title: "Map the lifecycle columns and the unique caller reference, and add their migration"
+title: "Create the orders table and its unique caller reference, in the module's first migration"
 layer: "migration"
 deps: ["T3"]
 blocks: ["T6", "T8"]
 acs: ["AC-04b", "AC-14"]
-files_hint: ["src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/Persistence", "docs/features/orders-write-side/migrations/01_extend_orders_lifecycle.up.sql", "docs/features/orders-write-side/migrations/01_extend_orders_lifecycle.down.sql"]
+files_hint: ["src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/Persistence", "docs/features/orders-write-side/migrations/01_create_orders.up.sql", "docs/features/orders-write-side/migrations/01_create_orders.down.sql"]
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
 status: "todo"
 step: ""
 ---
-# T5 — Map the lifecycle columns and the unique caller reference, and add their migration
+# T5 — Create the orders table and its unique caller reference, in the module's first migration
 
 ## Place in the sequence
 
@@ -28,11 +28,11 @@ step: ""
 >
 > — `spec.md §4, US-07, verbatim` · full text: [spec.md](../spec.md)
 
-This task adds the module's second migration: the lifecycle columns and the unique index that makes retry safety a database guarantee rather than a validator's hope.
+This task adds the module's **first** migration. The generator emits none — it cannot know the schema you are about to design — so this creates `orders.orders` outright, with the unique index that makes retry safety a database guarantee rather than a validator's hope.
 
 ## Inlined context
 
-> **Promote-time instruction** — do not copy the staged SQL anywhere. Write `OrderConfiguration` to map `Status`, `FollowUpPending`, the unique `Reference` index and `UseXminAsConcurrencyToken()`, then run `dotnet ef migrations add ExtendOrdersLifecycle --project src/Modules/Orders/…Infrastructure --startup-project src/Host/ModularMonolith.Host --context OrdersDbContext --output-dir Persistence/Migrations`, then **diff the generated migration against the staged SQL**.
+> **Promote-time instruction** — do not copy the staged SQL anywhere. Write `OrderConfiguration` to map the aggregate, the unique `Reference` index and `UseXminAsConcurrencyToken()`, then run `dotnet ef migrations add InitialCreate --project src/Modules/Orders/…Infrastructure --startup-project src/Host/ModularMonolith.Host --context OrdersDbContext --output-dir Persistence/Migrations`, then **diff the generated migration against the staged SQL**. The module has no migration, so this is its first.
 >
 > — `_audit/data-model-2026-11-28.md, promote-time instruction, abridged`
 
@@ -48,7 +48,9 @@ This task adds the module's second migration: the lifecycle columns and the uniq
 >
 > — `AGENTS.md and .claude/rules/database.md, abridged`
 
-> **Hazard:** the sample allowed two placements with one reference. A database it ran against holds duplicate `Reference` values and `CREATE UNIQUE INDEX` will refuse. That is the right direction to fail — clear them or recreate the schema.
+That rule governs every migration **after** this one. This one creates a table on a database that has never held it, so there is nothing to be compatible with.
+
+> **Hazard:** a database the sample was applied to still has `orders.orders` with the sample's three columns and its history row. This migration creates that table, so it will fail there. Drop the `orders` schema on any such database first — no deployment exists and the rows are sample rows.
 >
 > — `_audit/data-model-2026-11-28.md, hazards, abridged`
 
@@ -60,12 +62,16 @@ This task adds the module's second migration: the lifecycle columns and the uniq
 
 | Column | Type | Constraints | Change |
 |---|---|---|---|
-| `orders.Status` | `integer` | NOT NULL DEFAULT 0 | added |
-| `orders.FollowUpPending` | `boolean` | NOT NULL DEFAULT false | added |
-| `orders.Reference` | `varchar(64)` | NOT NULL, **UNIQUE (new)** | index added |
+| `orders.Id` | `uuid` | PK, app-generated GUID v7 | created |
+| `orders.Reference` | `varchar(64)` | NOT NULL, **UNIQUE** | created |
+| `orders.PlacedOn` | `timestamptz` | NOT NULL | created |
+| `orders.Status` | `integer` | NOT NULL | created |
+| `orders.FollowUpPending` | `boolean` | NOT NULL | created |
 | `orders.xmin` | `xid` | system column | mapped, no DDL |
 
-**Staged pair:** `docs/features/orders-write-side/migrations/01_extend_orders_lifecycle.up.sql` and `.down.sql` — the DDL the generated EF migration must produce.
+No database `DEFAULT` on any column: the table is created empty, so there is nothing to backfill, and the application writes every column on insert.
+
+**Staged pair:** `docs/features/orders-write-side/migrations/01_create_orders.up.sql` and `.down.sql` — the DDL the generated EF migration must produce.
 
 — `data-model.md §Entities, table orders, abridged` · full text: [data-model.md](../data-model.md)
 
@@ -96,24 +102,24 @@ Internal — no API surface.
 
 ## Checklist
 
-- [ ] Map `Status`, `FollowUpPending` and `UseXminAsConcurrencyToken()` — `…Orders.Infrastructure/Persistence/OrderConfiguration.cs`
+- [ ] Map the table, its key, every column and `UseXminAsConcurrencyToken()` — `…Orders.Infrastructure/Persistence/OrderConfiguration.cs`
 - [ ] Add the unique index on `Reference` — same file
-- [ ] Generate `ExtendOrdersLifecycle` with the documented `dotnet ef migrations add` command
-- [ ] Diff the generated migration against `01_extend_orders_lifecycle.up.sql` / `.down.sql` and reconcile any difference
+- [ ] Generate `InitialCreate` with the documented `dotnet ef migrations add` command
+- [ ] Diff the generated migration against `01_create_orders.up.sql` / `.down.sql` and reconcile any difference
 - [ ] Unit-test the configuration with `new ModelBuilder()` and no database, as the generated module already does
 
 ## Edge cases
 
 | Case | Behaviour |
 |---|---|
-| A database holding the sample's duplicate references | The migration fails loudly. Intended — clear the sample rows or recreate the schema |
-| Existing rows with no `Status` | Backfilled to `0` (`placed`) by the column default, which is what they are |
+| A database the sample was applied to, which still has the table | The migration fails loudly. Intended — drop the `orders` schema there first |
+| An empty database | The schema and the table are created, which is the only case this migration is written for |
 | A deployment on a database other than PostgreSQL | `xmin` does not exist and the concurrency guard is silently lost. Recorded as a §11 risk; the skeleton is PostgreSQL-bound on this point |
 | The generated migration differs from the staged SQL | Stop and reconcile. The staged file is the reviewed design; a silent difference is the drift this staging exists to catch |
 
 ## Definition of Done
 
-- [ ] `OrderConfiguration` maps all four, proved by a configuration unit test with no database
+- [ ] `OrderConfiguration` maps the table, its columns, the unique index and the concurrency token, proved by a configuration unit test with no database
 - [ ] The staged migration is promoted to a real EF migration in the module's own Infrastructure project
 - [ ] The migration applies and reverts cleanly against a real server — `.template/module/verify/verify-migration.sh` passes
 - [ ] The history table lands in the `orders` schema, not a shared one

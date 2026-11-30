@@ -4,8 +4,8 @@
 -- must produce once OrderConfiguration maps the lines with OwnsMany (ADR-0004).
 -- Do not apply this file.
 --
--- Runs after 01 because the lines reference orders.orders, which 01 leaves intact.
--- Creating a new table breaks no running application version.
+-- Runs after 01, which creates orders.orders — the table the foreign key below
+-- points at. Creating a new table breaks no running application version.
 
 CREATE TABLE IF NOT EXISTS orders.order_lines (
     "OrderId"   uuid    NOT NULL,

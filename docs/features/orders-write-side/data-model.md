@@ -9,9 +9,13 @@ feature_size: "L"
 # Data model — orders-write-side
 
 > **Upstream:** [spec](./spec.md) · [SAD](./sad.md) · [ADRs](./adr/) · [glossary](./CONTEXT.md)
-> **Mode:** brownfield delta. The `orders` schema already carries an `orders` table, created by the
-> module generator's sample migration `20261128054552_InitialCreate`. This feature extends it and
-> adds one table; it replaces nothing.
+> **Mode:** greenfield within an existing schema. The Orders module owns the `orders` schema and
+> **has no migration**: the module generator stopped emitting one, because it cannot know the
+> schema a module's author is about to design. This feature's first migration is therefore the
+> module's first migration, and it creates the table rather than altering one.
+>
+> This reverses the "delta on top of the sample's `InitialCreate`" decision taken on 2026-11-28.
+> The sample's migration was deleted with the sample; there is nothing left to extend.
 
 > **This repository has no raw-SQL migration tree.** Migrations are EF Core migrations, owned by the
 > module, generated with `dotnet ef migrations add` (`AGENTS.md`, `.claude/rules/database.md`). The
@@ -47,18 +51,22 @@ model gives it no identity outside its order.
 
 ## Entities
 
-### `orders.orders` — extended
+### `orders.orders` — new
 
-Aggregate root. Three columns exist already; this feature adds two and one unique index.
+Aggregate root. Every column below is created by this feature's first migration.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
-| `Id` | `uuid` | PK, app-generated (GUID v7) | **exists.** `Guid.CreateVersion7()`, never database-generated |
-| `Reference` | `character varying(64)` | NOT NULL, **UNIQUE (new)** | **exists.** The caller reference. 64 is AC-02's bound. The unique index is new and is what makes AC-04b true (ADR-0002) |
-| `PlacedOn` | `timestamp with time zone` | NOT NULL | **exists.** The system's own moment, never the caller's (AC-01) |
-| `Status` | `integer` | NOT NULL, DEFAULT `0` | **new.** `0` placed, `1` confirmed, `2` cancelled. EF Core's default enum mapping; the repository has no enum precedent and no naming convention configured, so no conversion is added. The default backfills every existing row as `placed`, which is what they are |
-| `FollowUpPending` | `boolean` | NOT NULL, DEFAULT `false` | **new.** AC-13b's unfinished-follow-up fact. Written only when a handler fails after the commit, cleared when a retry's handlers succeed — the optimistic variant, chosen because the pessimistic one costs a third round trip on every successful placement and spec §6 budgets two |
+| `Id` | `uuid` | PK, app-generated (GUID v7) | `Guid.CreateVersion7()`, never database-generated |
+| `Reference` | `character varying(64)` | NOT NULL, **UNIQUE** | The caller reference. 64 is AC-02's bound. The unique index is what makes AC-04b true (ADR-0002) |
+| `PlacedOn` | `timestamp with time zone` | NOT NULL | The system's own moment, never the caller's (AC-01) |
+| `Status` | `integer` | NOT NULL | `0` placed, `1` confirmed, `2` cancelled. EF Core's default enum mapping; the repository has no enum precedent and no naming convention configured, so no conversion is added |
+| `FollowUpPending` | `boolean` | NOT NULL | AC-13b's unfinished-follow-up fact. Written only when a handler fails after the commit, cleared when a retry's handlers succeed — the optimistic variant, chosen because the pessimistic one costs a third round trip on every successful placement and spec §6 budgets two |
 | `xmin` | `xid` | system column | **no DDL.** PostgreSQL maintains it. EF maps it with `UseXminAsConcurrencyToken()` (ADR-0003); it is the token AC-06b's race turns on and the module never exposes it |
+
+Neither `Status` nor `FollowUpPending` carries a database `DEFAULT`. The table is created empty, so
+there are no rows to backfill, and the application writes both on every insert. The earlier design
+gave them defaults only because they were being added to a table that already held rows.
 
 **Access patterns:**
 - read one order by `Id`, tracked — flows 4 and 5 → served by `PK_orders`.
@@ -66,7 +74,7 @@ Aggregate root. Three columns exist already; this feature adds two and one uniqu
 - read one order by `Reference`, untracked — flow 1's check-before-execute → index `IX_orders_Reference`.
 - insert one order with its lines — flow 1 → the unique index is the race backstop.
 
-**Constraints:** PK on `Id`; UNIQUE on `Reference` (new).
+**Constraints:** PK on `Id`; UNIQUE on `Reference`.
 **Not indexed, deliberately:** `Status` and `FollowUpPending`. No flow queries on either — the read
 and both transitions address an order by its identifier. An index here would tax every write and
 serve nothing. Roadmap step 5's outbox may add a query over `FollowUpPending`; it indexes it then.
@@ -93,9 +101,9 @@ collection) → served by `PK_order_lines`.
 
 | Index | Columns | Unique | Query it serves |
 |---|---|---|---|
-| `PK_orders` | `Id` | yes | exists. Read one order by identifier — flows 4, 5, 6 (AC-05, AC-05b, AC-06, AC-07, AC-08, AC-09) |
-| `IX_orders_Reference` | `Reference` | **yes, new** | Read by caller reference before inserting — flow 1 (AC-04, AC-04c). Being unique is also what makes AC-04b true: it is the backstop that refuses the second concurrent insert (ADR-0002) |
-| `PK_order_lines` | `OrderId`, `ProductId` | yes, new | Load an order's lines with the order — flows 1 and 6. Doubles as the foreign-key index, so no separate one is created |
+| `PK_orders` | `Id` | yes | Read one order by identifier — flows 4, 5, 6 (AC-05, AC-05b, AC-06, AC-07, AC-08, AC-09) |
+| `IX_orders_Reference` | `Reference` | **yes** | Read by caller reference before inserting — flow 1 (AC-04, AC-04c). Being unique is also what makes AC-04b true: it is the backstop that refuses the second concurrent insert (ADR-0002) |
+| `PK_order_lines` | `OrderId`, `ProductId` | yes | Load an order's lines with the order — flows 1 and 6. Doubles as the foreign-key index, so no separate one is created |
 
 No other index is proposed. Each one taxes every write, and no flow in `sad.md §6` queries any
 other column.

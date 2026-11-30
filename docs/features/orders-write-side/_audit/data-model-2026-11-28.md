@@ -1,6 +1,15 @@
 # Data-model audit — orders-write-side — 2026-11-28
 
-**Mode:** brownfield delta. **Size:** L. **Route:** full.
+**Mode:** greenfield within an existing schema. **Size:** L. **Route:** full.
+
+> **Corrected on 2026-11-30.** This report was written while the Orders module still carried the
+> generator's sample migration `20261128054552_InitialCreate`, and it recorded a decision to build
+> a **delta on top of it**. The module generator has since stopped emitting a module's initial
+> migration — it cannot know the schema a module's author is about to design — and the sample's
+> migration was deleted with the sample. There is nothing left to extend, so this feature's first
+> migration is now the module's first migration and **creates** the `orders` table. Staged
+> migration 01 was renamed `01_create_orders` and rewritten; every statement below reflects the
+> corrected design, and the reversed decision is marked in the decision table.
 
 ## Migrations are staged, not live
 
@@ -22,7 +31,7 @@ migration must produce, so the schema can be reviewed four stages before any cod
 2. Run, in ordinal order, from the repository root:
 
    ```
-   dotnet ef migrations add ExtendOrdersLifecycle \
+   dotnet ef migrations add InitialCreate \
      --project src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure \
      --startup-project src/Host/ModularMonolith.Host \
      --context OrdersDbContext --output-dir Persistence/Migrations
@@ -30,7 +39,8 @@ migration must produce, so the schema can be reviewed four stages before any cod
 
    then the same for `CreateOrderLines`. The naming convention is `<Verb><Entity><WhatChanged>`
    with no ticket number (`.claude/rules/database.md`). EF assigns the timestamp; nothing here
-   grabs a number early. The module's last migration is `20261128054552_InitialCreate`.
+   grabs a number early. **The module has no migration at all**, so the first command below is the
+   module's first migration — which is why it is named `InitialCreate`.
 3. **Diff the generated migration against the staged SQL** and reconcile any difference before
    committing. `database.md` already requires this check after editing a configuration.
 
@@ -42,7 +52,7 @@ not also roll back the lifecycle columns.
 | Decision | Outcome | Why |
 |---|---|---|
 | **§11 open question — the unfinished-follow-up fact** | **Closed. Optimistic:** `FollowUpPending boolean NOT NULL DEFAULT false`, written only when a handler fails after the commit, cleared when a retry's handlers succeed | The pessimistic variant costs a third round trip on every successful placement, and `spec.md` §6 budgets two with QG-4 failing the build over it. Cost accepted: a process that dies between the commit and the flag write leaves the order looking healthy, and the owed work waits for the caller's retry — which AC-13b already instructs |
-| Schema shape | Delta on top of the sample's `InitialCreate` | A database the sample was applied to migrates forward, and the module demonstrates the expand-first rule `AGENTS.md` and `database.md` both state |
+| Schema shape | ~~Delta on top of the sample's `InitialCreate`~~ → **Create the table.** Reversed 2026-11-30 | The original reason — a database the sample was applied to migrates forward — died with the sample's migration. The generator emits none, so the module has none, and there is no table to alter. The expand-first rule still governs every migration **after** this one |
 | Caller-reference column name | Stays `Reference` | No rename, so no expand → backfill → contract sequence. The prose says caller reference; the column does not |
 | `order_lines` primary key | Composite `(OrderId, ProductId)` | AC-02b's at-most-one-line-per-product moves into the database; it is the key AC-04's comparison matches on; leading with `OrderId` serves the foreign key, so no second index |
 | `Status` storage | `integer`, EF Core's default enum mapping | **Assumption, stated rather than asked.** The repository has no enum precedent and configures no naming convention, so the default is the convention-free choice. A service that wants readable rows adds `HasConversion<string>()`; nothing in the spec turns on it |
@@ -51,8 +61,8 @@ not also roll back the lifecycle columns.
 
 | Check | Result | Detail |
 |---|---|---|
-| Naming matches the repo's convention | **PASS** | snake_case plural tables (`order_lines`), PascalCase quoted columns, `PK_` / `IX_` / `FK_` prefixes — the shapes `InitialCore` and `InitialCreate` already produce |
-| Down reversibility | **PASS** | 01 adds two columns and one index; its down drops all three. 02 creates one table; its down drops it |
+| Naming matches the repo's convention | **PASS** | snake_case plural tables (`orders`, `order_lines`), PascalCase quoted columns, `PK_` / `IX_` / `FK_` prefixes — the shapes the platform's `InitialCore` migration already produces |
+| Down reversibility | **PASS** | 01 creates one table, its key and one index; its down drops the table, which takes all three. 02 creates one table; its down drops it |
 | FK indexes | **PASS** | One foreign key in the design, `order_lines.OrderId` → `orders.orders(Id)`. `PK_order_lines` leads with `OrderId`, so it is the index. No redundant second index |
 | Convention adherence | **PASS, one deviation flagged** | No `CHECK` constraints, no audit columns the repository does not use, app-generated GUID v7, `xmin` per ADR-0003 — all following the repository. The one deviation is the staged-SQL-as-design-artifact above, which concerns where the artifact lives, not the schema |
 
@@ -78,11 +88,12 @@ design that was just approved.
 
 ## Hazards for whoever applies this
 
-1. **The unique index can fail on an existing database.** The sample allowed two placements with one
-   reference and said so in its own comment. A database the sample ran against may hold duplicates,
-   and `CREATE UNIQUE INDEX` will refuse. That is the right direction to fail — the duplicates are
-   sample rows. Clear them or recreate the schema. Written into `01_extend_orders_lifecycle.up.sql`
-   as well, so it is not only in this report.
+1. **A database the sample was applied to still holds its table.** The sample's migration is gone
+   from the repository, but a database it already ran against has `orders.orders` with the sample's
+   three columns and its history row. Migration 01 creates that table, so it will fail there. Drop
+   the `orders` schema on any such database before migrating; no production deployment exists, and
+   the rows are sample rows. This hazard replaces the earlier one about duplicate caller
+   references, which only applied while the feature was altering the sample's table.
 2. **`xmin` is PostgreSQL-specific.** Already carried as a §11 risk. No DDL, so nothing in these
    files reveals it — hence the comment in migration 01.
 

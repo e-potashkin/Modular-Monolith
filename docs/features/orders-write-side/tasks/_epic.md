@@ -83,7 +83,7 @@ See [tracker.md](./tracker.md) for status. Machine contract: [tasks.json](../tas
 | T2 | Dispatch domain events from a SaveChanges interceptor | infra | — | A committed save reaches every handler; a rolled-back one reaches none |
 | T3 | Model the order aggregate, its lines and its placement event | domain | — | `Place` builds an order with its lines and refuses an empty line set |
 | T4 | Add the lifecycle guard and the confirm and cancel moves | domain | T3 | All nine source-target transition pairs behave as the table says |
-| T5 | Map the lifecycle columns and the unique caller reference, and add their migration | migration | T3 | The lifecycle columns and the unique index apply and revert cleanly |
+| T5 | Create the orders table and its unique caller reference, in the module's first migration | migration | T3 | orders.orders exists with its unique caller reference, and the migration applies and reverts cleanly |
 | T6 | Map the order lines as an owned collection and add their migration | migration | T5 | `order_lines` exists with its composite key, and round-trips through the context |
 | T7 | Validate the placement request's shape and ranges | app | T3 | Every bound in AC-02 is asserted at its boundary, and all failures report together |
 | T8 | Place an order retry-safely, with the module's error catalog | app | T1, T2, T5, T6, T7 | Two identical placements leave one row and return one identifier |

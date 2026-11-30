@@ -75,7 +75,7 @@
     },
     {
       "id": "T5",
-      "title": "Map the lifecycle columns and the unique caller reference, and add their migration",
+      "title": "Create the orders table and its unique caller reference, in the module's first migration",
       "layer": "migration",
       "deps": [
         "T3"
@@ -84,13 +84,13 @@
         "AC-04b",
         "AC-14"
       ],
-      "dod": "The lifecycle columns and the unique index apply and revert cleanly",
+      "dod": "orders.orders exists with its unique caller reference, and the migration applies and reverts cleanly",
       "files_hint": [
         "src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/Persistence",
-        "docs/features/orders-write-side/migrations/01_extend_orders_lifecycle.up.sql",
-        "docs/features/orders-write-side/migrations/01_extend_orders_lifecycle.down.sql"
+        "docs/features/orders-write-side/migrations/01_create_orders.up.sql",
+        "docs/features/orders-write-side/migrations/01_create_orders.down.sql"
       ],
-      "file": "docs/features/orders-write-side/tasks/t5-map-lifecycle-and-reference-index.md",
+      "file": "docs/features/orders-write-side/tasks/t5-create-the-orders-table.md",
       "status": "todo"
     },
     {
