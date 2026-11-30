@@ -34,7 +34,7 @@ public sealed class OrdersMigrationTests
     }
 
     [Test]
-    public async Task Migration_creates_only_the_orders_table_with_five_required_typed_columns(CancellationToken cancellationToken)
+    public async Task Migrations_create_only_the_orders_and_order_lines_tables_with_five_required_typed_order_columns(CancellationToken cancellationToken)
     {
         OrdersDatabase.SkipIfUnavailable();
 
@@ -48,7 +48,7 @@ public sealed class OrdersMigrationTests
             """,
             cancellationToken);
 
-        await Assert.That(tables).IsEquivalentTo(["orders"]);
+        await Assert.That(tables).IsEquivalentTo(["orders", "order_lines"]);
         await Assert.That(columns).IsEquivalentTo(
         [
             "Id:uuid::NO",

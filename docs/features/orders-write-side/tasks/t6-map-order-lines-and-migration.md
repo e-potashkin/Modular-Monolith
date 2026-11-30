@@ -9,8 +9,8 @@ files_hint: ["src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/P
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 # T6 — Map the order lines as an owned collection and add their migration
 

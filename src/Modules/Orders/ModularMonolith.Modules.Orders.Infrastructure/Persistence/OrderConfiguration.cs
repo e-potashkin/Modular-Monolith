@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using ModularMonolith.Modules.Orders.Domain;
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
 
 namespace ModularMonolith.Modules.Orders.Infrastructure;
@@ -29,7 +30,18 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Aggregate>
         // The provider treats xmin as a system column, so no migration creates it.
         builder.Property<uint>("xmin").IsRowVersion();
 
-        // The lines belong to the next migration; its OwnsMany mapping replaces this Ignore.
-        builder.Ignore(aggregate => aggregate.Lines);
+        // The lines are an owned collection: no DbSet, no independent load path, and a lifetime bound to the order.
+        // The composite key leads with OrderId, so it also serves the foreign key and needs no second index.
+        builder.OwnsMany(
+            aggregate => aggregate.Lines,
+            lines =>
+            {
+                lines.ToTable("order_lines");
+                lines.WithOwner().HasForeignKey("OrderId");
+                lines.Property<Guid>("OrderId").IsRequired();
+                lines.Property(line => line.ProductId).IsRequired();
+                lines.Property(line => line.Quantity).IsRequired();
+                lines.HasKey("OrderId", nameof(OrderLine.ProductId));
+            });
     }
 }

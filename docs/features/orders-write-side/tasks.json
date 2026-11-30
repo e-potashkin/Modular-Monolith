@@ -111,7 +111,7 @@
         "docs/features/orders-write-side/migrations/02_create_order_lines.down.sql"
       ],
       "file": "docs/features/orders-write-side/tasks/t6-map-order-lines-and-migration.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T7",

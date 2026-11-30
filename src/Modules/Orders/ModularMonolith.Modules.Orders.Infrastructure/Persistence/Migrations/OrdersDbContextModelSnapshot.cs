@@ -16,7 +16,7 @@ partial class OrdersDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130062549_InitialCreate";
+    public override string LastMigrationId => "20261130064027_CreateOrderLines";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -59,6 +59,31 @@ partial class OrdersDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("orders", "orders");
+            });
+
+        modelBuilder.Entity("ModularMonolith.Modules.Orders.Domain.Order", b =>
+            {
+                b.OwnsMany("ModularMonolith.Modules.Orders.Domain.OrderLine", "Lines", b1 =>
+                    {
+                        b1.Property<Guid>("OrderId")
+                            .HasColumnType("uuid");
+
+                        b1.Property<Guid>("ProductId")
+                            .ValueGeneratedOnAdd()
+                            .HasColumnType("uuid");
+
+                        b1.Property<int>("Quantity")
+                            .HasColumnType("integer");
+
+                        b1.HasKey("OrderId", "ProductId");
+
+                        b1.ToTable("order_lines", "orders");
+
+                        b1.WithOwner()
+                            .HasForeignKey("OrderId");
+                    });
+
+                b.Navigation("Lines");
             });
 #pragma warning restore 612, 618
     }
