@@ -50,7 +50,9 @@ public sealed class OrdersEndpointTests
     {
         await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
         var first = Aggregate.Place("ref-1", SeedLines, Moment).Value;
-        host.Repository.GetQueryable().Returns(_ => new[] { first }.BuildMock());
+
+        // The placement path reads tracked: one read serves both the check and a retry's re-raise.
+        host.Repository.GetTrackingQueryable().Returns(_ => new[] { first }.BuildMock());
 
         var response = await host.Client.PostAsJsonAsync("api/v1/orders", Request("ref-1", SeedLines));
         var body = await ReadAsync(response);
@@ -67,7 +69,9 @@ public sealed class OrdersEndpointTests
     {
         await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
         var first = Aggregate.Place("ref-1", SeedLines, Moment).Value;
-        host.Repository.GetQueryable().Returns(_ => new[] { first }.BuildMock());
+
+        // The placement path reads tracked: one read serves both the check and a retry's re-raise.
+        host.Repository.GetTrackingQueryable().Returns(_ => new[] { first }.BuildMock());
 
         var response = await host.Client.PostAsJsonAsync(
             "api/v1/orders",

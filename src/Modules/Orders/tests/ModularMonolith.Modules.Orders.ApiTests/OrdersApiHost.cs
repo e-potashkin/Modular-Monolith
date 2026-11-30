@@ -60,8 +60,10 @@ internal sealed class OrdersApiHost : IAsyncDisposable
 
         var repository = Substitute.For<IRepository<Aggregate>>();
 
-        // The handler checks for the reference first: no order holds it.
+        // The handler checks for the reference first, through a tracking read, and no order holds
+        // it. The untracked queryable is the read side's; both are stubbed so either path works.
         repository.GetQueryable().Returns(_ => Array.Empty<Aggregate>().BuildMock());
+        repository.GetTrackingQueryable().Returns(_ => Array.Empty<Aggregate>().BuildMock());
 
         builder.Services.AddSharedApplication(typeof(PlaceOrderCommand).Assembly);
         builder.Services.AddScoped(_ => repository);

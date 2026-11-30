@@ -37,8 +37,12 @@ public sealed class PlaceOrderCommandHandler(
     /// <inheritdoc />
     public async Task<ErrorOr<Guid>> Handle(PlaceOrderCommand request, CancellationToken cancellationToken)
     {
-        // Untracked, joined with its lines in one statement: the happy path issues this read and the write.
-        var existing = await repository.GetQueryable()
+        // Tracked, joined with its lines in one statement: the happy path issues this read and the
+        // write, and a retry that owes follow-up work needs the same row tracked to re-raise on it.
+        // One read serves both, which is what sad.md §6 flow 2 draws and what keeps the retry
+        // inside the round-trip budget. On the happy path it tracks nothing, because it finds
+        // nothing; on a healthy retry it tracks one aggregate that is never modified.
+        var existing = await repository.GetTrackingQueryable()
             .Where(order => order.Reference == request.Reference)
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -106,12 +110,9 @@ public sealed class PlaceOrderCommandHandler(
             return existing.Id;
         }
 
-        // Tracked: the save is the only way back into the dispatcher, and the mark is cleared on it.
-        var tracked = await repository.GetByIdAsync(existing.Id, cancellationToken);
-        if (tracked is null)
-        {
-            return Refuse(existing.Id, OrderErrors.OrderNotFound);
-        }
+        // `existing` is already tracked — the one read above is a tracking read, precisely so this
+        // path needs no second one. The save is the only way back into the dispatcher.
+        var tracked = existing;
 
         var failuresBefore = dispatchResult.Failures.Count;
         tracked.ReraisePlaced();

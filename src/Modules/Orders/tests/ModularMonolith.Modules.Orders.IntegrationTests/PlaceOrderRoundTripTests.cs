@@ -89,15 +89,15 @@ public sealed class PlaceOrderRoundTripTests
     }
 
     /// <summary>
-    /// A retry of a placement whose follow-up never completed re-runs that follow-up, and that
-    /// costs more than the budget. It is outside the budget rather than over it: spec §6 excludes
-    /// the work a handler does after the commit, and this retry exists only to redo exactly that.
-    /// The figure is pinned so the cost is visible and a change to it is deliberate.
+    /// A retry of a placement whose follow-up never completed re-runs that follow-up, and it does
+    /// so inside the budget: the read that finds the order by its reference is tracked, so it is
+    /// also the read the re-raise needs. That is what sad.md §6 flow 2 draws — one tracked read —
+    /// and it is why the command issues no second read of its own.
     /// </summary>
     /// <param name="cancellationToken">Observed throughout.</param>
     /// <returns>The running test.</returns>
     [Test]
-    public async Task A_retry_that_owes_follow_up_work_is_measured_outside_the_budget(
+    public async Task A_retry_that_owes_follow_up_work_stays_inside_the_budget(
         CancellationToken cancellationToken)
     {
         OrdersDatabase.SkipIfUnavailable();
@@ -115,12 +115,11 @@ public sealed class PlaceOrderRoundTripTests
 
         await Assert.That(retry.IsError).IsFalse();
 
-        // Three: the read that finds the order by its reference, the tracked re-read that is the
-        // only way back into the dispatcher, and the write that clears the mark once the handler
-        // has succeeded. The re-raise itself issues no command — raising an event dirties no
-        // column — so the two extra trips are the post-commit follow-up being redone, which §6
-        // puts outside the budget.
-        await Assert.That(counter.RoundTrips).IsEqualTo(3);
+        // Two, the budget: the tracked read that finds the order by its reference, and the write
+        // that clears the mark once the handler has succeeded. The re-raise issues no command of
+        // its own — raising an event dirties no column — and the save it needs to re-enter the
+        // dispatcher is the same save that clears the mark.
+        await Assert.That(counter.RoundTrips).IsEqualTo(2);
     }
 
     /// <summary>
