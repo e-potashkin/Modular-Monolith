@@ -414,11 +414,12 @@ sequenceDiagram
             SK-->>Orders: the reference was taken while we were writing
             Orders->>SK: read that order again on a clean transaction
             SK-->>Orders: the order the other attempt stored
-            alt the winner owes follow-up work
+            alt the winner has recorded that it owes follow-up work
                 Orders-->>Host: the same identifier, reported incomplete (AC-13b)
-            else the winner is healthy
+            else the winner is healthy, or has not recorded it yet
                 Orders-->>Host: the same identifier, so both attempts agree
             end
+            Note over Orders,Host: the winner records the fact after its handlers run, so a loser reading before that sees a healthy order
         else the insert commits
             DB-->>SK: committed
             SK->>SK: publish OrderPlaced to every registered handler

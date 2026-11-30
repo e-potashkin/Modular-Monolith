@@ -253,12 +253,20 @@ that this reference already names a different order
 **Given** a calling service whose first attempt has not yet completed
 **When** a second attempt carrying the same caller reference arrives at the same time
 **Then** exactly one order exists for that reference afterwards, and both attempts return the same
-identifier — reporting success, unless the attempt that stored the order left follow-up work
-unfinished, in which case AC-13b applies to the losing attempt too
+identifier — reporting success, unless the attempt that stored the order has already recorded that
+its follow-up work is unfinished, in which case AC-13b applies to the losing attempt too
 
 AC-04 carves that one exception and it reaches here as well. Answering the loser success for an
 order whose follow-up never ran tells the calling service to stop retrying, and the owed work is
 then lost for good — so the loser is told what the winner would have been told.
+
+**"Has already recorded" is the whole of the promise, deliberately.** The loser learns of owed work
+by reading the stored order, and the storing attempt writes that fact only after its handlers have
+run. A loser whose read lands in between sees a healthy order and reports success. Nothing is lost
+when that happens — the fact is still written, and the calling service's own retry meets it — so
+closing the window would buy a stronger criterion at the cost of making the losing attempt wait on
+the winning one. The criterion promises what the system guarantees rather than what it usually
+does.
 
 ### AC-05 (US-03) — happy path, confirming an order
 

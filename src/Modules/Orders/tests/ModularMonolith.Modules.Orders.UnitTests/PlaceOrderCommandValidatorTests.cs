@@ -120,8 +120,11 @@ public sealed class PlaceOrderCommandValidatorTests
 
         await Assert.That(result.IsValid).IsFalse();
         var failure = result.Errors.Single(error => error.PropertyName == "Lines");
-        await Assert.That(failure.ErrorMessage).IsEqualTo(OrderErrors.DuplicateProductFor(repeated).Description);
-        await Assert.That(failure.ErrorMessage.Contains(repeated.ToString(), StringComparison.Ordinal)).IsTrue();
+
+        // The literal the contract publishes, not the expression the validator calls — asserting
+        // the latter is true by construction and would stay green while openapi.yaml drifted.
+        await Assert.That(failure.ErrorMessage)
+            .IsEqualTo($"The product {repeated} is named on more than one line.");
     }
 
     [Test]

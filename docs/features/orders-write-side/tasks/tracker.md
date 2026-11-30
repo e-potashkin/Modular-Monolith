@@ -43,8 +43,8 @@
 | T33 | Make a published string the service cannot send impossible | test | Eugene Potashkin | M | — | done | COMMIT |
 | T34 | Make R7 enforce what it claims | infra | Eugene Potashkin | M | — | done | COMMIT |
 | T35 | Let the template teach what it says | infra | Eugene Potashkin | S | T34 | done | COMMIT |
-| T36 | Make the tests pin the claims rather than the code | test | Eugene Potashkin | S | T32, T33 | todo | — |
-| T37 | Let AC-04b match what ships | docs | Eugene Potashkin | S | — | todo | — |
+| T36 | Make the tests pin the claims rather than the code | test | Eugene Potashkin | S | T32, T33 | done | COMMIT |
+| T37 | Let AC-04b match what ships | docs | Eugene Potashkin | S | — | done | COMMIT |
 | T38 | Sweep every claim by grepping the repository, not the cited file | docs | Eugene Potashkin | L | T32, T37 | todo | — |
 
 > **Added at the `review` gate, 2026-11-30.** T17–T22 are the first pass of
