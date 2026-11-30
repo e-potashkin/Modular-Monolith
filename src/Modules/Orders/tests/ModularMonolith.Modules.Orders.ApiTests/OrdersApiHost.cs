@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using MockQueryable;
 using ModularMonolith.Modules.Orders.Api;
 using ModularMonolith.Modules.Orders.Application;
 using ModularMonolith.SharedKernel.Application;
@@ -52,7 +53,7 @@ internal sealed class OrdersApiHost : IAsyncDisposable
         var repository = Substitute.For<IRepository<Aggregate>>();
 
         // The handler checks for the reference first: no order holds it.
-        repository.GetQueryable().Returns(_ => new AsyncQueryable<Aggregate>(Array.Empty<Aggregate>().AsQueryable()));
+        repository.GetQueryable().Returns(_ => Array.Empty<Aggregate>().BuildMock());
 
         builder.Services.AddSharedApplication(typeof(PlaceOrderCommand).Assembly);
         builder.Services.AddScoped(_ => repository);
