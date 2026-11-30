@@ -186,7 +186,7 @@ C4Context
 
     SystemDb(appdb, "Application database", "PostgreSQL holding the orders schema and the platform core schema")
 
-    Rel(caller, service, "Places, confirms, cancels and reads back orders, with no credentials of any kind", "HTTP / JSON")
+    Rel(caller, service, "Places, confirms, cancels and reads back orders, with no credentials of any kind", "HTTPS / JSON")
     Rel(operator, service, "Runs the migration pass before traffic", "migrate start mode")
     Rel(service, appdb, "Reads and writes orders and order lines", "EF Core / Npgsql")
 ```
@@ -350,7 +350,7 @@ C4Container
 
     ContainerDb(appdb, "Application database", "PostgreSQL", "orders schema holding orders and order_lines, plus the platform core schema")
 
-    Rel(caller, host, "Places, confirms, cancels and reads back orders, unauthenticated by decision", "HTTP / JSON")
+    Rel(caller, host, "Places, confirms, cancels and reads back orders, unauthenticated by decision", "HTTPS / JSON")
     Rel(operator, host, "Runs the migration pass", "migrate start mode")
     Rel(host, orders, "Registers and routes to")
     Rel(orders, sk, "Commands through the mediator pipeline, saves through the unit of work")

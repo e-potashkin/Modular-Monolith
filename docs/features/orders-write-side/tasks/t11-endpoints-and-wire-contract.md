@@ -99,6 +99,7 @@ No DB changes.
 - [ ] Map no status code anywhere in the module
 - [ ] **Keep `ClosedByDefaultTests` and its own `ClosedController` unchanged** — it proves the *shared kernel's* posture on a controller that does not opt out, which AC-10 does not touch. Only its sample marker goes (T16)
 - [ ] Add an API test asserting all four Orders routes answer with **no** scheme registered — `…Orders.ApiTests/`
+- [ ] **The two stand-in schemes part ways.** `EveryCallerScheme` (`…Orders.ApiTests/`) **stays** — `ClosedByDefaultTests` needs it to show an endpoint answering once a scheme is supplied. `ApiTestScheme` (`…Orders.IntegrationTests/`) exists only so the end-to-end test could call the Orders endpoint as an authenticated caller; with AC-10 nothing needs to, so **delete it** and the registration that uses it
 
 ## Edge cases
 
