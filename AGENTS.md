@@ -217,10 +217,11 @@ semantics Git Bash does not reproduce — so run those under Linux, macOS or WSL
 The scripts in `.template/module/verify/` check the generator itself: `verify-template-engine.sh`
 (instantiate the template with the real `dotnet new`), `verify-wrapper.sh` (name rules and
 collisions), `verify-wrapper-rollback.sh` (wiring and the rollback seams), `verify-migration.sh`,
-`verify-solution-filter.sh`, `verify-ci-job.sh`, `verify-parity.sh` (the Orders module is still the
-generator's output) and `verify-change-classifier.sh` (the automated build skips a job only when
-the change provably cannot reach it). Each builds in a scratch
-copy of the repository and never writes the tracked tree.
+`verify-solution-filter.sh`, `verify-ci-job.sh`, `verify-parity.sh` (a module the generator emits
+into a scratch copy is exactly the template with its symbols substituted — Orders is no longer the
+parity target, because this repository's modules are free to change after they are generated) and
+`verify-change-classifier.sh` (the automated build skips a job only when the change provably cannot
+reach it). Each builds in a scratch copy of the repository and never writes the tracked tree.
 
 ```bash
 for s in .template/module/verify/verify*.sh; do bash "$s" || echo "FAILED: $s"; done

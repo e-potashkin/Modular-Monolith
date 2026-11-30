@@ -9,8 +9,8 @@ files_hint: [".template/module/verify/verify-parity.sh", "AGENTS.md"]
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 # T15 — Retarget the generator's parity check away from Orders
 

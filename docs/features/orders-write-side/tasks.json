@@ -293,7 +293,7 @@
         "AGENTS.md"
       ],
       "file": "docs/features/orders-write-side/tasks/t15-retarget-parity-check.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T16",
