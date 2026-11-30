@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
 namespace ModularMonolith.SharedKernel.Infrastructure.Persistence.Core;

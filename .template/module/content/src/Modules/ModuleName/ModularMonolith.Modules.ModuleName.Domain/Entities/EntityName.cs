@@ -1,6 +1,5 @@
 // SAMPLE: delete this file when you build your own module.
 using ModularMonolith.Modules.ModuleName.Domain.Events;
-using ModularMonolith.SharedKernel.Domain.Abstractions;
 
 namespace ModularMonolith.Modules.ModuleName.Domain.Entities;
 

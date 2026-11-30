@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using ModularMonolith.Modules.Orders.Application;
 using ModularMonolith.Modules.Orders.Infrastructure;
 using ModularMonolith.SharedKernel.Api.Modules;

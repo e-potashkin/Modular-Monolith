@@ -1,5 +1,3 @@
-using ModularMonolith.SharedKernel.Application.Messaging;
-
 namespace ModularMonolith.Modules.Orders.Application.Queries.GetOrder;
 
 /// <summary>Reads one order back by its identifier. It changes nothing and takes no validator.</summary>

@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-
 namespace ModularMonolith.Modules.ModuleName.Api;
 
 /// <summary>Registers the ModuleName module's presentation layer.</summary>

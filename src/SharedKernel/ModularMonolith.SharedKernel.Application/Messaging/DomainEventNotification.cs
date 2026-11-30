@@ -1,4 +1,3 @@
-using MediatR;
 using ModularMonolith.SharedKernel.Domain.Abstractions;
 
 namespace ModularMonolith.SharedKernel.Application.Messaging;

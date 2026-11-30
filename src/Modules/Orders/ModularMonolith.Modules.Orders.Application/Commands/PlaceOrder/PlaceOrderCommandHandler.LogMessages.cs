@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Logging;
-
 namespace ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 
 /// <summary>

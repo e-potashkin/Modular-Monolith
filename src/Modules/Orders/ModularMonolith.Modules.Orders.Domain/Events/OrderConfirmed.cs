@@ -1,5 +1,3 @@
-using ModularMonolith.SharedKernel.Domain.Abstractions;
-
 namespace ModularMonolith.Modules.Orders.Domain.Events;
 
 /// <summary>Raised when an order is confirmed.</summary>

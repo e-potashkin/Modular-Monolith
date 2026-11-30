@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using ModularMonolith.SharedKernel.Application.Persistence;
 using ModularMonolith.SharedKernel.Domain.Abstractions;
 

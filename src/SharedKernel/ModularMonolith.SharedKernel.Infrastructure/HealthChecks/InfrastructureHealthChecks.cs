@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using ModularMonolith.SharedKernel.Infrastructure.Persistence;
 
 namespace ModularMonolith.SharedKernel.Infrastructure.HealthChecks;

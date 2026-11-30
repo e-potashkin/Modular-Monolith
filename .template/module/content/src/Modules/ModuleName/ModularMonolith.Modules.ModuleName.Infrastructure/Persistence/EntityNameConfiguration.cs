@@ -1,5 +1,4 @@
 // SAMPLE: delete this file when you build your own module.
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.Entities.EntityName;
 

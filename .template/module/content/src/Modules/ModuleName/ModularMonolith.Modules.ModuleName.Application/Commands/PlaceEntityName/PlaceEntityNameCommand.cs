@@ -1,5 +1,4 @@
 // SAMPLE: delete this file when you build your own module.
-using ModularMonolith.SharedKernel.Application.Messaging;
 
 namespace ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;
 

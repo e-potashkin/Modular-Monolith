@@ -1,5 +1,3 @@
-using ModularMonolith.SharedKernel.Application.Messaging;
-
 namespace ModularMonolith.Modules.Orders.Application.Commands.ConfirmOrder;
 
 /// <summary>Confirms a placed order.</summary>

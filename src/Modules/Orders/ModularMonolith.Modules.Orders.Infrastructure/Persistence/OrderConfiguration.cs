@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;

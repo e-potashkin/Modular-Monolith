@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
 using ModularMonolith.Contracts.Orders.Requests;
 using ModularMonolith.Contracts.Orders.Responses;
 using ModularMonolith.Modules.Orders.Application.Commands.CancelOrder;

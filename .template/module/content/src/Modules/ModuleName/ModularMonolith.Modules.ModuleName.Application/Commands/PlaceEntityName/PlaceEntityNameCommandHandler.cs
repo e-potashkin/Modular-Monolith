@@ -1,7 +1,4 @@
 // SAMPLE: delete this file when you build your own module.
-using ErrorOr;
-using ModularMonolith.SharedKernel.Application.Messaging;
-using ModularMonolith.SharedKernel.Application.Persistence;
 using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.Entities.EntityName;
 
 namespace ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;

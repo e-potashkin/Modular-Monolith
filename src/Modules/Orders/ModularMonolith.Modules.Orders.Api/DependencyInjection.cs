@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-
 namespace ModularMonolith.Modules.Orders.Api;
 
 /// <summary>Registers the Orders module's presentation layer.</summary>

@@ -1,5 +1,4 @@
 using System.Globalization;
-using Microsoft.EntityFrameworkCore;
 using ModularMonolith.SharedKernel.Application.Persistence;
 
 namespace ModularMonolith.Modules.Orders.Infrastructure.Persistence;

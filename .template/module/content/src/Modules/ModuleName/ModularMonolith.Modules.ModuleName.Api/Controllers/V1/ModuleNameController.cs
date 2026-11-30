@@ -1,6 +1,5 @@
 // SAMPLE: delete this file when you build your own module.
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
 using ModularMonolith.Contracts.ModuleName.Requests;
 using ModularMonolith.Contracts.ModuleName.Responses;
 using ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;

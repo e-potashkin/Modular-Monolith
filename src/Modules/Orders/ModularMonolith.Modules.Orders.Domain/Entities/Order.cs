@@ -1,6 +1,4 @@
-using ErrorOr;
 using ModularMonolith.Modules.Orders.Domain.Events;
-using ModularMonolith.SharedKernel.Domain.Abstractions;
 
 namespace ModularMonolith.Modules.Orders.Domain.Entities;
 

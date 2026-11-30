@@ -1,5 +1,4 @@
 using ModularMonolith.Modules.Orders.Domain.Entities;
-using ModularMonolith.SharedKernel.Domain.Abstractions;
 
 namespace ModularMonolith.Modules.Orders.Domain.Events;
 

@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using ModularMonolith.SharedKernel.Infrastructure.Migrations;
 using ModularMonolith.SharedKernel.Infrastructure.Persistence;
 using ModularMonolith.SharedKernel.Infrastructure.Persistence.Core;

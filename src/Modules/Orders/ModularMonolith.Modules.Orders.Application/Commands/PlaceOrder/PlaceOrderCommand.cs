@@ -1,5 +1,4 @@
 using ModularMonolith.Modules.Orders.Domain.Entities;
-using ModularMonolith.SharedKernel.Application.Messaging;
 
 namespace ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 

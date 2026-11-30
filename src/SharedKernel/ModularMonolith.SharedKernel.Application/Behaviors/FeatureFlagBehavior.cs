@@ -1,8 +1,4 @@
-using ErrorOr;
-using MediatR;
-using Microsoft.Extensions.Logging;
 using ModularMonolith.SharedKernel.Application.Configuration;
-using ModularMonolith.SharedKernel.Application.Messaging;
 
 namespace ModularMonolith.SharedKernel.Application.Behaviors;
 
