@@ -281,10 +281,12 @@ use case.
 **How a handler reaches data.** A command that **mutates** an order loads it through
 `GetTrackingQueryable()`, mutates through a named method on the aggregate, and saves through the
 module's `IUnitOfWork` — tracked, because EF must see the change and because the domain-event
-dispatcher of ADR-0001 finds the aggregate in the `ChangeTracker`. A command's **comparison-only**
-read is untracked: the check-before-execute of ADR-0002 reads by caller reference purely to decide
-whether an order already exists and what it holds, and then either returns or inserts a *new*
-aggregate, so nothing about that read needs tracking. The one query reads
+dispatcher of ADR-0001 finds the aggregate in the `ChangeTracker`. The check-before-execute of
+ADR-0002 is **one tracking read serving both purposes**: it reads by caller reference to decide
+whether an order already exists and what it holds, and a retry that owes follow-up work then
+re-raises on that same aggregate. Reading it untracked and loading it again to re-raise would put
+the command over the round-trip budget §6 sets, so one read does both. It costs nothing on the
+happy path, where it finds nothing to track. The one query reads
 through `GetQueryable()` — untracked — and projects straight into its DTO, so the SQL fetches only
 the columns the response carries and no EF entity is ever serialised. That split is the module's
 worked instance of CQRS at the persistence seam, and `performance.md` requires it for the read
@@ -384,7 +386,7 @@ sequenceDiagram
 
     Caller->>Host: place an order with a caller reference and its lines
     Host->>Orders: place-order command
-    Orders->>SK: read by caller reference, untracked
+    Orders->>SK: read by caller reference, tracked
     SK->>DB: select the order with that reference
     alt an order with that reference already exists
         DB-->>SK: the stored order
@@ -762,7 +764,7 @@ such a service uses.
 | Lifecycle guards | One predicate, `IsValidTransition(OrderStatus target)`, holding the table of permitted moves, rather than a `CanConfirm()` / `CanCancel()` pair. A new state needs no new predicate. Guards never throw; the handler asks and returns the matching `OrderErrors` value. | `.claude/rules/system-design.md`; this row |
 | Concurrency | Optimistic, with `xmin` as the token. On conflict the handler returns `OrderErrors.OrderChangedConcurrently` and does **not** retry. This deviates from `.claude/rules/database.md` — see §11. | ADR-0003 |
 | Domain events | Raised by named aggregate methods, never assigned. Dispatched by the shared-kernel interceptor after the unit of work commits, in **one pass** — an event raised by a handler is not dispatched in the same pass. Every handler runs even after one fails; failures are collected and returned, not thrown. | ADR-0001 |
-| Persistence access | A command that mutates an order loads it through `GetTrackingQueryable()`, mutates through a named aggregate method, and saves through the module's `IUnitOfWork` — tracked, so EF sees the change and the dispatcher finds the aggregate in the `ChangeTracker`. A command's comparison-only read (ADR-0002's check-before-execute) uses `GetQueryable()`, untracked, because it only decides whether to insert. The query reads through `GetQueryable()` — untracked — and projects into its DTO before materialising. No EF entity is ever serialised. | ADR-0006; `.claude/rules/performance.md` |
+| Persistence access | A command that mutates an order loads it through `GetTrackingQueryable()`, mutates through a named aggregate method, and saves through the module's `IUnitOfWork` — tracked, so EF sees the change and the dispatcher finds the aggregate in the `ChangeTracker`. ADR-0002's check-before-execute uses `GetTrackingQueryable()` too: one read serves both the comparison and the re-raise a retry owing follow-up work performs, which is what keeps the command inside §6's round-trip budget. `.claude/rules/performance.md` records that as its one sanctioned exception to the untracked-read rule. The query reads through `GetQueryable()` — untracked — and projects into its DTO before materialising. No EF entity is ever serialised. | ADR-0006; `.claude/rules/performance.md` |
 | Observability | Serilog plus OTLP behind `OTEL_EXPORTER_OTLP_ENDPOINT`. One span per use case plus the database boundary. No identifier, caller reference or payload as a span attribute — high cardinality and caller-supplied at once. | `.claude/rules/performance.md`; `.claude/rules/security.md` |
 | Health checks | Unchanged. The feature introduces no infrastructure dependency, so the readiness probe gains no check and liveness stays cheap. | `spec.md` §6 NFR |
 | Feature flags | Not used. `IFeatureGatedRequest` exists and this feature gates nothing behind a flag — the module is the example, and an example behind a flag that is off by default teaches a disabled module. | `AGENTS.md` |

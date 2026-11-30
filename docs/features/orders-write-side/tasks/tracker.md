@@ -31,7 +31,7 @@
 | T21 | Pin the two AC-02 cases model binding owns | test | Eugene Potashkin | S | T7 | done | COMMIT |
 | T22 | Correct every document the implementation outran | docs | Eugene Potashkin | L | T17, T19, T20 | done | COMMIT |
 | T23 | Let the acceptance criteria catch up with the code | docs | Eugene Potashkin | S | — | done | COMMIT |
-| T24 | Say once that the check-before-execute read is tracked | docs | Eugene Potashkin | S | — | todo | — |
+| T24 | Say once that the check-before-execute read is tracked | docs | Eugene Potashkin | S | — | done | COMMIT |
 | T25 | Answer a duplicate product in one wording | app | Eugene Potashkin | S | — | done | COMMIT |
 | T26 | Pin AC-02's second clause, and example the binding key shape | test | Eugene Potashkin | S | — | done | COMMIT |
 | T27 | Guard the last unguarded save, and read the failure count the same way everywhere | app | Eugene Potashkin | M | — | done | COMMIT |

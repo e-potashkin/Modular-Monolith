@@ -71,7 +71,8 @@ gave them defaults only because they were being added to a table that already he
 **Access patterns:**
 - read one order by `Id`, tracked — flows 4 and 5 → served by `PK_orders`.
 - read one order by `Id`, untracked and projected — flow 6 → served by `PK_orders`.
-- read one order by `Reference`, untracked — flow 1's check-before-execute → index `IX_orders_Reference`.
+- read one order by `Reference`, tracked — flow 1's check-before-execute, one read serving both the
+  comparison and a retry's re-raise → index `IX_orders_Reference`.
 - insert one order with its lines — flow 1 → the unique index is the race backstop.
 
 **Constraints:** PK on `Id`; UNIQUE on `Reference`.

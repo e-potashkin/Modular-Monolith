@@ -8,6 +8,13 @@ paths:
 ## EF Core read path
 
 - A read-only query is untracked. Do not take a tracking query for a read and do not re-apply `AsNoTracking` where the repository already did.
+  **One sanctioned exception:** a command whose read may be followed, in the same request, by a
+  write to the row it read takes one tracking read rather than an untracked read plus a second
+  tracked one. `PlaceOrderCommandHandler`'s check-before-execute is the worked example — a retry
+  that owes follow-up work re-raises on the aggregate it just read, and two reads would put the
+  command over the round-trip budget spec §6 sets for it. The read is still a read: on the happy
+  path it tracks nothing, because it finds nothing, and on a healthy retry it tracks one
+  aggregate it never modifies. A query handler has no such follow-on write and stays untracked.
 - **Project before materialising**: `.Select(x => new Dto(...))` so SQL fetches only the columns needed. Returning entities from a query handler couples the schema to the API and over-fetches.
 - `Include()` without a projection loads whole graphs into memory. If the query needs three columns from the related entity, project instead.
 - A paginated endpoint runs a **separate count query**, never a `COUNT(*)` embedded in the row query.
