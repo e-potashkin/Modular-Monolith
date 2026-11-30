@@ -62,7 +62,16 @@ public sealed class PlaceOrderCommandHandler(
         }
         catch (DbUpdateException ex) when (ex.InnerException is System.Data.Common.DbException { SqlState: UniqueViolation })
         {
-            return await ResolveLostRaceAsync(request, ex, cancellationToken);
+            var recovered = await ResolveLostRaceAsync(request, cancellationToken);
+            if (recovered is null)
+            {
+                // Not the reference's index after all — the order-lines key raises the same
+                // SQLSTATE — or the winner is already gone. A bare throw keeps the original's
+                // stack trace, so the failure surfaces as itself rather than under a guessed cause.
+                throw;
+            }
+
+            return recovered.Value;
         }
 
         if (dispatchResult.Failures.Count > 0)
@@ -121,10 +130,11 @@ public sealed class PlaceOrderCommandHandler(
         }
         catch (DbUpdateConcurrencyException)
         {
-            // The owed work is done; only the mark is stale, because something moved the row while
-            // the handler ran. Returning the catalog error keeps this an expected failure rather
-            // than an unmapped 500 for a request that finished its job. A further retry finds the
-            // work already done and clears the mark against the row as it now is.
+            // The owed work ran; only the mark is stale, because something moved the row while the
+            // handler did. Returning the catalog error keeps this an expected failure rather than
+            // an unmapped 500 for a request that finished its job. The mark is still set, so a
+            // further retry re-raises and runs the handler again — the work must be safe to
+            // repeat, which AC-13b already requires of it.
             return Refuse(tracked.Id, OrderErrors.OrderChangedConcurrently);
         }
 
@@ -134,9 +144,8 @@ public sealed class PlaceOrderCommandHandler(
     // The unique index refused the insert: another attempt took the reference between our read and
     // our write. PostgreSQL aborts the whole transaction on that error, and this context's tracker
     // still holds the rejected insert, so the winner is read through a fresh scope's context.
-    private async Task<ErrorOr<Guid>> ResolveLostRaceAsync(
+    private async Task<ErrorOr<Guid>?> ResolveLostRaceAsync(
         PlaceOrderCommand request,
-        DbUpdateException violation,
         CancellationToken cancellationToken)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
@@ -147,11 +156,8 @@ public sealed class PlaceOrderCommandHandler(
 
         if (winner is null)
         {
-            // The violation was not the reference's index — the order-lines key raises the same
-            // SQLSTATE — or the winner is already gone. Either way it is not ours to hide, and the
-            // original is rethrown so the failure surfaces as itself rather than under a cause this
-            // handler guessed at.
-            throw violation;
+            // Not ours to hide. The caller rethrows the original, which keeps its stack trace.
+            return null;
         }
 
         if (!winner.HasSameLines(request.Lines))

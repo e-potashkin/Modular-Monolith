@@ -86,17 +86,33 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '409':
           description: |
-            The caller reference already names a **different** order — same reference, different
-            lines or quantities (AC-04c, §6 flow 1).
+            The placement did not take effect, for one of two reasons the `code` distinguishes:
+
+            - `Orders.ReferenceAlreadyUsed` — the caller reference already names a **different**
+              order: same reference, different lines or quantities (AC-04c, §6 flow 1).
+            - `Orders.OrderChangedConcurrently` — a retry re-ran the owed follow-up work
+              successfully, and something moved the order's row before the mark could be cleared
+              (AC-13b). The work is done; the order still carries `followUpPending`. Send the
+              placement again to clear it — the work is safe to repeat, which is what AC-13b
+              requires of it.
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-              example:
-                type: "https://tools.ietf.org/html/rfc9110#section-15.5.10"
-                title: "This caller reference already names a different order."
-                status: 409
-                code: "Orders.ReferenceAlreadyUsed"
+              examples:
+                referenceNamesAnotherOrder:
+                  summary: The reference already names a different order (AC-04c)
+                  value:
+                    type: "https://tools.ietf.org/html/rfc9110#section-15.5.10"
+                    title: "This caller reference already names a different order."
+                    status: 409
+                    code: "Orders.ReferenceAlreadyUsed"
+                theMarkCouldNotBeCleared:
+                  summary: The retry's follow-up succeeded but the mark is stale (AC-13b)
+                  value:
+                    title: "The order was changed by another request. Read it again and retry."
+                    status: 409
+                    code: "Orders.OrderChangedConcurrently"
         '500':
           description: |
             The order **was stored** and a domain-event handler then failed (AC-13b, §6 flow 2).
@@ -433,6 +449,7 @@ components:
             - Orders.OrderChangedConcurrently
             - Orders.FollowUpIncomplete
             - Orders.TransitionFollowUpIncomplete
+            - Orders.DuplicateProduct
       additionalProperties: true
 
     ValidationProblemDetails:

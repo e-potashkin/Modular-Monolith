@@ -9,6 +9,7 @@ using ModularMonolith.Contracts.Orders.Requests;
 using ModularMonolith.Modules.Orders.Application.Queries.GetOrder;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Errors;
+using ModularMonolith.SharedKernel.Application.Messaging;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
@@ -127,6 +128,39 @@ public sealed class OrdersEndpointTests
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
         await Assert.That(order.Status).IsEqualTo(verb == "confirm" ? OrderStatus.Confirmed : OrderStatus.Cancelled);
         await host.UnitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    /// <summary>
+    /// AC-13 over the wire: a transition whose domain-event handler failed after the commit answers
+    /// 500 with the transition path's own code, not 204. The move itself stayed applied, so the
+    /// body names the order and the description promises no retry — AC-06 refuses a repeated move.
+    /// </summary>
+    /// <param name="verb">The transition under test.</param>
+    /// <returns>The running test.</returns>
+    [Test]
+    [Arguments("confirm")]
+    [Arguments("cancel")]
+    public async Task A_transition_whose_follow_up_failed_answers_500_and_names_the_order(string verb)
+    {
+        var dispatch = new GrowingDispatchResult();
+        await using var host = await OrdersApiHost.StartAsync(
+            withAuthenticationScheme: false,
+            services => services.AddScoped<IDomainEventDispatchResult>(_ => dispatch));
+        var order = Aggregate.Place("ref-1", SeedLines, Moment).Value;
+        host.Repository.GetByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
+
+        // The failure appears while the save runs, as a post-commit handler's would.
+        host.UnitOfWork.When(unit => unit.SaveChangesAsync(Arg.Any<CancellationToken>()))
+            .Do(_ => dispatch.Fail());
+
+        var response = await host.Client.PostAsync($"api/v1/orders/{order.Id}/{verb}", content: null);
+        var body = await ReadAsync(response);
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.InternalServerError);
+        await Assert.That(body.RootElement.GetProperty("code").GetString())
+            .IsEqualTo("Orders.TransitionFollowUpIncomplete");
+        await Assert.That(body.RootElement.GetProperty("orderId").GetGuid()).IsEqualTo(order.Id);
+        await Assert.That(order.Status).IsEqualTo(verb == "confirm" ? OrderStatus.Confirmed : OrderStatus.Cancelled);
     }
 
     [Test]
@@ -322,4 +356,17 @@ public sealed class OrdersEndpointTests
         public const string Confirmed = "confirmed";
         public const string Cancelled = "cancelled";
     }
+}
+
+/// <summary>A dispatch result whose failure count grows on demand, as a post-commit handler's would.</summary>
+internal sealed class GrowingDispatchResult : IDomainEventDispatchResult
+{
+    private readonly List<DomainEventHandlerFailure> _failures = [];
+
+    public int Succeeded => 0;
+
+    public IReadOnlyList<DomainEventHandlerFailure> Failures => _failures;
+
+    public void Fail() =>
+        _failures.Add(new DomainEventHandlerFailure(typeof(GrowingDispatchResult), new InvalidOperationException("failed")));
 }

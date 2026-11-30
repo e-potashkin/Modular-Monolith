@@ -82,15 +82,23 @@ public sealed class PlaceOrderRecoveryTests
     /// </summary>
     /// <param name="cancellationToken">Guards the assertions, never the request under test.</param>
     /// <returns>The running test.</returns>
+    /// <param name="asCancellation">
+    /// When true the handler throws the <see cref="OperationCanceledException"/> a real disconnect
+    /// produces, rather than an ordinary failure; the dispatcher must treat both as a failure it
+    /// records rather than one it propagates.
+    /// </param>
     [Test]
+    [Arguments(false)]
+    [Arguments(true)]
     public async Task The_follow_up_mark_is_written_even_when_the_requests_token_is_cancelled(
+        bool asCancellation,
         CancellationToken cancellationToken)
     {
         OrdersDatabase.SkipIfUnavailable();
         using var request = new CancellationTokenSource();
         await using var harness = PlaceOrderHarness.Create(services =>
             services.AddScoped<INotificationHandler<DomainEventNotification<OrderPlaced>>>(
-                _ => new CancelTheRequestHandler(request)));
+                _ => new CancelTheRequestHandler(request, asCancellation)));
 
         var result = await harness.PlaceAsync(Reference, [First], request.Token);
 
@@ -129,6 +137,61 @@ public sealed class PlaceOrderRecoveryTests
         await Assert.That(rival.Fired).IsTrue();
         await Assert.That(retry.IsError).IsTrue();
         await Assert.That(retry.FirstError.Code).IsEqualTo(OrderErrors.OrderChangedConcurrently.Code);
+    }
+
+    /// <summary>
+    /// The recovery read is what tells the reference's index from any other unique violation, since
+    /// naming the provider's exception type is not this layer's to do. When no order holds the
+    /// reference the violation was never ours, so the original must escape untouched rather than
+    /// being answered as a lost race or re-wrapped under a cause the handler guessed at.
+    /// </summary>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task A_unique_violation_that_is_not_the_reference_index_escapes_as_itself(
+        CancellationToken cancellationToken)
+    {
+        OrdersDatabase.SkipIfUnavailable();
+        var impostor = new UniqueViolationWithNoWinner();
+        await using var harness = PlaceOrderHarness.Create(impostor.Register);
+
+        var thrown = await Assert.ThrowsAsync<DbUpdateException>(
+            async () => await harness.PlaceAsync(Reference, [First], cancellationToken));
+
+        await Assert.That(ReferenceEquals(thrown, impostor.Thrown)).IsTrue();
+        await Assert.That((await PlaceOrderHarness.StoredAsync(cancellationToken)).Count).IsEqualTo(0);
+    }
+
+    /// <summary>Fails the insert with a unique violation that no stored order accounts for.</summary>
+    private sealed class UniqueViolationWithNoWinner : SaveChangesInterceptor
+    {
+        public DbUpdateException? Thrown { get; private set; }
+
+        public void Register(IServiceCollection services) =>
+            services.AddDbContext<OrdersDbContext>(options => options.AddInterceptors(this));
+
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            var inserting = eventData.Context!.ChangeTracker.Entries<Aggregate>()
+                .Any(entry => entry.State == EntityState.Added);
+
+            if (!inserting)
+            {
+                return base.SavingChangesAsync(eventData, result, cancellationToken);
+            }
+
+            // The order-lines composite key raises exactly this, and leaves no order to find.
+            Thrown = new DbUpdateException("A unique violation on another index.", new ImpostorViolation());
+            throw Thrown;
+        }
+
+        private sealed class ImpostorViolation : System.Data.Common.DbException
+        {
+            public override string SqlState => "23505";
+        }
     }
 
     /// <summary>Commits a rival placement for the same reference just before this attempt's insert, once.</summary>
@@ -211,13 +274,15 @@ public sealed class PlaceOrderRecoveryTests
     }
 
     /// <summary>Cancels the request's token, then fails — a caller that disconnected mid-follow-up.</summary>
-    private sealed class CancelTheRequestHandler(CancellationTokenSource request)
+    private sealed class CancelTheRequestHandler(CancellationTokenSource request, bool asCancellation)
         : INotificationHandler<DomainEventNotification<OrderPlaced>>
     {
         public Task Handle(DomainEventNotification<OrderPlaced> notification, CancellationToken cancellationToken)
         {
             request.Cancel();
-            throw new InvalidOperationException("The caller disconnected while the follow-up ran.");
+            return asCancellation
+                ? throw new OperationCanceledException(request.Token)
+                : throw new InvalidOperationException("The caller disconnected while the follow-up ran.");
         }
     }
 }
