@@ -59,6 +59,57 @@ public sealed class ModuleBoundaryTests
         await Assert.That(violations).IsEmpty().Because(string.Join("; ", violations));
     }
 
+    // ---- R7 follow-up reporting ----
+    [Test]
+    public async Task FollowUpReporting_flags_a_handler_that_saves_and_never_reads_the_result()
+    {
+        var handlers = new Dictionary<string, IReadOnlyCollection<string>>
+        {
+            ["PlaceEntityNameCommandHandler"] = ["IRepository`1", "IUnitOfWork"],
+        };
+
+        var violations = ModuleBoundaryRules.CheckFollowUpReporting("Billing", handlers);
+
+        await Assert.That(violations).Count().IsEqualTo(1);
+        await Assert.That(violations[0]).Contains("PlaceEntityNameCommandHandler");
+        await Assert.That(violations[0]).Contains("Billing");
+        await Assert.That(violations[0]).Contains(ModuleBoundaryRules.FollowUpReportingRule);
+    }
+
+    [Test]
+    public async Task FollowUpReporting_accepts_a_handler_that_reads_the_result()
+    {
+        var handlers = new Dictionary<string, IReadOnlyCollection<string>>
+        {
+            ["PlaceOrderCommandHandler"] = ["IRepository`1", "IUnitOfWork", "IDomainEventDispatchResult"],
+        };
+
+        await Assert.That(ModuleBoundaryRules.CheckFollowUpReporting("Orders", handlers)).IsEmpty();
+    }
+
+    [Test]
+    public async Task FollowUpReporting_ignores_a_handler_that_saves_nothing()
+    {
+        var handlers = new Dictionary<string, IReadOnlyCollection<string>>
+        {
+            ["GetOrderQueryHandler"] = ["IRepository`1"],
+        };
+
+        await Assert.That(ModuleBoundaryRules.CheckFollowUpReporting("Orders", handlers)).IsEmpty();
+    }
+
+    [Test]
+    public async Task FollowUpReporting_holds_for_every_module_present()
+    {
+        var violations = ModuleApplicationAssemblies()
+            .SelectMany(pair => ModuleBoundaryRules.CheckFollowUpReporting(
+                pair.Module,
+                ModuleBoundaryRules.CommandHandlerDependencies(pair.Assembly)))
+            .ToArray();
+
+        await Assert.That(violations).IsEmpty().Because(string.Join("; ", violations));
+    }
+
     // ---- R2 domain purity ----
     [Test]
     public async Task DomainPurity_flags_a_domain_that_references_the_orm()
@@ -234,6 +285,17 @@ public sealed class ModuleBoundaryTests
 
     // ---- helpers ----
     private static IReadOnlyList<Assembly> DiscoveredModuleAssemblies() => ModuleDiscovery.DiscoverAssemblies();
+
+    /// <summary>Every present module's Application assembly, paired with the module's name.</summary>
+    private static IReadOnlyList<(string Module, Assembly Assembly)> ModuleApplicationAssemblies() =>
+        [.. DiscoveredModuleAssemblies()
+            .SelectMany(assembly => assembly.GetReferencedAssemblies()
+                .Select(reference => reference.Name ?? string.Empty)
+                .Append(assembly.GetName().Name ?? string.Empty))
+            .Where(name => name.Contains(".Modules.", StringComparison.Ordinal)
+                && name.EndsWith(".Application", StringComparison.Ordinal))
+            .Distinct(StringComparer.Ordinal)
+            .Select(name => (ModuleNameOf(name), System.Reflection.Assembly.Load(name)))];
 
     private static string ModuleNameOf(string assemblyName)
     {

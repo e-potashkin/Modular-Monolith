@@ -48,12 +48,14 @@ Dockerfile, docker-compose*.yml        the image, and two compose projects
 
 **Which of these a test actually enforces.** Rule 8 is enforced for the shared kernel by
 `tests/ModularMonolith.ArchitectureTests/LayeringTests.cs`, together with the application layer not
-reaching infrastructure or the API. For modules, `ModuleBoundaryTests.cs` enforces five rules over
+reaching infrastructure or the API. For modules, `ModuleBoundaryTests.cs` enforces six rules over
 every module present — R1 every project under `src/Modules/` is a declared dependency of the host,
 R2 a module's domain references neither the mediator nor the ORM (rule 8), R3 no module reaches
 into another module's internals though its contracts are open (rule 4), R4 a module's application
-project does not reference the shared kernel's Infrastructure, and R5 every module source file's
-namespace matches its folder. `SampleMarkerTests.cs` adds R6 over `src/` and `shared/` as a whole: no file
+project does not reference the shared kernel's Infrastructure, R5 every module source file's
+namespace matches its folder, and R7 a command handler that saves through `IUnitOfWork` also takes
+`IDomainEventDispatchResult` — the save is what runs the post-commit event handlers, and nothing
+else reports one that failed. `SampleMarkerTests.cs` adds R6 over `src/` and `shared/` as a whole: no file
 still carries the generator's sample marker. They stopped being vacuous when the first module
 landed, and each one also has a test that fails against a deliberately broken fixture.
 

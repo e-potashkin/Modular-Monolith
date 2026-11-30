@@ -6,6 +6,7 @@ using MockQueryable;
 using ModularMonolith.Modules.ModuleName.Application;
 using ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;
 using ModularMonolith.SharedKernel.Application;
+using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
 using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.Entities.EntityName;
 using Placed = global::ModularMonolith.Modules.ModuleName.Domain.Events.EntityNamePlaced;
@@ -82,10 +83,19 @@ public sealed class PlaceEntityNameTests
             .AddApplication()
             .AddSingleton<IRepository<Aggregate>>(repository)
             .AddSingleton<IUnitOfWork>(unitOfWork)
+            .AddSingleton<IDomainEventDispatchResult, NoDispatchFailures>()
             .AddSingleton(TimeProvider.System)
             .BuildServiceProvider();
 
         return (provider.GetRequiredService<ISender>(), repository, unitOfWork);
+    }
+
+    /// <summary>A dispatch outcome with nothing to report: these tests never fail a handler.</summary>
+    private sealed class NoDispatchFailures : IDomainEventDispatchResult
+    {
+        public int Succeeded => 0;
+
+        public IReadOnlyList<DomainEventHandlerFailure> Failures => [];
     }
 
     private sealed class FakeRepository : IRepository<Aggregate>

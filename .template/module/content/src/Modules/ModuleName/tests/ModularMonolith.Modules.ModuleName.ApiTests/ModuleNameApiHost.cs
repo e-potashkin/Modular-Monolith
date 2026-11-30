@@ -8,6 +8,7 @@ using ModularMonolith.Modules.ModuleName.Api;
 using ModularMonolith.Modules.ModuleName.Api.Controllers.V1;
 using ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;
 using ModularMonolith.SharedKernel.Application;
+using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
 using NSubstitute;
 using Aggregate = global::ModularMonolith.Modules.ModuleName.Domain.Entities.EntityName;
@@ -53,6 +54,10 @@ internal sealed class ModuleNameApiHost : IAsyncDisposable
         builder.Services.AddSharedApplication(typeof(PlaceEntityNameCommand).Assembly);
         builder.Services.AddScoped(_ => repository);
         builder.Services.AddScoped(_ => Substitute.For<IUnitOfWork>());
+
+        // The handler reads this to learn whether a post-commit event handler failed (R7). No
+        // real dispatcher runs here, so nothing ever fails and the route is what is under test.
+        builder.Services.AddScoped<IDomainEventDispatchResult>(_ => new NoDispatchFailures());
         builder.Services.AddApi();
         builder.Services.AddControllers()
             .AddApplicationPart(typeof(ModuleNameController).Assembly)
@@ -93,4 +98,12 @@ internal sealed class ModuleNameApiHost : IAsyncDisposable
         Client.Dispose();
         await _app.DisposeAsync();
     }
+}
+
+/// <summary>A dispatch outcome with nothing to report: this host runs no real dispatcher.</summary>
+internal sealed class NoDispatchFailures : IDomainEventDispatchResult
+{
+    public int Succeeded => 0;
+
+    public IReadOnlyList<DomainEventHandlerFailure> Failures => [];
 }

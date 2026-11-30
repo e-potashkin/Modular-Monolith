@@ -43,15 +43,19 @@ What to test, and how to keep the tests honest.
 
 ## Architecture tests
 
-`ModuleBoundaryTests` enforces five rules over every module present, and `SampleMarkerTests` adds a
-sixth over `src/` and `shared/` as a whole:
+`ModuleBoundaryTests` enforces six rules over every module present, and `SampleMarkerTests` adds a
+seventh over `src/` and `shared/` as a whole:
 
 1. **R1** Every project under `src/Modules/` is a declared dependency of the host.
 2. **R2** A module's domain references neither the mediator nor the ORM.
 3. **R3** No module reaches into another module's internals, though its contracts are open.
 4. **R4** A module's application project does not reference the shared kernel's Infrastructure.
 5. **R5** Every module source file's namespace matches its folder.
-6. **R6** No file under `src/` or `shared/` still carries the generator's sample marker, and
+6. **R7** A command handler that saves through `IUnitOfWork` also takes
+   `IDomainEventDispatchResult`. The save is what runs the post-commit domain-event handlers and
+   the dispatcher collects their failures rather than throwing, so a handler that saves and never
+   reads the result answers success for work that did not happen.
+7. **R6** No file under `src/` or `shared/` still carries the generator's sample marker, and
    `.template/module/content/` still carries its own.
 
 Each has a test that fails against a deliberately broken fixture, so the rule is proven to bite rather than passing vacuously. **Add a convention, add its test in the same change.** An architecture violation fails the build; it never warns, because a warning is a future violation.

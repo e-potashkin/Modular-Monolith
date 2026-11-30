@@ -16,6 +16,7 @@ public static class ModuleBoundaryRules
     public const string ApplicationLayeringRule = "R4 application layering";
     public const string FolderLayoutRule = "R5 folder layout";
     public const string SampleMarkerRule = "R6 no sample markers outside the template";
+    public const string FollowUpReportingRule = "R7 follow-up reporting";
 
     /// <summary>
     /// The line the generator heads each sample file with, so a module author knows what to
@@ -25,9 +26,54 @@ public static class ModuleBoundaryRules
 
     private const string ModulesSegment = ".Modules.";
     private const string SharedKernelInfrastructure = "ModularMonolith.SharedKernel.Infrastructure";
+    private const string UnitOfWork = "IUnitOfWork";
+    private const string DispatchResult = "IDomainEventDispatchResult";
 
     private static readonly string[] InternalLayers = ["Domain", "Application", "Infrastructure", "Api"];
     private static readonly string[] ForbiddenInDomain = ["MediatR", "Microsoft.EntityFrameworkCore"];
+
+    /// <summary>
+    /// A command handler that saves must also read <c>IDomainEventDispatchResult</c>. The
+    /// interceptor runs every registered handler after the save commits and collects their
+    /// failures there; nothing else reports them, so a command that saves and never reads the
+    /// result answers success for work that did not happen.
+    /// <c>.claude/rules/system-design.md</c> states the rule and this is what checks it.
+    /// </summary>
+    /// <param name="moduleName">The module the handlers belong to, for the message.</param>
+    /// <param name="dependenciesByHandler">Command handler type name to the names of its constructor parameter types.</param>
+    /// <returns>One message per handler that saves without reading the result.</returns>
+    public static IReadOnlyList<string> CheckFollowUpReporting(
+        string moduleName,
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>> dependenciesByHandler)
+    {
+        ArgumentNullException.ThrowIfNull(dependenciesByHandler);
+
+        return [.. dependenciesByHandler
+            .Where(pair => pair.Value.Contains(UnitOfWork) && !pair.Value.Contains(DispatchResult))
+            .Select(pair => $"{FollowUpReportingRule}: module '{moduleName}' handler '{pair.Key}' saves through {UnitOfWork} and never reads {DispatchResult}, so a domain-event handler that fails after the commit goes unreported.")];
+    }
+
+    /// <summary>
+    /// Every command handler in an Application assembly, mapped to the names of its constructor
+    /// parameter types — the input <see cref="CheckFollowUpReporting"/> judges.
+    /// </summary>
+    /// <param name="applicationAssembly">The module's Application assembly.</param>
+    /// <returns>Handler type name to its constructor parameter type names.</returns>
+    public static IReadOnlyDictionary<string, IReadOnlyCollection<string>> CommandHandlerDependencies(
+        Assembly applicationAssembly)
+    {
+        ArgumentNullException.ThrowIfNull(applicationAssembly);
+
+        return applicationAssembly.GetTypes()
+            .Where(type => type is { IsClass: true, IsAbstract: false }
+                && type.Name.EndsWith("CommandHandler", StringComparison.Ordinal))
+            .ToDictionary(
+                type => type.Name,
+                IReadOnlyCollection<string> (type) => [.. type.GetConstructors()
+                    .SelectMany(constructor => constructor.GetParameters())
+                    .Select(parameter => parameter.ParameterType.Name)],
+                StringComparer.Ordinal);
+    }
 
     /// <summary>Every module project on disk must be a ProjectReference of the host.</summary>
     public static IReadOnlyList<string> CheckWiring(

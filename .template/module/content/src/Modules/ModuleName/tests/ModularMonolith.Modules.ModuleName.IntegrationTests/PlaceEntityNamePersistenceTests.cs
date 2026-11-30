@@ -29,7 +29,10 @@ public sealed class PlaceEntityNamePersistenceTests
         ModuleNameDatabase.SkipIfUnavailable();
 
         await using var context = ModuleNameDatabase.NewContext();
-        var handler = new PlaceEntityNameCommandHandler(new Repository<Aggregate>(context), context);
+        var handler = new PlaceEntityNameCommandHandler(
+            new Repository<Aggregate>(context),
+            context,
+            new DomainEventDispatchResult());
         var placedOn = DateTimeOffset.UtcNow;
 
         var result = await handler.Handle(new PlaceEntityNameCommand("reference-1", placedOn), cancellationToken);
