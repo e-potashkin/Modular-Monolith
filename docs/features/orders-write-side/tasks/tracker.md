@@ -37,13 +37,17 @@
 | T27 | Guard the last unguarded save, and read the failure count the same way everywhere | app | Eugene Potashkin | M | — | done | COMMIT |
 | T28 | Carry the four partial corrections to every site that says the same thing | docs | Eugene Potashkin | M | T27 | done | COMMIT |
 | T29 | Stop the generator shipping the defect the review just fixed | infra | Eugene Potashkin | M | — | done | COMMIT |
-| T30 | Correct the documents this round of fixes outran | docs | Eugene Potashkin | L | T23, T25 | todo | — |
+| T30 | Correct the documents this round of fixes outran | docs | Eugene Potashkin | L | T23, T25 | done | COMMIT |
 | T31 | Restore the assertion that the mark belongs to the placement path | test | Eugene Potashkin | S | — | done | COMMIT |
 
-> **Added at the `review` gate, 2026-11-30.** T17–T22 are the findings from
-> `_review/review-2026-11-30.md` that the owner sent back to `implement` — the nine stage-1
-> findings and the ten documentation corrections. The other fourteen findings are deferred in
-> `spec.md` §8 with an owner and a due stage.
+> **Added at the `review` gate, 2026-11-30.** T17–T22 are the first pass of
+> `_review/review-2026-11-30.md` — the nine stage-1 findings and the ten documentation
+> corrections the owner sent back to `implement`.
+>
+> **Added at the re-review, 2026-11-30.** T23–T31 are that record's second pass: twenty-one
+> findings, all resolved Fix now. Four of the five stage-1 findings were acceptance criteria the
+> earlier fixes outran, so T23 and T24 move words rather than code. The fourteen findings deferred
+> at the first pass stay deferred in `spec.md` §8, each with an owner and a due stage.
 
 
-**Total:** 16 tasks, ~14.0 person-days.
+**Total:** 31 tasks — 16 planned, 6 from the first review gate, 9 from the re-review.

@@ -297,28 +297,38 @@ path.
 ```
 src/Modules/Orders/
 ├── …Orders.Domain/
-│   ├── Order.cs                      aggregate root; factory Place(), named moves
-│   │                                 Confirm()/Cancel(), guard IsValidTransition(target),
-│   │                                 lines as IReadOnlyCollection<OrderLine>
-│   ├── OrderLine.cs                  owned value: product identifier + quantity
-│   ├── OrderStatus.cs                placed | confirmed | cancelled
-│   ├── OrderPlaced.cs                carries the line set (ADR-0005)
-│   ├── OrderConfirmed.cs             identifier + moment
-│   └── OrderCancelled.cs             identifier + moment
+│   ├── Entities/
+│   │   ├── Order.cs                  aggregate root; factory Place(), named moves
+│   │   │                             Confirm()/Cancel(), guard IsValidTransition(target),
+│   │   │                             lines as IReadOnlyCollection<OrderLine>
+│   │   ├── OrderLine.cs              owned value: product identifier + quantity
+│   │   └── OrderStatus.cs            placed | confirmed | cancelled
+│   ├── Events/
+│   │   ├── OrderPlaced.cs            carries the line set (ADR-0005)
+│   │   ├── OrderConfirmed.cs         identifier + moment
+│   │   └── OrderCancelled.cs         identifier + moment
+│   └── Errors/
+│       └── OrderErrors.cs            the module's error catalog (§8). Domain, not
+│                                     Application: the codes name business outcomes
 ├── …Orders.Application/
-│   └── Orders/
-│       ├── PlaceOrder{Command,Handler,Validator}.cs    check-before-execute (ADR-0002)
-│       ├── ConfirmOrder{Command,Handler,Validator}.cs  guard + concurrency (ADR-0003)
-│       ├── CancelOrder{Command,Handler,Validator}.cs
-│       ├── GetOrder{Query,Handler}.cs                  projected read, no validator
-│       └── OrderErrors.cs                              the module's error catalog (§8)
+│   ├── Commands/                     one folder per use case, named for the use case
+│   │   ├── PlaceOrder/               Command, Handler, LogMessages, Validator —
+│   │   │                             check-before-execute (ADR-0002)
+│   │   ├── ConfirmOrder/             Command, Handler, LogMessages — guard +
+│   │   │                             concurrency (ADR-0003); no validator, the
+│   │   │                             identifier is the whole input
+│   │   └── CancelOrder/              Command, Handler, LogMessages
+│   └── Queries/
+│       └── GetOrder/                 Query, Handler and the DTOs it returns —
+│                                     projected read, never a validator
 ├── …Orders.Infrastructure/
 │   └── Persistence/
 │       ├── OrdersDbContext.cs        the module's IUnitOfWork
 │       ├── OrderConfiguration.cs     table, unique index, OwnsMany lines (ADR-0004), xmin
 │       └── Migrations/               module-owned, its own schema
 ├── …Orders.Api/
-│   ├── OrdersController.cs           [AllowAnonymous] by decision (AC-10); the base
+│   ├── Controllers/V1/
+│   │   └── OrdersController.cs       [AllowAnonymous] by decision (AC-10); the base
 │   │                                 controller's [Authorize] is untouched
 │   └── OrdersModule.cs               [Module("Orders")]
 └── …Orders.Contracts/               (unchanged; no sibling module consumes Orders yet)
@@ -466,13 +476,11 @@ sequenceDiagram
     Host-->>Caller: the outcome of the retry
 ```
 
-The second flow marks an order as owing follow-up work, and **neither where that mark lives nor
-when it is written is decided** — the §11 open question covers both, and must close before
-`sdd:data-model`. The diagram is deliberately neutral between the two candidates: it shows the mark
-being persisted on the failure path, which is what the optimistic variant does, while the
-pessimistic variant would have written it already with the insert and would here simply leave it
-standing. The behaviour the spec requires is the same either way, and that behaviour is what the
-diagram fixes.
+The second flow marks an order as owing follow-up work. **That question closed on 2026-11-28, in
+favour of the optimistic variant** — the mark is a `FollowUpPending` boolean on the order, written
+on the failure path and not before it, carrying no database default. §11 records the decision and
+`data-model.md` specifies the column; the diagram above shows what was chosen rather than standing
+neutral between candidates.
 
 The retry's **save** is load-bearing rather than incidental. Under ADR-0001 the dispatcher is
 entered only through `SaveChangesAsync`, so a retry that re-raised the event without saving would
@@ -725,8 +733,8 @@ packages.
   handler type — never the event payload.
 - **Alerts** — the signal that matters for this feature is **orders left with unfinished follow-up
   work**: a non-zero and growing count means handlers are failing after the commit, which is the
-  AC-13b path. The exact query depends on the §11 open question about where that fact is stored,
-  so the alert is specified with the storage, not before it.
+  AC-13b path. The fact is the `FollowUpPending` column on `orders.orders`, so the alert counts
+  the rows where it is true.
 - **Tracing** — traces export over OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set and go to the
   console otherwise. One span per command or query — the use case — plus the database boundary.
   No order identifier, caller reference or request payload appears as a span attribute: those are

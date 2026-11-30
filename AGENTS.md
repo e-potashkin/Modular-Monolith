@@ -135,8 +135,10 @@ file is the thing to correct.
   endpoint requires an authenticated caller unless it opts out. The Orders example opts out on every
   endpoint with `[AllowAnonymous]`, by a deliberate decision: an example nobody can call teaches
   nothing. The same decision, for the same reason, covers the sample endpoint the generator emits,
-  which its author deletes along with the sample; anything else keeps the closed default, and
-  `[AllowAnonymous]` is never added just to make a test pass.
+  which its author deletes along with the sample. Those two are the whole of it among module
+  controllers; the host's health endpoints are anonymous by a separate decision and carry no
+  module data. Anything else keeps the closed default, and `[AllowAnonymous]` is never added just
+  to make a test pass.
 - **Style is enforced by the build.** StyleCop runs through `StyleCop.ruleset` at the repository
   root, and `TreatWarningsAsErrors` makes every violation an error. Change a severity in the
   ruleset, not with a scattered `#pragma`; a scoped suppression carries a comment saying why.

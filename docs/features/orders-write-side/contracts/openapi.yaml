@@ -253,7 +253,7 @@ components:
             changedConcurrently:
               summary: Another caller changed the order first (AC-06b)
               value:
-                title: "The order changed underneath you. Read it again."
+                title: "The order was changed by another request. Read it again and retry."
                 status: 409
                 code: "Orders.OrderChangedConcurrently"
 
@@ -316,7 +316,7 @@ components:
           schema:
             $ref: '#/components/schemas/ProblemDetails'
           example:
-            title: "The order's new status is stored, but its follow-up work is incomplete."
+            title: "The order's new status is stored, but its follow-up work is incomplete. The move itself will not be repeated; read the order again."
             status: 500
             code: "Orders.TransitionFollowUpIncomplete"
             orderId: "0199a0d0-1111-7000-8000-000000000001"

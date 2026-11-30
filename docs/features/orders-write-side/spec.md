@@ -574,10 +574,12 @@ criterion. Two are missing test coverage for a clause whose behaviour is correct
 document wording that overstates what a script or a quality gate covers.
 
 - [ ] **F14 (stage-1) — AC-08's "can still be confirmed, cancelled" clause is untested.** Only the
-  "read" third is covered, and the one test over it is `[Arguments(true)]` only, so the cancel half
-  never runs. *Deferred because:* the behaviour is correct — nothing guards on `FollowUpPending` —
-  so this is a test that would stop a future regression rather than one that fails today. — owner:
-  Eugene Potashkin, due: before roadmap step 5
+  "read" third is covered: no test confirms or cancels an order whose `FollowUpPending` is true.
+  *Restated 2026-11-30* — this row first cited a single `[Arguments(true)]` test as the evidence,
+  and the review replaced that test with two that each run both rows. The gap it pointed at is
+  unchanged; only the citation moved. *Deferred because:* the behaviour is correct — nothing
+  guards on `FollowUpPending` — so this is a test that would stop a future regression rather than
+  one that fails today. — owner: Eugene Potashkin, due: before roadmap step 5
 - [ ] **F15 (stage-1) — the second HTTP e2e flow the test plan promises does not exist.** Confirm
   and cancel run over HTTP only with persistence substituted, and against the real database only
   below HTTP, so `sad.md` §6 flow 4 never runs end to end. *Deferred because:* both halves are
@@ -603,9 +605,10 @@ document wording that overstates what a script or a quality gate covers.
 - [ ] **F12 — one scoped interceptor holds one snapshot for every module context in the scope.**
   `DomainEventDispatchInterceptor.cs:23` with `ModuleDataAccess.cs:30-37`. Harmless while one
   module exists; once two contexts save concurrently in one request scope, the second `Collect`
-  overwrites the first's snapshot. `DomainEventDispatchResult` has the same scope-wide shape, so
-  the absolute `Failures.Count > 0` check would read another module's failures. — owner: Tech
-  Lead, due: before roadmap step 5
+  overwrites the first's snapshot. `DomainEventDispatchResult` has the same scope-wide shape.
+  *Restated 2026-11-30* — every read site now takes the **delta** rather than the absolute count,
+  so another module's failures can no longer be mistaken for this command's. What remains open is
+  the snapshot itself. — owner: Tech Lead, due: before roadmap step 5
 - [ ] **F13 — a domain-event handler failure is recorded and never logged.** The exception is put
   on the scoped accumulator and nowhere else; the interceptor takes no `ILogger`. — owner: Eugene
   Potashkin, due: before roadmap step 5
@@ -616,9 +619,11 @@ document wording that overstates what a script or a quality gate covers.
 - [ ] **F19 — the migration-reversibility row names a script that no longer covers Orders**, and
   the test that does (`OrdersMigrationTests`) asserts only `orders.orders` on the revert, never
   `orders.order_lines`. — owner: Eugene Potashkin, due: before roadmap step 5
-- [ ] **F27 — AC-03's error is built at the call site, outside the catalog.** `Order.cs:54-56`
+- [ ] **F27 — AC-03's error is built at the call site, outside the catalog.** `Order.Place`
   returns code `Order.NoLines`, off the `Orders.*` shape `OrderErrorsTests` pins, so it escapes
-  both the catalog and its test. — owner: Eugene Potashkin, due: before roadmap step 5
+  both the catalog and its test. *Restated 2026-11-30* — it now sits directly beside AC-02b's
+  duplicate-product guard, which **does** return a catalog value, so one factory shows both
+  habits two lines apart. — owner: Eugene Potashkin, due: before roadmap step 5
 - [ ] **F28 — two new conventions are half-checked or unchecked.** `CheckFolderLayout` only
   compares the declared namespace to the folder path, so an aggregate back in the project root or
   an error catalog in Application would pass R5. The per-layer global usings in
