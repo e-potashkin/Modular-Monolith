@@ -42,8 +42,9 @@ order is retry-safe through a natural business key — the caller reference is u
 carrying the same contents yields the same order and reports success, so a calling service that
 timed out and retried is not punished for it. A repeat carrying *different* contents under a
 reference already used is refused rather than swallowed, because the alternative is a reused
-reference silently destroying orders. Every endpoint inherits the skeleton's closed-by-default
-posture with no opt-out anywhere. One query ships with the write side — fetch one order by its
+reference silently destroying orders. Every endpoint carries `[AllowAnonymous]`, so the example is
+callable in a fresh checkout where no authentication scheme is registered; the shared
+`ApiController`'s closed default is untouched and still proven by its own test. One query ships with the write side — fetch one order by its
 identifier — because a write side nobody can read back cannot be demonstrated end to end, and
 listing, filtering and paging stay with step 8 where they are the point rather than a convenience.
 Alongside the module, the shared kernel gains the piece its own rules describe and it has never
@@ -51,11 +52,13 @@ had: a dispatcher that hands raised domain events to their handlers after the un
 commits.
 
 **The example models no owner, deliberately.** An order belongs to nobody. The module reads no
-caller identity, no claim and no user: a calling service authenticates, and that is everything the
-module knows about it. This is a decision about the *example*, not about what a real order system
-needs. The reason is that an owner costs more than it teaches here: the skeleton chooses no
-authentication scheme, so the only issuer of an identity in this repository is a test stand-in, and
-an ownership rule evidenced only against a stand-in scheme teaches a pattern nobody can exercise.
+caller identity, no claim and no user, and it requires no authentication at all. This is a decision
+about the *example*, not about what a real order system needs. The reason is that an owner costs
+more than it teaches here: the skeleton chooses no authentication scheme, so the only issuer of an
+identity in this repository would be a test stand-in, and an ownership rule evidenced only against
+a stand-in scheme teaches a pattern nobody can exercise. Requiring authentication the example then
+reads nothing from would be ceremony that makes the example uncallable and teaches the same
+nothing.
 Five conventions remain, each of them exercisable: a guard predicate reached by a handler, an
 aggregate owning a child collection, a retry-safe command, a transition safe under concurrency,
 and a domain event that reaches a handler. A service built from this skeleton adds ownership
@@ -66,9 +69,9 @@ example modules with one real boundary between them, and from the roadmap's reso
 which domains they model. The constraints are the repository's own: errors are returned, never
 thrown (`AGENTS.md`); business-rule knowledge lives on the aggregate as a guard predicate and a
 rule spanning two aggregates is a domain event (`.claude/rules/system-design.md`); a command an
-external caller can retry must carry a natural unique business key; and the closed-by-default
-authorization posture with no scheme chosen is stated in `.claude/rules/security.md` and already
-proven by a test in the sample's own suite. The brief's §5 constraint that a module owns its
+external caller can retry must carry a natural unique business key; and `.claude/rules/security.md` states both the
+closed-by-default posture the shared controller carries and the rule that every `[AllowAnonymous]`
+needs a deliberate human decision behind it — AC-10 is that decision for this example. The brief's §5 constraint that a module owns its
 schema and its migrations is preserved unchanged.
 
 Decision override: the in-module domain-event dispatcher is built here rather than in step 5 —
@@ -113,11 +116,12 @@ authorization decision is reached is left to the service that chooses an authent
   expected to replace it rather than build beside it.
 - **Listing, filtering, paging or caching orders.** Those are what step 8 exists to demonstrate,
   and duplicating them here would shrink that step below the size its roadmap row claims.
-- **Ownership, caller identity and any authorization decision beyond "is the caller
-  authenticated".** The module reads no claim and no user, and an order belongs to nobody. The
-  skeleton declines to choose an authentication scheme or an authorization policy by design, so
-  the only identity available here would come from a test stand-in — see §1 ¶4. A service built
-  from this skeleton adds ownership alongside the scheme it chooses.
+- **Authentication, ownership, caller identity and any authorization decision.** The example
+  requires no authenticated caller, reads no claim and no user, and an order belongs to nobody.
+  The skeleton declines to choose an authentication scheme or an authorization policy by design,
+  so the only identity available here would come from a test stand-in — see §1 ¶4 and AC-10. A
+  service built from this skeleton adds ownership alongside the scheme it chooses, and deletes the
+  example's `[AllowAnonymous]` with the example.
 - **Modelling a product.** A product identifier comes from a context this repository does not
   contain. Resolving it would mean reading another module's tables, which rule 4 forbids, and
   inventing a module for it would double the example's size for no new lesson.
@@ -177,7 +181,7 @@ pass
 
 ### AC-01 (US-01) — happy path
 
-**Given** an authenticated calling service
+**Given** a calling service
 **When** it places an order carrying at least one order line and a caller reference it has not
 used before
 **Then** the system records the order as placed, with its lines and the moment the system placed
@@ -190,7 +194,7 @@ The order records no owner. The module reads no claim and no caller identity —
 
 ### AC-02 (US-01) — error, invalid input
 
-**Given** an authenticated calling service
+**Given** a calling service
 **When** it places an order whose caller reference is blank or longer than 64 characters, whose
 order lines carry a quantity that is not a whole number between 1 and 10,000, whose order lines
 name a product identifier that is not a GUID, or which carries more than 100 order lines
@@ -204,7 +208,7 @@ skeleton raises any of them with a migration and a validator change.
 
 ### AC-02b (US-01) — error, one product named on two lines
 
-**Given** an authenticated calling service
+**Given** a calling service
 **When** it places an order naming the same product on more than one order line
 **Then** the system blocks the placement, records no order, and tells the calling service which
 product is repeated
@@ -215,7 +219,7 @@ repeated lines for two engineers to read differently.
 
 ### AC-03 (US-01) — domain invariant, an order needs at least one line
 
-**Given** an authenticated calling service
+**Given** a calling service
 **When** it places an order carrying no order lines
 **Then** the system blocks the placement, records no order, and tells the calling service that an
 order needs at least one order line
@@ -253,19 +257,19 @@ and return the same identifier
 
 ### AC-05 (US-03) — happy path, confirming an order
 
-**Given** an authenticated calling service and a placed order
+**Given** a calling service and a placed order
 **When** it confirms that order
 **Then** the system records the order as confirmed and confirms the change to the calling service
 
 ### AC-05b (US-03) — happy path, cancelling a placed order
 
-**Given** an authenticated calling service and a placed order
+**Given** a calling service and a placed order
 **When** it cancels that order
 **Then** the system records the order as cancelled and confirms the change to the calling service
 
 ### AC-06 (US-03) — domain invariant, the lifecycle has no way back
 
-**Given** an order that is already confirmed, and an authenticated calling service
+**Given** an order that is already confirmed, and a calling service
 **When** the calling service attempts to cancel the order
 **Then** the system blocks the change, leaves the order confirmed, and tells the calling service
 that a confirmed order can no longer be cancelled
@@ -278,7 +282,7 @@ an order and nothing else.
 
 ### AC-06b (US-03) — domain invariant, two transitions racing on one order
 
-**Given** a placed order and two authenticated calling services
+**Given** a placed order and two calling services
 **When** one confirms it and the other cancels it at the same time
 **Then** exactly one of the two takes effect, the other is told the order changed underneath it
 and must be read again, and the order ends in one of the two states rather than in both
@@ -295,13 +299,13 @@ about.
 
 ### AC-07 (US-03) — error, acting on an order that does not exist
 
-**Given** an authenticated calling service
+**Given** a calling service
 **When** it attempts to confirm or cancel an identifier that names no order
 **Then** the system makes no change and tells the calling service that the order was not found
 
 ### AC-08 (US-04) — happy path, reading an order back
 
-**Given** an authenticated calling service and a recorded order
+**Given** a calling service and a recorded order
 **When** it fetches that order by its identifier
 **Then** the system returns the order's lines as product identifiers and quantities, its caller
 reference, its current lifecycle state, the moment the system placed it, and whether its
@@ -313,25 +317,33 @@ alone — an order whose follow-up work is unfinished can still be confirmed, ca
 
 ### AC-09 (US-04) — error, reading an order that does not exist
 
-**Given** an authenticated calling service
+**Given** a calling service
 **When** it fetches an identifier that names no order
 **Then** the system tells the calling service that the order was not found, and changes nothing
 
-### AC-10 (US-01) — authorization, an unauthenticated caller
+### AC-10 (US-01) — no authentication and no authorization, by decision
 
-**Given** a caller the deployment's authentication scheme does not authenticate
-**When** it attempts any order action
-**Then** the system refuses the action and records no change
+**Given** the service running with no authentication scheme registered
+**When** a caller places, confirms, cancels or reads an order
+**Then** the system serves the request and performs the action, because every Orders endpoint
+carries `[AllowAnonymous]`
 
-Every Orders endpoint inherits the skeleton's closed-by-default posture from the shared
-`ApiController` and adds no opt-out anywhere. The module itself makes no authorization decision
-beyond that: it reads no claim, so there is nothing for it to decide about. A deployment that
-registers no authentication scheme gets a service whose endpoints cannot be satisfied, which is
-the safe direction to fail and is already the documented behaviour of this skeleton.
+**This is the example opting out, not the skeleton changing its mind.** The shared `ApiController`
+still carries `[Authorize]`, and an endpoint that inherits it still cannot be satisfied where no
+scheme is registered — that posture is unchanged and still proven by a test. What changes is that
+the Orders module is an *example*, and an example nobody can call teaches nothing: the skeleton
+chooses no authentication scheme, so an endpoint inheriting the closed default is uncallable in a
+fresh checkout. Every Orders endpoint therefore opts out, as the generated sample endpoint already
+did and for the same reason.
+
+`.claude/rules/security.md` requires a deliberate human decision behind every `[AllowAnonymous]`.
+This is that decision, taken by the repository's owner and recorded here. A service built from this
+skeleton deletes the attribute together with the example, and its own endpoints inherit the closed
+default.
 
 ### AC-11 (US-01) — cross-context, identifiers this module does not own
 
-**Given** an authenticated calling service placing an order whose order lines name products this
+**Given** a calling service placing an order whose order lines name products this
 service does not contain
 **When** the order is placed
 **Then** the system records the order against those identifiers without resolving them, and
@@ -441,30 +453,37 @@ and the two concurrency tests are deterministic, so those do fail the build.
 - **Personal data touched:** none. No name, address, contact detail or payment detail is stored,
   and no field is added that could hold one. The order records no owner and no caller identity,
   so there is nothing on it that could identify anyone.
-- **AuthZ/AuthN impact:** every Orders capability requires an authenticated caller — the module
-  adds no opt-out anywhere, so it inherits the skeleton's closed default from the shared
-  `ApiController`. **Beyond that the module makes no authorization decision**: it reads no claim,
-  no caller identity and no user, and an order belongs to nobody, so any authenticated caller may
-  act on any order. This is a decision about the example and is stated as one in §1 ¶4 and §3 —
-  not an oversight. The skeleton still chooses no authentication scheme and no authorization
-  policy. A service built from this skeleton adds ownership together with the scheme it chooses,
-  and the guard-predicate pattern this module demonstrates on the lifecycle is the pattern that
-  ownership rule would follow.
+- **AuthZ/AuthN impact:** **none, by decision (AC-10).** Every Orders endpoint carries
+  `[AllowAnonymous]`, so **anyone who can reach the service can place, confirm, cancel and read
+  any order.** There is no authentication to pass and no authorization decision to make: the
+  module reads no claim, no caller identity and no user, and an order belongs to nobody. This is a
+  decision about the example, stated in §1 ¶4, §3 and AC-10 — not an oversight, and
+  `.claude/rules/security.md` requires exactly such a deliberate decision behind every
+  `[AllowAnonymous]`.
+  The shared `ApiController` still carries `[Authorize]`, so the skeleton's closed default is
+  unchanged for every endpoint that does not opt out, and its test still proves it. A service
+  built from this skeleton deletes the example's attribute with the example, and adds ownership
+  together with the scheme it chooses — the guard-predicate pattern this module demonstrates on
+  the lifecycle is the pattern that ownership rule would follow.
+  **The practical consequence is that this example must not be deployed where it can be reached.**
+  It is a skeleton's worked example, not a service.
 - **Abuse cases:**
-  - **Acting on an order placed by a different caller:** possible by design — the module models
-    no owner, so an authenticated caller may confirm, cancel or read any order whose identifier
-    it holds. Accepted for the example, and it is the first thing a service built from this
-    skeleton must close.
+  - **Acting on an order placed by a different caller:** possible by design, and now possible
+    without authenticating at all — the module models no owner and requires no caller, so anyone
+    who reaches the service may confirm, cancel or read any order whose identifier they hold.
+    Accepted for the example, and it is the first thing a service built from this skeleton must
+    close, together with choosing a scheme.
   - **Probing for orders by identifier:** order identifiers are time-ordered version 7 values
     generated in the application. They are not enumerable — the random part is wide — but they do
     reveal roughly when an order was created to anyone who holds one. That is accepted; no secret
     depends on an identifier.
   - **Oversized or malformed caller reference:** the reference is bounded in length and rejected
     when blank, and it is never used to build a query, a path or a storage key by concatenation.
-  - **Placing orders in bulk to exhaust storage:** nothing here bounds how fast an authenticated
-    caller may place orders. Accepted, for the same reason the skeleton chooses no authentication
-    scheme: a rate limit is a deployment's decision about its own callers, and a limit chosen
-    here would be a number with no traffic behind it. A deployment adds its own.
+  - **Placing orders in bulk to exhaust storage:** nothing here bounds how fast a caller may
+    place orders, and with AC-10 there is no caller to identify or throttle. Accepted, for the
+    same reason the skeleton chooses no authentication scheme: a rate limit is a deployment's
+    decision about its own callers, and a limit chosen here would be a number with no traffic
+    behind it. A deployment adds its own, alongside the scheme.
   - **Reusing one caller reference to destroy orders:** a caller that derives its reference from
     something not unique would, under a rule that always reports success, lose every order after
     the first and be told each one succeeded. The spec refuses a reused reference carrying
@@ -474,9 +493,11 @@ and the two concurrency tests are deterministic, so those do fail the build.
   - **Forged product identifiers:** a caller may place an order naming a product that does not
     exist. The module stores it unresolved by design, so the mismatch surfaces in whatever
     context owns it, not here. This is the documented cost of rule 4.
-- **Security review:** Required. The feature persists new data behind new public endpoints, and
-  it deliberately ships an example with no ownership rule — a reviewer should confirm that the
-  decision is stated where a module author will read it rather than discovered later.
+- **Security review:** Required. The feature persists new data behind endpoints that are
+  **unauthenticated by decision** and carry no ownership rule. A reviewer should confirm two
+  things: that the decision is stated where a module author will read it rather than discovered
+  later, and that the shared `ApiController`'s closed default is genuinely untouched, so a module
+  author who writes a real endpoint inherits a closed one.
 
 ## 7. Metrics / KPIs
 
