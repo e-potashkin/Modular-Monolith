@@ -91,7 +91,7 @@
         "docs/features/orders-write-side/migrations/01_create_orders.down.sql"
       ],
       "file": "docs/features/orders-write-side/tasks/t5-create-the-orders-table.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T6",

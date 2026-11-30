@@ -9,8 +9,8 @@ files_hint: ["src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/P
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 # T5 — Create the orders table and its unique caller reference, in the module's first migration
 

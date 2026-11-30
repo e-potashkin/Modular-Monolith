@@ -12,7 +12,7 @@
 | T2 | Dispatch domain events from a SaveChanges interceptor | infra | Eugene Potashkin | L | — | done | COMMIT |
 | T3 | Model the order aggregate, its lines and its placement event | domain | Eugene Potashkin | M | — | done | COMMIT |
 | T4 | Add the lifecycle guard and the confirm and cancel moves | domain | Eugene Potashkin | S | T3 | done | COMMIT |
-| T5 | Create the orders table and its unique caller reference, in the module's first migration | migration | Eugene Potashkin | M | T3 | todo | — |
+| T5 | Create the orders table and its unique caller reference, in the module's first migration | migration | Eugene Potashkin | M | T3 | done | COMMIT |
 | T6 | Map the order lines as an owned collection and add their migration | migration | Eugene Potashkin | M | T5 | todo | — |
 | T7 | Validate the placement request's shape and ranges | app | Eugene Potashkin | S | T3 | done | COMMIT |
 | T8 | Place an order retry-safely, with the module's error catalog | app | Eugene Potashkin | L | T1, T2, T5, T6, T7 | todo | — |
