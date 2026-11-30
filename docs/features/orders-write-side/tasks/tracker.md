@@ -16,7 +16,7 @@
 | T6 | Map the order lines as an owned collection and add their migration | migration | Eugene Potashkin | M | T5 | done | COMMIT |
 | T7 | Validate the placement request's shape and ranges | app | Eugene Potashkin | S | T3 | done | COMMIT |
 | T8 | Place an order retry-safely, with the module's error catalog | app | Eugene Potashkin | L | T1, T2, T5, T6, T7 | done | COMMIT |
-| T9 | Confirm and cancel an order under the guard and the concurrency token | app | Eugene Potashkin | M | T4, T8 | todo | — |
+| T9 | Confirm and cancel an order under the guard and the concurrency token | app | Eugene Potashkin | M | T4, T8 | done | COMMIT |
 | T10 | Read one order back through a projected query | app | Eugene Potashkin | S | T8 | todo | — |
 | T11 | Expose the four endpoints and their wire contract | ports | Eugene Potashkin | M | T8, T9, T10 | todo | — |
 | T12 | Prove retry safety and lifecycle safety under concurrency | tests | Eugene Potashkin | M | T8, T9 | todo | — |

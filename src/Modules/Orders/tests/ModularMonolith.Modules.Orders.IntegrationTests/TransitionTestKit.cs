@@ -1,0 +1,134 @@
+using ErrorOr;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using ModularMonolith.Modules.Orders.Application;
+using ModularMonolith.Modules.Orders.Domain;
+using ModularMonolith.SharedKernel.Application.Persistence;
+using ModularMonolith.SharedKernel.Infrastructure.Persistence;
+
+using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
+
+namespace ModularMonolith.Modules.Orders.IntegrationTests;
+
+/// <summary>
+/// Helpers for the confirm and cancel tests: seeding an order in a given status without going
+/// through the code under test, sending a command as one request, and a unit-of-work decorator
+/// that lets a rival commit between the handler's read and the handler's save.
+/// </summary>
+internal static class TransitionTestKit
+{
+    public const string SeedReference = "CALLER-REF-SENSITIVE-0042";
+
+    public static readonly DateTimeOffset Earlier = new(2026, 11, 20, 8, 0, 0, TimeSpan.Zero);
+
+    public static readonly OrderLine[] SeedLines =
+    [
+        new(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000001"), 8731),
+        new(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000002"), 4219),
+    ];
+
+    /// <summary>Stores an order in <paramref name="status"/>, written by a context of its own with the aggregate's own methods.</summary>
+    public static async Task<Guid> SeedAsync(OrderStatus status, CancellationToken cancellationToken)
+    {
+        var order = Aggregate.Place(SeedReference, SeedLines, Earlier).Value;
+        if (status == OrderStatus.Confirmed)
+        {
+            order.Confirm(Earlier);
+        }
+        else if (status == OrderStatus.Cancelled)
+        {
+            order.Cancel(Earlier);
+        }
+
+        await using var writing = OrdersDatabase.NewContext();
+        writing.Set<Aggregate>().Add(order);
+        await writing.SaveChangesAsync(cancellationToken);
+        return order.Id;
+    }
+
+    public static async Task<OrderStatus> StoredStatusAsync(Guid orderId, CancellationToken cancellationToken)
+    {
+        await using var reading = OrdersDatabase.NewContext();
+        return (await reading.Set<Aggregate>().AsNoTracking().SingleAsync(order => order.Id == orderId, cancellationToken)).Status;
+    }
+
+    public static async Task<ErrorOr<Success>> SendAsync(
+        PlaceOrderHarness harness,
+        bool confirm,
+        Guid orderId,
+        CancellationToken cancellationToken)
+    {
+        await using var scope = harness.CreateScope();
+        var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+        return confirm
+            ? await sender.Send(new ConfirmOrderCommand(orderId), cancellationToken)
+            : await sender.Send(new CancelOrderCommand(orderId), cancellationToken);
+    }
+
+    /// <summary>Wraps the module's unit of work so a rival can commit just before the first save reaches the database.</summary>
+    public static Action<IServiceCollection> WithRival(RivalCommit rival) => services =>
+    {
+        services.AddSingleton(rival);
+        services.AddScoped<IUnitOfWork>(provider =>
+            new RivalUnitOfWork(provider.GetRequiredService<Infrastructure.OrdersDbContext>(), rival));
+    };
+
+    /// <summary>The competing change and a count of the saves the handler attempted.</summary>
+    internal sealed class RivalCommit(Guid orderId, bool rivalConfirms)
+    {
+        private int _ran;
+
+        public int SaveAttempts { get; set; }
+
+        public async Task RunOnceAsync(CancellationToken cancellationToken)
+        {
+            if (Interlocked.Exchange(ref _ran, 1) == 1)
+            {
+                return;
+            }
+
+            // A second context, a second connection: this is a real commit that moves xmin.
+            await using var rival = OrdersDatabase.NewContext();
+            var order = await rival.Set<Aggregate>().SingleAsync(o => o.Id == orderId, cancellationToken);
+            if (rivalConfirms)
+            {
+                order.Confirm(PlaceOrderHarness.Now);
+            }
+            else
+            {
+                order.Cancel(PlaceOrderHarness.Now);
+            }
+
+            await rival.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    private sealed class RivalUnitOfWork(IUnitOfWork inner, RivalCommit rival) : IUnitOfWork
+    {
+        public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            rival.SaveAttempts++;
+            await rival.RunOnceAsync(cancellationToken);
+            return await inner.SaveChangesAsync(cancellationToken);
+        }
+    }
+}
+
+/// <summary>Records the confirmed-event deliveries, and fails on demand after recording.</summary>
+internal sealed class ConfirmedProbe
+{
+    public int Deliveries { get; set; }
+}
+
+internal sealed class RecordingOrderConfirmedHandler(ConfirmedProbe probe)
+    : INotificationHandler<ModularMonolith.SharedKernel.Application.Messaging.DomainEventNotification<OrderConfirmed>>
+{
+    public Task Handle(
+        ModularMonolith.SharedKernel.Application.Messaging.DomainEventNotification<OrderConfirmed> notification,
+        CancellationToken cancellationToken)
+    {
+        probe.Deliveries++;
+        throw new InvalidOperationException("The confirmed follow-up failed on purpose.");
+    }
+}

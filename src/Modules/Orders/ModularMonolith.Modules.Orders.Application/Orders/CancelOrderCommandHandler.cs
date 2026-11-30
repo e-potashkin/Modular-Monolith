@@ -1,0 +1,61 @@
+using ErrorOr;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using ModularMonolith.Modules.Orders.Domain;
+using ModularMonolith.SharedKernel.Application.Messaging;
+using ModularMonolith.SharedKernel.Application.Persistence;
+using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Order;
+
+namespace ModularMonolith.Modules.Orders.Application;
+
+/// <summary>
+/// Cancels the order. The aggregate says whether the move is allowed; this handler loads it tracked,
+/// asks, applies the change and saves once.
+/// </summary>
+/// <param name="repository">Reads and stores the aggregate.</param>
+/// <param name="unitOfWork">Commits the change and dispatches the raised events.</param>
+/// <param name="timeProvider">Supplies the moment of the change, which is the system's and never the caller's.</param>
+/// <param name="logger">Receives one warning per refusal, with identifiers and codes only.</param>
+public sealed class CancelOrderCommandHandler(
+    IRepository<Aggregate> repository,
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider,
+    ILogger<CancelOrderCommandHandler> logger)
+    : ICommandHandler<CancelOrderCommand>
+{
+    /// <inheritdoc />
+    public async Task<ErrorOr<Success>> Handle(CancelOrderCommand request, CancellationToken cancellationToken)
+    {
+        var order = await repository.GetByIdAsync(request.OrderId, cancellationToken);
+        if (order is null)
+        {
+            return Refuse(request.OrderId, OrderErrors.OrderNotFound);
+        }
+
+        if (!order.IsValidTransition(OrderStatus.Cancelled))
+        {
+            return Refuse(order.Id, OrderErrors.StateTransitionNotAllowed);
+        }
+
+        order.Cancel(timeProvider.GetUtcNow());
+
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Deliberately NOT retried (ADR-0003): the loser must be told to read the order again,
+            // because the winner's change may have made this move invalid.
+            return Refuse(order.Id, OrderErrors.OrderChangedConcurrently);
+        }
+
+        return Result.Success;
+    }
+
+    private Error Refuse(Guid orderId, Error error)
+    {
+        CancelOrderCommandHandlerLogMessages.CancelRefused(logger, orderId, error.Code);
+        return error;
+    }
+}

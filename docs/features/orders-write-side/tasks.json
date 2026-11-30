@@ -181,7 +181,7 @@
         "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"
       ],
       "file": "docs/features/orders-write-side/tasks/t9-confirm-and-cancel-handlers.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T10",
