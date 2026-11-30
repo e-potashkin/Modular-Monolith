@@ -654,6 +654,190 @@
       "findings": [
         "G19"
       ]
+    },
+    {
+      "id": "T32",
+      "title": "Write the follow-up mark with no concurrency token",
+      "layer": "app",
+      "deps": [],
+      "acs": [
+        "AC-13b"
+      ],
+      "dod": "FollowUpPending is written by a targeted token-free update, so the race the bounded retry existed to survive cannot occur. ReapplyMarkAsync, MarkAttempts and the exhausted-budget answer are gone. AC-13b's weakening paragraph and sad.md flow 2's branch revert to the outcomes that remain; the retry path's stale-mark 409 stays, being a different write that still carries its token. database.md records why this one write is the ExecuteUpdateAsync case and why it does not reach through the aggregate's named method. The remaining catch is widened, or what a non-concurrency failure answers is declared.",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/PlaceOrder/PlaceOrderCommandHandler.cs",
+        "docs/features/orders-write-side/spec.md",
+        "docs/features/orders-write-side/sad.md",
+        "docs/features/orders-write-side/contracts/openapi.yaml",
+        ".claude/rules/database.md"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "todo",
+      "origin": "review",
+      "findings": [
+        "H4",
+        "H3",
+        "H6",
+        "H8",
+        "H14",
+        "H24"
+      ]
+    },
+    {
+      "id": "T33",
+      "title": "Make a published string the service cannot send impossible",
+      "layer": "test",
+      "deps": [],
+      "acs": [
+        "AC-02",
+        "AC-04c",
+        "AC-06",
+        "AC-07",
+        "AC-13b"
+      ],
+      "dod": "A test asserts every title in openapi.yaml is an OrderErrors description verbatim, and a test asserts every validation message the contract publishes is one a validator produces. Both fail against the current contract before the six instances are fixed: four paraphrased titles, and WithMessage on Reference and Quantity. The shapeAndRange example folds two rules into one message, which no WithMessage can produce, so it is split.",
+      "files_hint": [
+        "tests/ModularMonolith.ArchitectureTests",
+        "docs/features/orders-write-side/contracts/openapi.yaml",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/PlaceOrder/PlaceOrderCommandValidator.cs"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "todo",
+      "origin": "review",
+      "findings": [
+        "H1",
+        "H2"
+      ]
+    },
+    {
+      "id": "T34",
+      "title": "Make R7 enforce what it claims",
+      "layer": "infra",
+      "deps": [],
+      "acs": [
+        "AC-12"
+      ],
+      "dod": "The saves predicate reaches beyond an IUnitOfWork constructor parameter, since the worked example resolves it from a scope. The repository-wide test carries a floor so it cannot go vacuous. CommandHandlerDependencies reports rather than throws on two same-named handlers and has a fixture test of its own. The rule's doc comment, its violation message and the sample's comment say what the rule checks, with one line naming what proves the result is read.",
+      "files_hint": [
+        "tests/ModularMonolith.ArchitectureTests/ModuleBoundaryRules.cs",
+        "tests/ModularMonolith.ArchitectureTests/ModuleBoundaryTests.cs",
+        ".template/module/content/src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Application/Commands/PlaceEntityName/PlaceEntityNameCommandHandler.cs"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "todo",
+      "origin": "review",
+      "findings": [
+        "H10",
+        "H11"
+      ]
+    },
+    {
+      "id": "T35",
+      "title": "Let the template teach what it says",
+      "layer": "infra",
+      "deps": [
+        "T34"
+      ],
+      "acs": [
+        "AC-12"
+      ],
+      "dod": "The sample error catalog no longer tells a caller to resend a command the sample documents as not idempotent. One template test fails a registered handler and asserts the command reports it, so the branch the sample now carries is executed.",
+      "files_hint": [
+        ".template/module/content/src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Domain/Errors/EntityNameErrors.cs",
+        ".template/module/content/src/Modules/ModuleName/tests/ModularMonolith.Modules.ModuleName.UnitTests/PlaceEntityNameTests.cs"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "todo",
+      "origin": "review",
+      "findings": [
+        "H12"
+      ]
+    },
+    {
+      "id": "T36",
+      "title": "Make the tests pin the claims rather than the code",
+      "layer": "test",
+      "deps": [
+        "T32",
+        "T33"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-02b",
+        "AC-13b"
+      ],
+      "dod": "The duplicate-product test asserts the literal published string instead of the expression the validator calls. Whatever survives T32 of the exhausted-budget test pins the stored state, not only the error code. The decision on whether asserting System.Text.Json's own wording is the right way to pin AC-02's second clause is made and recorded.",
+      "files_hint": [
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests/PlaceOrderCommandValidatorTests.cs",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/PlaceOrderRecoveryTests.cs",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests/OrdersEndpointTests.cs"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "todo",
+      "origin": "review",
+      "findings": [
+        "H13",
+        "H14",
+        "H27"
+      ]
+    },
+    {
+      "id": "T37",
+      "title": "Let AC-04b match what ships",
+      "layer": "docs",
+      "deps": [],
+      "acs": [
+        "AC-04b"
+      ],
+      "dod": "AC-04b's carve-out is qualified to the case the code supplies \u2014 once the storing attempt has recorded the fact \u2014 and sad.md flow 1 notes the window. Whether the covering test should exercise the real ordering rather than staging the mark is decided and recorded.",
+      "files_hint": [
+        "docs/features/orders-write-side/spec.md",
+        "docs/features/orders-write-side/sad.md",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/PlaceOrderRecoveryTests.cs"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "todo",
+      "origin": "review",
+      "findings": [
+        "H5"
+      ]
+    },
+    {
+      "id": "T38",
+      "title": "Sweep every claim by grepping the repository, not the cited file",
+      "layer": "docs",
+      "deps": [
+        "T32",
+        "T37"
+      ],
+      "acs": [
+        "AC-12"
+      ],
+      "dod": "Each claim is corrected everywhere it appears, found by searching the repository rather than visiting the file a finding named. Covers ADR-0002's untracked read and the four task-file sites; the \u00a78 Persistence-access row, false for confirm and cancel; the alert counting a mark the lost path never writes; csharp.md's missing exception; the sync report's wrong mechanism; OrderRepository in the epic and T1's frontmatter; Application/Orders across tasks.json and five task files; \u00a74's deferred decision and \u00a710's fourth forward reference; three task files quoting superseded criteria; T9's do-not-fix quoting a struck row; \u00a711 and the README on a retry that does not wait; F30's moved citation; testing.md's rule numbering; ADR-0003's two stale sentences.",
+      "files_hint": [
+        "docs/features/orders-write-side",
+        "src/Modules/Orders/README.md",
+        ".claude/rules"
+      ],
+      "file": "docs/features/orders-write-side/_review/review-2026-11-30.md",
+      "status": "todo",
+      "origin": "review",
+      "findings": [
+        "H7",
+        "H9",
+        "H15",
+        "H16",
+        "H17",
+        "H18",
+        "H19",
+        "H20",
+        "H21",
+        "H22",
+        "H23",
+        "H25",
+        "H26",
+        "H27"
+      ]
     }
   ]
 }

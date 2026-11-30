@@ -39,6 +39,13 @@
 | T29 | Stop the generator shipping the defect the review just fixed | infra | Eugene Potashkin | M | — | done | COMMIT |
 | T30 | Correct the documents this round of fixes outran | docs | Eugene Potashkin | L | T23, T25 | done | COMMIT |
 | T31 | Restore the assertion that the mark belongs to the placement path | test | Eugene Potashkin | S | — | done | COMMIT |
+| T32 | Write the follow-up mark with no concurrency token | app | Eugene Potashkin | M | — | todo | — |
+| T33 | Make a published string the service cannot send impossible | test | Eugene Potashkin | M | — | todo | — |
+| T34 | Make R7 enforce what it claims | infra | Eugene Potashkin | M | — | todo | — |
+| T35 | Let the template teach what it says | infra | Eugene Potashkin | S | T34 | todo | — |
+| T36 | Make the tests pin the claims rather than the code | test | Eugene Potashkin | S | T32, T33 | todo | — |
+| T37 | Let AC-04b match what ships | docs | Eugene Potashkin | S | — | todo | — |
+| T38 | Sweep every claim by grepping the repository, not the cited file | docs | Eugene Potashkin | L | T32, T37 | todo | — |
 
 > **Added at the `review` gate, 2026-11-30.** T17–T22 are the first pass of
 > `_review/review-2026-11-30.md` — the nine stage-1 findings and the ten documentation
@@ -50,4 +57,11 @@
 > at the first pass stay deferred in `spec.md` §8, each with an owner and a due stage.
 
 
-**Total:** 31 tasks — 16 planned, 6 from the first review gate, 9 from the re-review.
+> **Added at the third pass, 2026-11-30.** T32–T38 are twenty-seven findings, all resolved Fix
+> now. Two of them close defect *classes* rather than instances, because the same two classes
+> produced findings in all three rounds. T32 is the one that changes a design decision: the
+> follow-up mark needs no concurrency token, so the bounded retry added in T27 — and the
+> acceptance-criterion paragraph written to excuse its failure mode — both go.
+
+
+**Total:** 38 tasks — 16 planned, 6 from the first review gate, 9 from the re-review, 7 from the third pass.
