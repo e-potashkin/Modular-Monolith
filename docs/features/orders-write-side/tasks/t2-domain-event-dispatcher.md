@@ -86,6 +86,7 @@ Internal — no API surface.
 - [ ] Add `DomainEventDispatchResult`, the scoped accumulator of handler failures — same folder
 - [ ] Register both from the existing `ModuleDataAccess` call every module already goes through
 - [ ] Register the test handlers — at least one that succeeds and one that fails — in the shared kernel's own tests
+- [ ] **The interceptor must not dispatch inside someone else's transaction.** `SavedChangesAsync` fires when the save returns, not when an enclosing transaction commits — so a save made inside an explicit transaction or a savepoint publishes **before** the commit, which is exactly what AC-13 forbids, and a retrying execution strategy can replay it and run the handlers twice. Prior art has this defect and works around it at the call site. Either detect `Database.CurrentTransaction` and defer, or state in a comment that no path here opens one — and make T8 honour whichever you choose
 - [ ] **Decide and write down when the events are cleared**, because the failure path turns on it. Clearing *before* publishing means a handler failure loses them from the aggregate — which is what AC-13b's `FollowUpPending` mark and T8's explicit re-raise exist to survive. Clearing *after* publishing means a handler that throws leaves them on a tracked aggregate, and the next save delivers them a second time. **Prior art clears before publishing**; pick one, and say in a comment which failure you chose
 
 ## Edge cases
@@ -96,6 +97,7 @@ Internal — no API surface.
 | One handler of three throws | The other two still run; all failures are collected and returned to the caller, never thrown |
 | A handler raises an event in turn | Not dispatched in this pass. The dispatcher makes one pass over the committed unit of work's events and no more |
 | An aggregate is saved again with no column changed | The interceptor still runs, because it reads the `ChangeTracker`, not the modified rows — this is what makes T8's retry re-deliver |
+| The save happens inside an explicit transaction or a savepoint | The handlers run **before** the commit. AC-13 is broken and a rollback after them leaves handlers that acted on state that never landed. See the first checklist item |
 | A handler fails and the events were already cleared | They are gone from the aggregate. T8 re-raises them explicitly on the retry, which is why AC-13b needs the order to carry the mark — the aggregate alone cannot remember |
 | A handler fails and the events were **not** cleared | The next save on that tracked aggregate publishes them again. Whichever clearing order you choose, one of these two rows is your behaviour; assert it in a test |
 

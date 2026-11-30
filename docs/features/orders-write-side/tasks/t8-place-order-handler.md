@@ -150,7 +150,7 @@ This task is the retry-safe placement itself: check-before-execute, the unique-i
 - [ ] Add `OrderErrors` with all five codes, each `Orders.<Name>` — `…Orders.Application/Orders/OrderErrors.cs`
 - [ ] Write `PlaceOrderCommandHandler`: untracked read by reference through `GetQueryable()`, compare, then insert through the unit of work — `…Orders.Application/Orders/PlaceOrderCommandHandler.cs`
 - [ ] Compare lines as a product-to-quantity match, order-independent — same file
-- [ ] Wrap the insert in a savepoint, or re-read on a fresh context, so the unique violation does not poison the transaction
+- [ ] Wrap the insert in a savepoint, or re-read on a fresh context, so the unique violation does not poison the transaction. **This choice is not free: a savepoint is an explicit transaction, and the dispatcher fires when the save returns, not when that transaction commits** — so the savepoint route publishes `OrderPlaced` before the commit and breaks AC-13. Prefer the fresh-context re-read, or make T2 defer while a transaction is open
 - [ ] On collected handler failures after the commit: mark the order, save, return `Orders.FollowUpIncomplete` carrying the order identifier
 - [ ] On a retry of an order whose follow-up is pending: load **tracked**, re-raise, save, and clear the mark when every handler succeeds
 - [ ] Add `[LoggerMessage]` warnings carrying identifiers and codes only — `PlaceOrderCommandHandler.LogMessages.cs`
@@ -163,6 +163,7 @@ This task is the retry-safe placement itself: check-before-execute, the unique-i
 | Same reference, different quantities | `409 Orders.ReferenceAlreadyUsed`. No second order |
 | Two identical attempts arriving together | The unique index refuses the loser's insert; it re-reads on a clean transaction and both answer `201` with the same identifier |
 | A handler fails after the commit | `500 Orders.FollowUpIncomplete`, the order exists, `FollowUpPending` is true |
+| The insert sits inside a savepoint | The dispatcher runs at the inner save, before the outer commit. A rollback then leaves handlers that acted on an order that never landed — assert the ordering, do not assume it |
 | A retry while follow-up is still pending and still failing | `500` again. The order is left for the next attempt |
 | A retry while follow-up is pending and now succeeding | `201` with the first identifier, and the mark is cleared |
 | A product identifier naming nothing real | Recorded as given. No other module's data is read (AC-11) |

@@ -48,8 +48,9 @@ no transaction wrapper and no decorator around `SaveChanges` anywhere in the sha
 3. **A shared base unit-of-work class that every module's unit of work derives from** — the base
    calls the context's `SaveChangesAsync`, then dispatches from the `ChangeTracker`. Option 2's
    legibility without option 2's repetition. **This is prior art, not a hypothetical:** an existing
-   production service built on this same layering does exactly this, and it dispatches at the same
-   point this ADR chooses — after the commit, inside the same call.
+   production service built on this same layering does exactly this. It dispatches at the same
+   point this ADR chooses — after the save, inside the same call — **but only when that save is the
+   outermost unit**; see the caveat below.
 
 ## Decision outcome
 
@@ -66,10 +67,18 @@ mode — a module author forgets to *derive*, rather than forgets to *override* 
 close it, and it costs more here than elsewhere: this repository's `OrdersDbContext` implements
 `IUnitOfWork` directly and there is no base unit-of-work class to extend, so option 3 means
 introducing one and routing every module through it. That is a larger shared-kernel change than an
-interceptor registered in a call every module already makes. The prior art is nonetheless the
-strongest evidence this ADR has that **the dispatch point itself is right**: a service carrying real
-traffic on this layering dispatches after the commit inside the same call, and has not found cause
-to move it.
+interceptor registered in a call every module already makes. The prior art is nonetheless the best
+evidence this ADR has that the dispatch point is workable: a service carrying real traffic on this
+layering dispatches at it.
+
+**That prior art also carries a trap this repository can walk into.** Its base unit of work offers
+an explicit-transaction wrapper, and a save made *inside* that wrapper dispatches its handlers
+**before** the outer commit — the opposite of what AC-13 requires — and the wrapper's retrying
+execution strategy can replay the whole block, running those handlers twice. That service works
+around it at the call site, by publishing after the transaction returns rather than from a handler.
+The same trap is live here: `SavedChangesAsync` fires when the **save** returns, not when an
+enclosing transaction commits, and ADR-0002 lets the placement path wrap its insert in a savepoint.
+T2 and T8 carry this as an explicit constraint.
 
 Events are held as `IDomainEvent`, while MediatR needs the closed generic
 `DomainEventNotification<TConcreteEvent>`. The interceptor therefore closes the generic at runtime
