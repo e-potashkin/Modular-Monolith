@@ -314,6 +314,24 @@ public sealed class DomainEventDispatchInterceptorTests
         await Assert.That(log).IsEquivalentTo(["only"]);
     }
 
+    [Test]
+    public async Task A_handler_that_cannot_be_resolved_is_recorded_against_its_interface_and_does_not_escape()
+    {
+        var log = new List<string>();
+        var rig = new Rig(log, services => services.AddScoped<INotificationHandler<DomainEventNotification<GadgetStamped>>>(
+            _ => throw new InvalidOperationException("this handler cannot be built")));
+        rig.Track(g => g.Stamp());
+
+        await rig.SaveAsync();
+
+        // Resolution fails before any handler instance exists, so there is no concrete type to
+        // name: the failure is recorded against the handler interface the dispatcher asked for.
+        await Assert.That(rig.Result.Failures.Count).IsEqualTo(1);
+        await Assert.That(rig.Result.Failures[0].HandlerType)
+            .IsEqualTo(typeof(INotificationHandler<DomainEventNotification<GadgetStamped>>));
+        await Assert.That(rig.Result.Succeeded).IsEqualTo(0);
+    }
+
     /// <summary>One scope: a context, a result, a handler container and the interceptor under test.</summary>
     private sealed class Rig
     {

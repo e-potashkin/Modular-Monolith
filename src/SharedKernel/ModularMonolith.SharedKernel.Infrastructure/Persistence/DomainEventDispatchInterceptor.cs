@@ -16,7 +16,13 @@ namespace ModularMonolith.SharedKernel.Infrastructure.Persistence;
 public sealed class DomainEventDispatchInterceptor(IServiceProvider services, DomainEventDispatchResult result)
     : SaveChangesInterceptor
 {
-    private static readonly Type HandlerDefinition = typeof(INotificationHandler<>);
+    // The one closed-at-runtime step the dispatcher needs. Events are held as IDomainEvent while
+    // MediatR wants DomainEventNotification<TConcreteEvent>, so the concrete type is only known
+    // here. Closing one generic method of our own — rather than building the notification and
+    // looking the handler's method up by name — keeps the notification, the handler list and the
+    // Handle call statically typed, so a rename cannot leave a spelling that fails on first use.
+    private static readonly MethodInfo PublishTypedDefinition = typeof(DomainEventDispatchInterceptor)
+        .GetMethod(nameof(PublishTypedAsync), BindingFlags.Instance | BindingFlags.NonPublic)!;
 
     // The interceptor is scoped, like the context it serves, so this is one save's state. Saving
     // replaces it; Saved and Failed both consume it, so a later save never sees a stale snapshot.
@@ -79,18 +85,6 @@ public sealed class DomainEventDispatchInterceptor(IServiceProvider services, Do
     private static NotSupportedException NoSynchronousSave() =>
         new("This context dispatches domain events, which is asynchronous. Call SaveChangesAsync.");
 
-    private static async Task InvokeAsync(object handler, MethodInfo handle, object notification, CancellationToken ct)
-    {
-        try
-        {
-            await ((Task)handle.Invoke(handler, [notification, ct])!).ConfigureAwait(false);
-        }
-        catch (TargetInvocationException ex) when (ex.InnerException is not null)
-        {
-            throw ex.InnerException;
-        }
-    }
-
     private void Collect(DbContextEventData eventData)
     {
         _snapshot = [];
@@ -141,31 +135,42 @@ public sealed class DomainEventDispatchInterceptor(IServiceProvider services, Do
         }
     }
 
-    private async Task PublishAsync(IDomainEvent domainEvent, CancellationToken cancellationToken)
-    {
-        var notificationType = typeof(DomainEventNotification<>).MakeGenericType(domainEvent.GetType());
-        var handlerType = HandlerDefinition.MakeGenericType(notificationType);
+    private Task PublishAsync(IDomainEvent domainEvent, CancellationToken cancellationToken) =>
+        (Task)PublishTypedDefinition
+            .MakeGenericMethod(domainEvent.GetType())
+            .Invoke(this, [domainEvent, cancellationToken])!;
 
-        object[] handlers;
-        object notification;
+    // Reached only through PublishTypedDefinition, which closes TEvent over the event's concrete
+    // type. A resolution failure is recorded against the handler interface, because no handler
+    // instance exists yet to name; a handler that throws is recorded against its own type, and the
+    // others still run.
+    private async Task PublishTypedAsync<TEvent>(TEvent domainEvent, CancellationToken cancellationToken)
+        where TEvent : IDomainEvent
+    {
+        INotificationHandler<DomainEventNotification<TEvent>>[] handlers;
         try
         {
-            handlers = [.. services.GetServices(handlerType)!.Where(h => h is not null).Cast<object>()];
-            notification = Activator.CreateInstance(notificationType, domainEvent)!;
+            handlers = [.. services.GetServices<INotificationHandler<DomainEventNotification<TEvent>>>()
+                .Where(handler => handler is not null)];
         }
         catch (Exception ex)
         {
-            result.RecordFailure(handlerType, ex);
+            result.RecordFailure(typeof(INotificationHandler<DomainEventNotification<TEvent>>), ex);
             return;
         }
 
-        var handle = handlerType.GetMethod(nameof(INotificationHandler<DomainEventNotification<IDomainEvent>>.Handle))!;
+        if (handlers.Length == 0)
+        {
+            return;
+        }
+
+        var notification = new DomainEventNotification<TEvent>(domainEvent);
 
         foreach (var handler in handlers)
         {
             try
             {
-                await InvokeAsync(handler, handle, notification, cancellationToken).ConfigureAwait(false);
+                await handler.Handle(notification, cancellationToken).ConfigureAwait(false);
                 result.RecordSuccess();
             }
             catch (Exception ex)

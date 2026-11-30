@@ -60,13 +60,11 @@ public sealed class PlaceOrderCommandHandler(
         var aggregate = placed.Value;
         repository.Add(aggregate);
 
-        // The delta, not the count: the accumulator is scoped, and another context saving in the
-        // same scope must not make this placement look like the one whose handler failed.
-        var failuresBefore = dispatchResult.Failures.Count;
+        bool followUpFailed;
 
         try
         {
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            followUpFailed = await unitOfWork.SaveReportingFollowUpFailureAsync(dispatchResult, cancellationToken);
         }
         catch (DbUpdateException ex) when (ex.InnerException is System.Data.Common.DbException { SqlState: UniqueViolation })
         {
@@ -82,7 +80,7 @@ public sealed class PlaceOrderCommandHandler(
             return recovered.Value;
         }
 
-        if (dispatchResult.Failures.Count > failuresBefore)
+        if (followUpFailed)
         {
             await MarkFollowUpPendingAsync(aggregate.Id);
             return FollowUpIncomplete(aggregate.Id);
@@ -100,9 +98,9 @@ public sealed class PlaceOrderCommandHandler(
     // and no edit a rival can make to the order renders that untrue, so a conflict is not a
     // conflict. `.claude/rules/database.md` sanctions a targeted write for exactly this: a column
     // with no domain behaviour of its own. It is also why this is the one place the module writes
-    // a column without going through a named aggregate method — the method exists and
-    // `Order.Place` uses it, but reaching the row through the tracker is what would attach the
-    // token this write must not carry.
+    // a column without going through a named aggregate method: `Order.MarkFollowUpPending` exists
+    // and says the same thing, but reaching the row through the tracker is what would attach the
+    // token this write must not carry, so no production path calls it.
     //
     // It observes `CancellationToken.None`. The order is already committed; a caller that
     // disconnects mid-handler must not be able to cancel the record that work is owed.
@@ -132,18 +130,14 @@ public sealed class PlaceOrderCommandHandler(
 
         // `existing` is already tracked — the one read above is a tracking read, precisely so this
         // path needs no second one. The save is the only way back into the dispatcher.
-        var tracked = existing;
+        existing.ReraisePlaced();
 
-        var failuresBefore = dispatchResult.Failures.Count;
-        tracked.ReraisePlaced();
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-
-        if (dispatchResult.Failures.Count > failuresBefore)
+        if (await unitOfWork.SaveReportingFollowUpFailureAsync(dispatchResult, cancellationToken))
         {
-            return FollowUpIncomplete(tracked.Id);
+            return FollowUpIncomplete(existing.Id);
         }
 
-        tracked.ClearFollowUpPending();
+        existing.ClearFollowUpPending();
 
         try
         {
@@ -156,10 +150,10 @@ public sealed class PlaceOrderCommandHandler(
             // an unmapped 500 for a request that finished its job. The mark is still set, so a
             // further retry re-raises and runs the handler again — the work must be safe to
             // repeat, which AC-13b already requires of it.
-            return Refuse(tracked.Id, OrderErrors.OrderChangedConcurrently);
+            return Refuse(existing.Id, OrderErrors.OrderChangedConcurrently);
         }
 
-        return tracked.Id;
+        return existing.Id;
     }
 
     // The unique index refused the insert: another attempt took the reference between our read and

@@ -34,7 +34,6 @@ public static class OrderErrors
         code: "Orders.FollowUpIncomplete",
         description: "The order is stored, but its follow-up work is incomplete. Retry the same request.");
 
-    /// <summary>One product is named on more than one of the order's lines.</summary>
     /// <summary>An order was placed with no lines. AC-03.</summary>
     public static Error NoLines { get; } = Error.Validation(
         code: "Orders.NoLines",
@@ -55,6 +54,7 @@ public static class OrderErrors
         code: "Orders.QuantityNotPositive",
         description: "An order line is for at least one item.");
 
+    /// <summary>One product is named on more than one of the order's lines.</summary>
     public static Error DuplicateProduct { get; } = Error.Validation(
         code: "Orders.DuplicateProduct",
         description: "A product may be named on only one order line.");

@@ -38,10 +38,10 @@ public sealed class OrdersMigrationTests
     {
         OrdersDatabase.SkipIfUnavailable();
 
-        var tables = await QueryAsync<string>(
+        var tables = await OrdersDatabase.QueryAsync<string>(
             """SELECT table_name AS "Value" FROM information_schema.tables WHERE table_schema = 'orders' AND table_name <> '__EFMigrationsHistory'""",
             cancellationToken);
-        var columns = await QueryAsync<string>(
+        var columns = await OrdersDatabase.QueryAsync<string>(
             """
             SELECT column_name || ':' || data_type || ':' || coalesce(character_maximum_length::text, '') || ':' || is_nullable AS "Value"
             FROM information_schema.columns WHERE table_schema = 'orders' AND table_name = 'orders'
@@ -64,7 +64,7 @@ public sealed class OrdersMigrationTests
     {
         OrdersDatabase.SkipIfUnavailable();
 
-        var defaults = await QueryAsync<string>(
+        var defaults = await OrdersDatabase.QueryAsync<string>(
             """
             SELECT column_name AS "Value" FROM information_schema.columns
             WHERE table_schema = 'orders' AND table_name = 'orders' AND column_default IS NOT NULL
@@ -79,14 +79,14 @@ public sealed class OrdersMigrationTests
     {
         OrdersDatabase.SkipIfUnavailable();
 
-        var key = await QueryAsync<string>(
+        var key = await OrdersDatabase.QueryAsync<string>(
             """
             SELECT a.attname AS "Value" FROM pg_index i
             JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)
             WHERE i.indrelid = 'orders.orders'::regclass AND i.indisprimary
             """,
             cancellationToken);
-        var unique = await QueryAsync<string>(
+        var unique = await OrdersDatabase.QueryAsync<string>(
             """
             SELECT a.attname AS "Value" FROM pg_index i
             JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)
@@ -163,12 +163,5 @@ public sealed class OrdersMigrationTests
             connection);
 
         return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
-    }
-
-    private static async Task<List<T>> QueryAsync<T>(string sql, CancellationToken cancellationToken)
-    {
-        await using var context = OrdersDatabase.NewContext();
-
-        return await context.Database.SqlQueryRaw<T>(sql).ToListAsync(cancellationToken);
     }
 }

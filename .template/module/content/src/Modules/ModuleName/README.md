@@ -90,7 +90,10 @@ register for it really runs. Two behaviours to know before you depend on it:
 
 A handler that throws does not stop the others, and nothing propagates out of the save: the
 failures land on a scoped `IDomainEventDispatchResult`, and **your command handler must read it**
-and return an error if it grew. Nothing else reports them.
+and return an error when this save's handlers added to it. Nothing else reports them. Save through
+`unitOfWork.SaveReportingFollowUpFailureAsync(dispatchResult, cancellationToken)`, which commits
+and answers exactly that — the accumulator is scoped, so the absolute count would also show a
+failure some other save in the same scope recorded.
 
 ## Where this module's contracts live
 

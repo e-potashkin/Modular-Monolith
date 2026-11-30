@@ -622,9 +622,10 @@ document wording that overstates what a script or a quality gate covers.
   `DomainEventDispatchInterceptor.cs:23` with `ModuleDataAccess.cs:30-37`. Harmless while one
   module exists; once two contexts save concurrently in one request scope, the second `Collect`
   overwrites the first's snapshot. `DomainEventDispatchResult` has the same scope-wide shape.
-  *Restated 2026-11-30* — every read site now takes the **delta** rather than the absolute count,
-  so another module's failures can no longer be mistaken for this command's. What remains open is
-  the snapshot itself. — owner: Tech Lead, due: before roadmap step 5
+  *Restated 2026-11-30* — a save that can run handlers goes through
+  `IUnitOfWork.SaveReportingFollowUpFailureAsync`, which answers on the **delta** rather than the
+  absolute count, so another module's failures can no longer be mistaken for this command's. What
+  remains open is the snapshot itself. — owner: Tech Lead, due: before roadmap step 5
 - [ ] **F13 — a domain-event handler failure is recorded and never logged.** The exception is put
   on the scoped accumulator and nowhere else; the interceptor takes no `ILogger`. — owner: Eugene
   Potashkin, due: before roadmap step 5

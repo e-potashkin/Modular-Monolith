@@ -151,7 +151,7 @@ public sealed class PlaceOrderHandlerTests
         CancellationToken cancellationToken)
     {
         OrdersDatabase.SkipIfUnavailable();
-        var rival = new RivalPlacementInterceptor(Reference, [First, Second]);
+        var rival = new RivalPlacement(Reference, [First, Second]);
         await using var harness = PlaceOrderHarness.Create(rival.Register);
 
         var result = await harness.PlaceAsync(Reference, [First, Second], cancellationToken);
@@ -171,7 +171,7 @@ public sealed class PlaceOrderHandlerTests
     public async Task Losing_the_race_with_different_lines_is_refused_and_one_order_exists(CancellationToken cancellationToken)
     {
         OrdersDatabase.SkipIfUnavailable();
-        var rival = new RivalPlacementInterceptor(Reference, [First]);
+        var rival = new RivalPlacement(Reference, [First]);
         await using var harness = PlaceOrderHarness.Create(rival.Register);
 
         var result = await harness.PlaceAsync(Reference, [First, Second], cancellationToken);
@@ -277,44 +277,6 @@ public sealed class PlaceOrderHandlerTests
 
         await Assert.That((await PlaceOrderHarness.StoredAsync(cancellationToken)).Count).IsEqualTo(0);
         await Assert.That(harness.Probe.Calls.Count).IsEqualTo(0);
-    }
-
-    /// <summary>
-    /// Commits a rival placement for the same reference just before this attempt's own insert, once.
-    /// It stands in for the other half of a race, deterministically.
-    /// </summary>
-    private sealed class RivalPlacementInterceptor(string reference, IReadOnlyCollection<OrderLine> rivalLines)
-        : Microsoft.EntityFrameworkCore.Diagnostics.SaveChangesInterceptor
-    {
-        public bool Fired { get; private set; }
-
-        public Guid RivalId { get; private set; }
-
-        public void Register(IServiceCollection services) =>
-            services.AddDbContext<OrdersDbContext>(options => options.AddInterceptors(this));
-
-        public override async ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>> SavingChangesAsync(
-            Microsoft.EntityFrameworkCore.Diagnostics.DbContextEventData eventData,
-            Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result,
-            CancellationToken cancellationToken = default)
-        {
-            var inserting = eventData.Context!.ChangeTracker.Entries<Order>()
-                .Any(entry => entry.State == EntityState.Added && entry.Entity.Reference == reference);
-
-            if (!Fired && inserting)
-            {
-                Fired = true;
-
-                // A context with no interceptors, on its own connection: it commits for real.
-                await using var rival = OrdersDatabase.NewContext();
-                var order = Order.Place(reference, rivalLines, PlaceOrderHarness.Now).Value;
-                rival.Set<Order>().Add(order);
-                await rival.SaveChangesAsync(cancellationToken);
-                RivalId = order.Id;
-            }
-
-            return await base.SavingChangesAsync(eventData, result, cancellationToken);
-        }
     }
 
     /// <summary>Fails the insert with a database error that is not a unique violation.</summary>

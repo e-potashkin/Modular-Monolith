@@ -278,45 +278,6 @@ public sealed class PlaceOrderRecoveryTests
         }
     }
 
-    /// <summary>Commits a rival placement for the same reference just before this attempt's insert, once.</summary>
-    private sealed class RivalPlacement(string reference, IReadOnlyCollection<OrderLine> lines, bool owesFollowUp)
-        : SaveChangesInterceptor
-    {
-        public bool Fired { get; private set; }
-
-        public Guid RivalId { get; private set; }
-
-        public void Register(IServiceCollection services) =>
-            services.AddDbContext<OrdersDbContext>(options => options.AddInterceptors(this));
-
-        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
-            DbContextEventData eventData,
-            InterceptionResult<int> result,
-            CancellationToken cancellationToken = default)
-        {
-            var inserting = eventData.Context!.ChangeTracker.Entries<Order>()
-                .Any(entry => entry.State == EntityState.Added && entry.Entity.Reference == reference);
-
-            if (!Fired && inserting)
-            {
-                Fired = true;
-
-                await using var rival = OrdersDatabase.NewContext();
-                var order = Order.Place(reference, lines, PlaceOrderHarness.Now).Value;
-                if (owesFollowUp)
-                {
-                    order.MarkFollowUpPending();
-                }
-
-                rival.Set<Order>().Add(order);
-                await rival.SaveChangesAsync(cancellationToken);
-                RivalId = order.Id;
-            }
-
-            return await base.SavingChangesAsync(eventData, result, cancellationToken);
-        }
-    }
-
     /// <summary>Moves the order's row once, just before the save that would clear its follow-up mark.</summary>
     private sealed class RivalClearRace : SaveChangesInterceptor
     {

@@ -8,6 +8,7 @@ using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Events;
 using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
+using ModularMonolith.SharedKernel.Domain.Abstractions;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
@@ -90,8 +91,8 @@ internal static class TransitionTestKit
     public static Action<IServiceCollection> WithTransitionFollowUp(TransitionFollowUpProbe probe) => services =>
     {
         services.AddSingleton(probe);
-        services.AddScoped<INotificationHandler<DomainEventNotification<OrderConfirmed>>, RecordingOrderConfirmedHandler>();
-        services.AddScoped<INotificationHandler<DomainEventNotification<OrderCancelled>>, RecordingOrderCancelledHandler>();
+        services.AddScoped<INotificationHandler<DomainEventNotification<OrderConfirmed>>, RecordingTransitionHandler<OrderConfirmed>>();
+        services.AddScoped<INotificationHandler<DomainEventNotification<OrderCancelled>>, RecordingTransitionHandler<OrderCancelled>>();
     };
 
     /// <summary>The competing change and a count of the saves the handler attempted.</summary>
@@ -165,26 +166,22 @@ internal sealed class TransitionFollowUpProbe
     }
 }
 
-internal sealed class RecordingOrderConfirmedHandler(TransitionFollowUpProbe probe)
-    : INotificationHandler<DomainEventNotification<OrderConfirmed>>
+/// <summary>
+/// Counts one transition event's deliveries on the shared probe, and fails on demand. One generic
+/// handler rather than one per event: the two differed only in the event they closed over, which
+/// is the shape a rule gets fixed in one copy of and missed in the other.
+/// </summary>
+/// <typeparam name="TEvent">The transition event this handler receives.</typeparam>
+/// <param name="probe">Counts the deliveries and decides whether the handler throws.</param>
+internal sealed class RecordingTransitionHandler<TEvent>(TransitionFollowUpProbe probe)
+    : INotificationHandler<DomainEventNotification<TEvent>>
+    where TEvent : IDomainEvent
 {
-    public Task Handle(DomainEventNotification<OrderConfirmed> notification, CancellationToken cancellationToken)
+    public Task Handle(DomainEventNotification<TEvent> notification, CancellationToken cancellationToken)
     {
         probe.Record();
         return probe.Failing
-            ? throw new InvalidOperationException("The confirmed follow-up failed on purpose.")
-            : Task.CompletedTask;
-    }
-}
-
-internal sealed class RecordingOrderCancelledHandler(TransitionFollowUpProbe probe)
-    : INotificationHandler<DomainEventNotification<OrderCancelled>>
-{
-    public Task Handle(DomainEventNotification<OrderCancelled> notification, CancellationToken cancellationToken)
-    {
-        probe.Record();
-        return probe.Failing
-            ? throw new InvalidOperationException("The cancelled follow-up failed on purpose.")
+            ? throw new InvalidOperationException($"The {typeof(TEvent).Name} follow-up failed on purpose.")
             : Task.CompletedTask;
     }
 }

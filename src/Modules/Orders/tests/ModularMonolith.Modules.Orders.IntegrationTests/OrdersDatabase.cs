@@ -155,6 +155,18 @@ public static class OrdersDatabase
         return false;
     }
 
+    /// <summary>Runs a raw SQL query on the container and materialises its single-column rows.</summary>
+    /// <typeparam name="T">The type of the column the query returns.</typeparam>
+    /// <param name="sql">The query to run.</param>
+    /// <param name="cancellationToken">Observed while the query runs.</param>
+    /// <returns>The rows the query returned.</returns>
+    public static async Task<List<T>> QueryAsync<T>(string sql, CancellationToken cancellationToken)
+    {
+        await using var context = NewContext();
+
+        return await context.Database.SqlQueryRaw<T>(sql).ToListAsync(cancellationToken);
+    }
+
     /// <summary>A context on the container, configured exactly as the host configures it.</summary>
     /// <returns>The context.</returns>
     public static OrdersDbContext NewContext()

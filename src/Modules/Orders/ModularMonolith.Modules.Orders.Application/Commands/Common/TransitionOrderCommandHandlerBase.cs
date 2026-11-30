@@ -56,13 +56,11 @@ public abstract class TransitionOrderCommandHandlerBase<TCommand>(
 
         Apply(order, timeProvider.GetUtcNow());
 
-        // The delta, not the absolute count: the accumulator is scoped, and another context saving
-        // in the same scope must not make this move look like the one whose handler failed.
-        var failuresBefore = dispatchResult.Failures.Count;
+        bool followUpFailed;
 
         try
         {
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            followUpFailed = await unitOfWork.SaveReportingFollowUpFailureAsync(dispatchResult, cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -74,7 +72,7 @@ public abstract class TransitionOrderCommandHandlerBase<TCommand>(
         // AC-13: the save committed, so the move is stored; a handler that then failed still makes
         // the action the caller asked for report failure. The caller cannot repeat the move to
         // re-run that work — AC-06 refuses a repeated transition — so the code promises no retry.
-        if (dispatchResult.Failures.Count > failuresBefore)
+        if (followUpFailed)
         {
             return Refuse(order.Id, OrderErrors.TransitionFollowUpIncompleteFor(order.Id));
         }

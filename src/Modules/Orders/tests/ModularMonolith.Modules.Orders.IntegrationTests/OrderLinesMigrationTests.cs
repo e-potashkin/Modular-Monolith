@@ -29,7 +29,7 @@ public sealed class OrderLinesMigrationTests
     {
         OrdersDatabase.SkipIfUnavailable();
 
-        var columns = await QueryAsync<string>(
+        var columns = await OrdersDatabase.QueryAsync<string>(
             """
             SELECT column_name || ':' || data_type || ':' || is_nullable AS "Value"
             FROM information_schema.columns WHERE table_schema = 'orders' AND table_name = 'order_lines'
@@ -44,7 +44,7 @@ public sealed class OrderLinesMigrationTests
     {
         OrdersDatabase.SkipIfUnavailable();
 
-        var key = await QueryAsync<string>(
+        var key = await OrdersDatabase.QueryAsync<string>(
             """
             SELECT a.attname AS "Value" FROM pg_index i
             CROSS JOIN LATERAL unnest(i.indkey) WITH ORDINALITY AS k(attnum, position)
@@ -53,7 +53,7 @@ public sealed class OrderLinesMigrationTests
             ORDER BY k.position
             """,
             cancellationToken);
-        var indexes = await QueryAsync<string>(
+        var indexes = await OrdersDatabase.QueryAsync<string>(
             """SELECT indexname AS "Value" FROM pg_indexes WHERE schemaname = 'orders' AND tablename = 'order_lines'""",
             cancellationToken);
 
@@ -67,7 +67,7 @@ public sealed class OrderLinesMigrationTests
     {
         OrdersDatabase.SkipIfUnavailable();
 
-        var foreignKeys = await QueryAsync<string>(
+        var foreignKeys = await OrdersDatabase.QueryAsync<string>(
             """
             SELECT c.confrelid::regclass::text || ':' || c.confdeltype::text AS "Value"
             FROM pg_constraint c WHERE c.conrelid = 'orders.order_lines'::regclass AND c.contype = 'f'
@@ -82,7 +82,7 @@ public sealed class OrderLinesMigrationTests
     {
         OrdersDatabase.SkipIfUnavailable();
 
-        var checks = await QueryAsync<string>(
+        var checks = await OrdersDatabase.QueryAsync<string>(
             """
             SELECT conname AS "Value" FROM pg_constraint
             WHERE conrelid = 'orders.order_lines'::regclass AND contype = 'c'
@@ -178,12 +178,5 @@ public sealed class OrderLinesMigrationTests
         await using var command = new NpgsqlCommand("SELECT count(*) FROM orders.order_lines", connection);
 
         return (long)(await command.ExecuteScalarAsync(cancellationToken))!;
-    }
-
-    private static async Task<List<T>> QueryAsync<T>(string sql, CancellationToken cancellationToken)
-    {
-        await using var context = OrdersDatabase.NewContext();
-
-        return await context.Database.SqlQueryRaw<T>(sql).ToListAsync(cancellationToken);
     }
 }

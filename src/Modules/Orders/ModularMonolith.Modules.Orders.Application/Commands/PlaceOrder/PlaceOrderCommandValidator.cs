@@ -19,12 +19,14 @@ public sealed class PlaceOrderCommandValidator : AbstractValidator<PlaceOrderCom
     {
         // Each rule carries its own message, because each is a separate failure the caller can
         // meet on its own — and the contract publishes what the caller receives, so a message the
-        // validator does not produce is a contract the service cannot honour.
+        // validator does not produce is a contract the service cannot honour. Where the catalog
+        // already names the failure, the message is its description rather than a second copy of
+        // the sentence, so that one code never carries two descriptions.
         RuleFor(command => command.Reference)
             .NotEmpty()
-            .WithMessage("A caller reference is required.")
+            .WithMessage(OrderErrors.ReferenceRequired.Description)
             .MaximumLength(Order.ReferenceMaxLength)
-            .WithMessage($"A caller reference is at most {Order.ReferenceMaxLength} characters.");
+            .WithMessage(OrderErrors.ReferenceTooLong.Description);
 
         RuleFor(command => command.Lines)
             .NotEmpty()
@@ -32,7 +34,7 @@ public sealed class PlaceOrderCommandValidator : AbstractValidator<PlaceOrderCom
             // AC-03 names this message and the contract publishes it as its worked example. Without
             // it the caller gets FluentValidation's default, and the `WithMessage` below binds to
             // the `Must` that precedes it, never to this rule.
-            .WithMessage("An order needs at least one order line.")
+            .WithMessage(OrderErrors.NoLines.Description)
             .Must(lines => lines is null || lines.Count <= MaxLines)
             .WithMessage($"An order carries at most {MaxLines} order lines.");
 

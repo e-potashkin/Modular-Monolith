@@ -104,7 +104,10 @@ matter before you depend on it:
 
 A handler that throws does not stop the others and nothing propagates out of the save. The failures
 land on a scoped `IDomainEventDispatchResult`, and **the command handler reads it** and returns an
-error when it grew. Nothing else reports them.
+error when this save's handlers added to it. Each save that can run handlers goes through
+`IUnitOfWork.SaveReportingFollowUpFailureAsync`, which saves and answers that in one call: the
+accumulator is scoped, so its absolute count would also show a failure another save left behind.
+Nothing else reports them.
 
 This module registers **no handler for its own events**, deliberately — a handler whose only purpose
 is to be an example teaches nothing. The dispatcher is evidenced by the shared kernel's own tests.
