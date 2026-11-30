@@ -74,7 +74,7 @@ Internal — no API surface.
 
 ### AC-02b — US-01 — error, one product named on two lines
 
-> **Given** an authenticated calling service
+> **Given** a calling service
 > **When** it places an order naming the same product on more than one order line
 > **Then** the system blocks the placement, records no order, and tells the calling service which
 > product is repeated

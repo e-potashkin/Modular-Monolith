@@ -82,7 +82,7 @@ Internal — these tests drive the handlers, not the HTTP surface.
 
 ### AC-06b — US-03 — domain invariant, two transitions racing on one order
 
-> **Given** a placed order and two authenticated calling services
+> **Given** a placed order and two calling services
 > **When** one confirms it and the other cancels it at the same time
 > **Then** exactly one of the two takes effect, the other is told the order changed underneath it
 > and must be read again, and the order ends in one of the two states rather than in both

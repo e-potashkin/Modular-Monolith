@@ -74,7 +74,7 @@ Internal — no API surface.
 
 ### AC-08 — US-04 — happy path, reading an order back
 
-> **Given** an authenticated calling service and a recorded order
+> **Given** a calling service and a recorded order
 > **When** it fetches that order by its identifier
 > **Then** the system returns the order's lines as product identifiers and quantities, its caller
 > reference, its current lifecycle state, the moment the system placed it, and whether its

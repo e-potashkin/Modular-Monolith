@@ -69,7 +69,7 @@ Internal — no API surface.
 
 ### AC-01 — US-01 — happy path
 
-> **Given** an authenticated calling service
+> **Given** a calling service
 > **When** it places an order carrying at least one order line and a caller reference it has not
 > used before
 > **Then** the system records the order as placed, with its lines and the moment the system placed

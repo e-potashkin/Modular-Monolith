@@ -80,6 +80,7 @@ Internal — no API surface.
 
 ## Checklist
 
+- [ ] **The marker goes, `[AllowAnonymous]` stays.** AC-10 keeps the attribute on every Orders endpoint; only the `// SAMPLE` comment is swept
 - [ ] Grep `src/` and `shared/` for `SAMPLE: delete this file` and remove every remaining one, rewriting the comment that file actually needs
 - [ ] Confirm `.template/module/content/` still carries its markers — they belong there
 - [ ] Walk the five conventions and name, in `AGENTS.md` or the module's own comments, where each is worked through
@@ -90,6 +91,7 @@ Internal — no API surface.
 
 | Case | Behaviour |
 |---|---|
+| A file keeps `[AllowAnonymous]` after the sweep | Correct, and required. AC-10 makes it a deliberate decision rather than sample residue |
 | A marker remains in `.template/module/content/` | Correct. The generator emits a sample; the marker is the instruction to delete it |
 | A file keeps its marker because nothing replaced it | That file is leftover sample. Delete the file, not just the comment |
 | A new module is generated after this feature | It arrives with markers, as it should, and its author deletes them |
