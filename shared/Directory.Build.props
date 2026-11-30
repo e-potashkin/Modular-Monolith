@@ -1,0 +1,23 @@
+<Project>
+
+  <!--
+    Everything under shared/ ships to consumers, so packaging settings live here rather than being
+    repeated in each project's file. A project still names itself — its PackageId and description
+    are its own — and declares only what differs.
+
+    The parent is imported deliberately. The repository's root file carries StyleCop, warnings as
+    errors and the per-layer global usings, and the one project that reaches consumers is the last
+    place to lose them. A props file that overrides instead of extending would drop all three
+    without saying so.
+  -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+
+    <!-- A consumer that steps into these types gets the source, not a decompiled approximation. -->
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+</Project>
