@@ -20,7 +20,7 @@ tests/ModularMonolith.Host.Tests       the skeleton smoke test
 .template/module/                      the generator: template, wrapper, CI job body
 .template/module/verify/               the scripts that check the generator
 new-module                             the short spelling of the generator's wrapper
-solution-filters/<Module>.slnf         one per module, written by the generator
+solution-filters/<Module>.slnf         one per module; template content, so `dotnet new` writes it
 Dockerfile, docker-compose*.yml        the image, and two compose projects
 ```
 
@@ -59,8 +59,13 @@ Rules 1 and 2 gained checks with the module generator, outside the architecture 
 enforced at startup — `ModuleRegistry` refuses two modules claiming one name or one schema, named
 ordinal-ignore-case because a schema is the name lower-cased — and
 `.template/module/verify/verify-migration.sh` asserts a history table in each module's own schema
-after a pass over two modules. Rule 2 is enforced by the generator, which writes a module's initial
-migration into that module's own Infrastructure project, and by the same script.
+after a pass over two modules. Rule 2 is **no longer enforced by the generator**, which writes no
+migration at all: it does not know the schema the module's author is about to design, and a
+migration of the sample entity would freeze a table they are going to delete. The author creates
+the module's first migration with the command its README gives, and that command writes it into
+the module's own Infrastructure project. `verify-migration.sh` runs that same command over two
+generated modules and asserts the result, so the rule is checked where it now lives — in the
+command and the README rather than in the generator.
 
 Rule 3 is also no longer only a measurement: that script applies and reverts against a real server
 and asserts the platform's tables migrate before every module. ADR-0004 still records the original
@@ -141,8 +146,9 @@ dotnet format ModularMonolith.slnx --verify-no-changes        # what CI checks
 dotnet run --project src/Host/ModularMonolith.Host -- migrate # every module, in order
 ```
 
-Generating a module (writes the module, its tests, its initial migration, its solution-filter file
-and its entries in the solution and the host; exits 2 on a bad name, 3 on a name that collides):
+Generating a module (writes the module, its tests, its solution-filter file and its entries in the
+solution and the host; exits 2 on a bad name, 3 on a name that collides). It writes **no
+migration** — see "The generated module has no migration" below:
 
 ```bash
 ./new-module <Name> [--entity <EntityName>]
@@ -162,24 +168,46 @@ generator's behaviour lives. Either spelling works, and both are the same progra
 to the generator, never to the forwarder — a wrapper that grows rules of its own becomes a second
 contract nothing verifies.
 
-**`dotnet new mm-module` is not a substitute.** The template is real and installed, but
-`template.json` declares no post-actions, so a module created with the bare `dotnet new` call is
-eight unreferenced projects: the solution does not list it, the host does not depend on it, it has
-no initial migration and no solution filter. It builds, and it never migrates or serves. The
-wrapper is what does the wiring, and what restores the checkout when a step fails partway.
+**`dotnet new mm-module` is not a substitute.** The template is real and installed, and it carries
+the module's solution filter as content, so a bare `dotnet new` call does produce
+`solution-filters/<Name>.slnf`. It produces nothing else beyond the eight projects: the solution
+does not list them and the host does not depend on them, so the module builds and never serves.
+
+The wrapper is what does that wiring, and `template.json` declares no post-action for it **because
+the template engine cannot do it here**. Each point below was measured against this repository on
+SDK 11.0.100, not assumed — re-measure before trusting them on a later SDK:
+
+- The add-project-to-solution post-action chases project references and offers no way to stop it —
+  `includeReferences` is accepted and ignored. On this repository it adds the module's Domain
+  project, then tries to add the SharedKernel project that one references into a solution folder
+  that already holds it, and fails. The wrapper's `dotnet sln add --include-references false` has
+  no post-action equivalent.
+- The add-project-reference post-action takes a literal path and **post-action arguments are not
+  name-substituted**, so it cannot be told about a module whose name is only known at generation
+  time. The host's five `ProjectReference` entries therefore stay the wrapper's job.
+- The run-script post-action needs `--allow-scripts yes`; with the default it prompts, and under
+  a non-interactive stdin it loops on invalid input and never runs. It would also need `/bin/sh`,
+  because the template engine does not preserve the executable bit.
 
 ```
 ./new-module Billing
 ├─ validates the name                     exit 2, before anything is written
 ├─ refuses a name or schema that collides exit 3, before anything is written
 ├─ installs the template (--force)
-├─ dotnet new mm-module
+├─ dotnet new mm-module                   also writes solution-filters/Billing.slnf
 ├─ adds the projects to ModularMonolith.slnx
 ├─ adds the host's dependency on the module
-├─ creates the module's initial migration
-├─ writes solution-filters/Billing.slnf
+├─ reads back the solution, the host and the filter
 └─ on failure, restores the checkout       exit 4 restored, 5 restore it by hand
 ```
+
+**The generated module has no migration, by design.** The generator does not know the schema the
+module's author is about to design, so creating one would freeze a table for the sample entity
+that the author deletes along with the sample. The module's README gives the command that creates
+the first one, and `report()` prints it as the next step. Until that migration exists, the
+module's integration tests build their schema from the model, so they still prove the mapping; the
+one test that proves the history table lands in the module's own schema skips itself and says why.
+Creating the migration switches both over and nothing else changes.
 
 It runs on Linux, macOS and Windows. On Windows use Git Bash or WSL: the wrapper is a shell
 script, and it shells out only to tools all three platforms carry, plus the .NET SDK. The

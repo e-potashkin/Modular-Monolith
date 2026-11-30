@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-# Verifies T11 (AC-13): a generated module gets an initial migration that matches the expected DDL in
+# Verifies T11 (AC-13): a generated module's FIRST migration — the one its author creates, with the
+# command the module README gives — matches the expected DDL in
 # docs/features/module-generator/data-model.md, applies and reverts against a real Postgres container,
 # keeps its history table in its own schema, and migrates after the platform's core schema.
+# The generator does not create that migration: it does not know the schema the author is about to
+# design. This script therefore does what the author does, and then asserts the rest.
 # AC-13 is given MORE THAN ONE module in the same service, so a second module is generated and both
 # are asserted: each history table in its own schema, neither depending on the other.
 # Runs in a scratch copy of the repository; the tracked working tree is never written to.
@@ -57,8 +60,21 @@ step "Restore the scratch copy (the host references the generated module)"
 (cd "$W" && dotnet restore "$HOST/ModularMonolith.Host.csproj" >"$SCRATCH/restore.log" 2>&1) \
   || { tail -30 "$SCRATCH/restore.log" >&2; fail "dotnet restore of the host failed"; }
 
-step "The generator created the module's initial migration"
+step "Create each module's first migration, the way its author does"
 (cd "$W" && dotnet tool restore >/dev/null) || fail "dotnet tool restore failed"
+
+# Exactly the command the module's README gives. If this stops working, a module author following
+# the README is stuck at their first step, and that is what this part of the script is for.
+add_initial_migration() { # module-name
+  (cd "$W" && dotnet ef migrations add InitialCreate \
+    --project "src/Modules/$1/ModularMonolith.Modules.$1.Infrastructure" \
+    --startup-project "$HOST/ModularMonolith.Host.csproj" \
+    --context "${1}DbContext" \
+    --output-dir Persistence/Migrations >"$SCRATCH/mig-$1.log" 2>&1) \
+    || { tail -30 "$SCRATCH/mig-$1.log" >&2; fail "the README's migration command failed for $1"; }
+}
+add_initial_migration "$MODULE"
+add_initial_migration "$SECOND"
 
 MIG_DIR="$W/$INFRA/Persistence/Migrations"
 MIG="$(find "$MIG_DIR" -name '*_InitialCreate.cs' ! -name '*.Designer.cs' -print -quit 2>/dev/null || true)"

@@ -72,7 +72,7 @@ schema is the name lower-cased.
 | `0` | The module was created and wired in | Contains the new module | AC-01 |
 | `2` | The name broke a rule; the rule is named | Unchanged — nothing was written | AC-05 |
 | `3` | The name collided; the colliding site is named | Unchanged — nothing was written | AC-06 |
-| `4` | A step did not take effect; the step is named | Restored — the module folder, the solution entry, the host dependency, the solution filter, the module's folder in the shared wire contract and the host's own `obj/` and `bin/` are all undone | AC-07 |
+| `4` | A step did not take effect; the step is named | Restored — the module folder, the solution entry, the host dependency, the solution filter and the module's folder in the shared wire contract are all undone | AC-07 |
 | `5` | The same, but the rollback could not finish | **Partly restored.** The message names what is still there; restore those paths by hand (`git checkout`) | AC-07 |
 
 A non-zero exit never reports success. Codes 2 and 3 stop before anything is written; code 4 stops
@@ -80,16 +80,15 @@ after writing and leaves the checkout as it was. Code 5 is the one case that lea
 author, which is why it is a code of its own: a caller reading only the exit status can tell a
 restored checkout from one that needs a hand.
 
-**What "restored" covers.** Tracked source, plus the host's own `obj/` and `bin/`. Both are
-recorded before anything is written and put back as they were: `obj/` holds the package assets,
-regenerated from a project file that references the new module, and `bin/` holds the dependency
-manifest that module discovery reads. Neither is tracked, so a rollback that destroyed them could
-not be undone with `git checkout` — which is why a run that fails before it builds anything still
-leaves them exactly as the author left them.
+**What "restored" covers.** Tracked source. No build output is recorded or put back, because the
+generator builds nothing: it writes files, edits the solution with `dotnet sln add` and edits one
+project file with `dotnet add reference`, and none of those restores or compiles. Creating the
+module's initial migration was the one step that built the host, and it is the author's job now.
 
-It does not cover *other* projects' build output: creating the migration builds the host, so
-MSBuild rewrites `bin/` and `obj/` across the dependency graph. That output is derived, and the
-next build rewrites it.
+A rollback therefore leaves the author's own `bin/` and `obj/` untouched rather than restoring
+them — which is the same guarantee, reached by not touching them. Neither is tracked, so a
+rollback that destroyed them could not be undone with `git checkout`, and the rollback suite
+asserts they come through a failed run exactly as they were.
 
 ## Output on success
 
@@ -99,13 +98,16 @@ Printed when the run succeeds, in this order:
 |---|---|
 | Every file created, by path — the module's projects, its tests, and its solution filter | AC-08 |
 | Every existing file changed, by path — the solution, and the host's project file | AC-08 |
-| The next step — the command that applies the migrations | AC-08 |
-| The elapsed time, and separately the time spent restoring packages | AC-08, NFR ≤ 30 s excluding package restore |
+| The next step — the command that creates the module's first migration, then the command that applies it | AC-08 |
+| The elapsed time | AC-08, NFR ≤ 30 s excluding package restore |
 
-The two times are reported separately on purpose. The §6 target is "≤ 30 s excluding package
-restore" and it is measured by the elapsed figure, so the package restores creating the migration
-needs are reported apart from it. Everything else the generator does stays inside that figure,
-including the build the migration needs — that is the generator's own work, not a restore.
+One figure, with nothing excluded from it. The §6 target is "≤ 30 s excluding package restore",
+and the generator no longer restores packages or builds anything — creating the module's initial
+migration was the only step that did — so the whole run is inside the figure and there is nothing
+to report apart from it.
+
+The next step is **two** commands, in order, because a generated module has no migration: the
+author models their aggregate, creates the module's first migration, and only then applies it.
 
 ## Output on failure
 

@@ -41,8 +41,9 @@ while IFS= read -r -d '' p; do
   [ "$base" = "$new" ] || mv "$p" "$(dirname "$p")/$new"
 done < <(find "$SCRATCH" -depth -mindepth 1 -print0)
 
-# Migrations are excluded: the generator creates the module's InitialCreate by running the EF
-# tools, so it is the module's own output and the template carries none.
+# Migrations are excluded: the generator creates none, and the template carries none. A module's
+# migrations are written by its author against the schema they designed, so they are the module's
+# own and were never the template's to match.
 step "Diff the substituted template against src/Modules/$MODULE"
 diff -r --exclude=bin --exclude=obj --exclude=Migrations \
   "$SCRATCH/src/Modules/$MODULE" "$REPO/src/Modules/$MODULE" \

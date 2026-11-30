@@ -22,26 +22,33 @@ Each test project in `tests/` runs on its own: `dotnet test --project <path to t
 
 ## Migrations
 
-The generator created this module's `InitialCreate` migration, under
-`ModularMonolith.Modules.Orders.Infrastructure/Persistence/Migrations`. It creates the table for
-the example entity in the module's own schema, and the module's migration-history table lives in
-that same schema.
-
-Apply it, and every other module's, with:
+**The generator creates no migration, and that is deliberate.** It does not know the schema you
+are about to design, so a migration of the sample entity would freeze a table you are going to
+replace, and you would delete it before writing your own. Model your aggregate first, then create
+this module's first migration:
 
 ```bash
-dotnet run --project src/Host/ModularMonolith.Host -- migrate
-```
-
-Add a later migration yourself:
-
-```bash
-dotnet ef migrations add <Name> \
+dotnet ef migrations add InitialCreate \
   --project src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure \
   --startup-project src/Host/ModularMonolith.Host \
   --context OrdersDbContext \
   --output-dir Persistence/Migrations
 ```
+
+That command is also how you add every later migration — only the name changes. The migration
+lands in this module's own Infrastructure project, never in a central migrations project, and the
+module's migration-history table lives in the module's own schema.
+
+Apply this module's migrations, and every other module's, with:
+
+```bash
+dotnet run --project src/Host/ModularMonolith.Host -- migrate
+```
+
+**While this module has no migration**, its integration tests build their schema from the model
+instead, so they still prove the mapping. The one test that proves the history table lands in this
+module's own schema skips itself and says so. Creating the first migration is what switches both
+over; nothing else needs changing.
 
 Migrations must be backward compatible: expand first, contract in a later release. See
 `docs/adr/0006-migration-failure-policy.md`.

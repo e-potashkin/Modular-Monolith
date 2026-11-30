@@ -62,8 +62,10 @@ assert_clean_output() { # outdir
   [ -d "$out/src/Modules" ] || fail "output has no src/Modules"
   local top; top="$(ls -A "$out" | tr '\n' ' ')"
   # The module's own projects land under src/; its public request and response types land in the
-  # shared wire-contract package under shared/. Anything else at the top level is a template bug.
-  [ "$top" = "shared src " ] || fail "output top level should be only 'shared' and 'src', got: $top"
+  # shared wire-contract package under shared/; its solution filter lands in solution-filters/.
+  # Anything else at the top level is a template bug.
+  [ "$top" = "shared solution-filters src " ] \
+    || fail "output top level should be only 'shared', 'solution-filters' and 'src', got: $top"
   hit="$(find "$out" -name '*.sln' -o -name '*.slnx' | head -1)"
   [ -z "$hit" ] || fail "a solution file appeared in the output: $hit"
 }
@@ -81,6 +83,22 @@ grep -rq 'OrdersController\|class OrdersController' "$WORK/out1/src/Modules/Orde
   || grep -rq 'class Orders' "$WORK/out1/src/Modules/Orders/ModularMonolith.Modules.Orders.Api" \
   || fail "module-named controller/type not generated from the Name symbol"
 assert_clean_output "$WORK/out1"
+
+step "The template itself writes the module's solution filter"
+# The filter is template content, not something the wrapper writes afterwards, so a bare
+# `dotnet new` produces it. That is the one piece of wiring this repository's layout lets the
+# template engine do on its own; create-module.sh only reads it back.
+SLNF1="$WORK/out1/solution-filters/Orders.slnf"
+[ -f "$SLNF1" ] || fail "the template did not write solution-filters/Orders.slnf"
+grep -Fq '"src/Modules/Orders/ModularMonolith.Modules.Orders.Api/ModularMonolith.Modules.Orders.Api.csproj"' "$SLNF1" \
+  || fail "the filter does not list the module's Api project"
+grep -Fq '"src/SharedKernel/ModularMonolith.SharedKernel.Api/ModularMonolith.SharedKernel.Api.csproj"' "$SLNF1" \
+  || fail "the filter does not list the SharedKernel projects"
+grep -Fq 'ModularMonolith.Host' "$SLNF1" \
+  && fail "the filter lists the host project, which references every module and would build them all"
+python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$SLNF1" \
+  || fail "the generated solution filter is not valid JSON"
+echo "    ok: solution-filters/Orders.slnf emitted by the template engine alone"
 
 step "Generate WITH --entity: Inventory / Item"
 generate Inventory "$WORK/out2" --entity Item

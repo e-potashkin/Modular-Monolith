@@ -225,7 +225,9 @@ mkdir -p "$SCRATCH/broken"
 # `--exclude .git` without a trailing slash: in a worktree or submodule checkout .git is a
 # regular file, and a pattern ending in / would match only the directory, so the file would be
 # copied and blank-modules.sh would refuse the copy as a checkout.
-rsync -a --exclude .git --exclude bin/ --exclude obj/ --exclude TestResults/ --exclude solution-filters/ "$REPO/" "$SCRATCH/broken/"
+# `/solution-filters/` is anchored, as in the job body: the template carries a solution-filters/
+# folder of its own, and an unanchored pattern would exclude that one too.
+rsync -a --exclude .git --exclude bin/ --exclude obj/ --exclude TestResults/ --exclude /solution-filters/ "$REPO/" "$SCRATCH/broken/"
 bash "$SCRATCH/broken/.template/module/blank-modules.sh" "$SCRATCH/broken"
 AGG="$(find "$SCRATCH/broken/src/SharedKernel" -name AggregateRoot.cs -print -quit)"
 [ -n "$AGG" ] || fail "test setup: AggregateRoot.cs not found in the scratch copy"

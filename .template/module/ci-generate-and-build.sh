@@ -23,7 +23,11 @@ mkdir -p "$COPY"
 # `--exclude .git` without a trailing slash: in a worktree or submodule checkout .git is a
 # regular file, and a pattern ending in / would match only the directory, so the file would be
 # copied and blank-modules.sh would refuse the copy as a checkout.
-rsync -a --exclude .git --exclude bin/ --exclude obj/ --exclude TestResults/ --exclude solution-filters/ "$REPO/" "$COPY/"
+# `/solution-filters/` is anchored at the copy's root on purpose: the repository's own filters are
+# dropped so the throwaway module starts from none, but the template carries a solution-filters/
+# folder of its own now, and an unanchored pattern would exclude that too — leaving a template that
+# generates no filter and a job that fails for a reason nothing in it names.
+rsync -a --exclude .git --exclude bin/ --exclude obj/ --exclude TestResults/ --exclude /solution-filters/ "$REPO/" "$COPY/"
 bash "$COPY/.template/module/blank-modules.sh" "$COPY"  # the real tree carries Orders; the throwaway module starts from none
 
 echo "==> Generate module $NAME in the copy"
