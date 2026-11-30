@@ -1,4 +1,5 @@
 using FluentValidation;
+using ModularMonolith.Modules.Orders.Domain.Errors;
 using Aggregate = global::ModularMonolith.Modules.Orders.Domain.Entities.Order;
 
 namespace ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
@@ -46,7 +47,10 @@ public sealed class PlaceOrderCommandValidator : AbstractValidator<PlaceOrderCom
 
                 foreach (var productId in repeated)
                 {
-                    context.AddFailure($"The product {productId} appears on more than one order line.");
+                    // The catalog's wording, not one of this validator's own. The validator answers
+                    // before the handler, so this is the only sentence a caller ever reads for
+                    // AC-02b — and it is the sentence `openapi.yaml` publishes.
+                    context.AddFailure(OrderErrors.DuplicateProductFor(productId).Description);
                 }
             });
     }

@@ -1,6 +1,7 @@
 using FluentValidation.Results;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Domain.Errors;
 
 namespace ModularMonolith.Modules.Orders.UnitTests;
 
@@ -103,15 +104,24 @@ public sealed class PlaceOrderCommandValidatorTests
         }
     }
 
+    /// <summary>
+    /// AC-02b names the product, and `openapi.yaml` publishes the sentence that does it. The
+    /// validator answers before the handler, so its message is the only one a caller ever reads —
+    /// a wording of its own means the contract documents a string the service never sends. This is
+    /// the AC-03 case over again, on its twin.
+    /// </summary>
+    /// <returns>The running test.</returns>
     [Test]
-    public async Task Rejects_the_same_product_on_two_lines_and_names_it()
+    public async Task Rejects_the_same_product_on_two_lines_in_the_words_the_contract_publishes()
     {
         var repeated = Guid.CreateVersion7();
 
         var result = Validate(ValidReference, new OrderLine(repeated, 1), new OrderLine(repeated, 2));
 
         await Assert.That(result.IsValid).IsFalse();
-        await Assert.That(result.Errors.Any(error => error.ErrorMessage.Contains(repeated.ToString()))).IsTrue();
+        var failure = result.Errors.Single(error => error.PropertyName == "Lines");
+        await Assert.That(failure.ErrorMessage).IsEqualTo(OrderErrors.DuplicateProductFor(repeated).Description);
+        await Assert.That(failure.ErrorMessage.Contains(repeated.ToString(), StringComparison.Ordinal)).IsTrue();
     }
 
     [Test]

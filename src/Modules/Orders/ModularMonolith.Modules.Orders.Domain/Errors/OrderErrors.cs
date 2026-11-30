@@ -70,8 +70,14 @@ public static class OrderErrors
         Carrying(TransitionFollowUpIncomplete, orderId);
 
     /// <summary>
-    /// <see cref="DuplicateProduct"/> naming the product that is repeated, in the description so a
-    /// caller reading the validation message can see which line to fix.
+    /// <see cref="DuplicateProduct"/> naming the product that is repeated. The product goes in the
+    /// description rather than in metadata, unlike every other <c>…For</c> helper here: AC-02b
+    /// requires the caller to be told <em>which</em> product, and a validator failure reaches them
+    /// through <c>ValidationBehavior</c>, which rebuilds it as
+    /// <c>Error.Validation(propertyName, message)</c> and keeps no metadata. The description is
+    /// the only channel. This is the one entry whose two forms state the same rule in two
+    /// grammars — the rule in general, and the rule against the order in hand — and not two
+    /// meanings under one code.
     /// </summary>
     /// <param name="productId">The product named on more than one line.</param>
     /// <returns>The catalog error naming the repeated product.</returns>
