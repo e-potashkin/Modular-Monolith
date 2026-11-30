@@ -20,6 +20,11 @@ public sealed class PlaceOrderCommandValidator : AbstractValidator<PlaceOrderCom
 
         RuleFor(command => command.Lines)
             .NotEmpty()
+
+            // AC-03 names this message and the contract publishes it as its worked example. Without
+            // it the caller gets FluentValidation's default, and the `WithMessage` below binds to
+            // the `Must` that precedes it, never to this rule.
+            .WithMessage("An order needs at least one order line.")
             .Must(lines => lines is null || lines.Count <= MaxLines)
             .WithMessage($"An order carries at most {MaxLines} order lines.");
 

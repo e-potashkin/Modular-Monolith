@@ -24,6 +24,22 @@ public sealed class PlaceOrderCommandValidatorTests
         await Assert.That(result.IsValid).IsTrue();
     }
 
+    /// <summary>
+    /// AC-03 names the message the caller receives, and `openapi.yaml` publishes it as the worked
+    /// example for this case. FluentValidation's default — "'Lines' must not be empty." — is not
+    /// that message, so without this the contract documents a string the service never sends.
+    /// </summary>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task Rejects_an_order_with_no_lines_in_the_words_the_contract_publishes()
+    {
+        var result = Validate(ValidReference);
+
+        await Assert.That(result.IsValid).IsFalse();
+        var failure = result.Errors.Single(error => error.PropertyName == "Lines");
+        await Assert.That(failure.ErrorMessage).IsEqualTo("An order needs at least one order line.");
+    }
+
     [Test]
     [Arguments("")]
     [Arguments("   ")]

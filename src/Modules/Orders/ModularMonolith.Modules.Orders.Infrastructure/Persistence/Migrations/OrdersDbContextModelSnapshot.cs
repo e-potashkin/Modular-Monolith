@@ -3,7 +3,6 @@ using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using ModularMonolith.Modules.Orders.Infrastructure;
 using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
@@ -17,7 +16,7 @@ partial class OrdersDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130064027_CreateOrderLines";
+    public override string LastMigrationId => "20261130091821_CreateOrderLines";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -70,7 +69,6 @@ partial class OrdersDbContextModelSnapshot : ModelSnapshot
                             .HasColumnType("uuid");
 
                         b1.Property<Guid>("ProductId")
-                            .ValueGeneratedOnAdd()
                             .HasColumnType("uuid");
 
                         b1.Property<int>("Quantity")

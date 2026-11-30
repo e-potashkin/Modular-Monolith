@@ -140,6 +140,34 @@ public sealed class PlaceOrderRecoveryTests
     }
 
     /// <summary>
+    /// AC-11: the product identifier is recorded as given and resolved against nothing. An
+    /// uninitialised client field is the all-zero uuid, which is also the CLR default — so a
+    /// value-generated key column would silently replace it with one EF invented, and the caller's
+    /// AC-04 retry would then compare its lines against a product it never sent.
+    /// </summary>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task An_all_zero_product_identifier_is_stored_exactly_as_it_was_sent(
+        CancellationToken cancellationToken)
+    {
+        OrdersDatabase.SkipIfUnavailable();
+        await using var harness = PlaceOrderHarness.Create();
+        var uninitialised = new OrderLine(Guid.Empty, 4);
+
+        var placed = await harness.PlaceAsync(Reference, [uninitialised], cancellationToken);
+
+        await Assert.That(placed.IsError).IsFalse();
+        var stored = (await PlaceOrderHarness.StoredAsync(cancellationToken)).Single();
+        await Assert.That(stored.Lines.Single().ProductId).IsEqualTo(Guid.Empty);
+
+        // And the retry still recognises its own order, rather than refusing it as a different one.
+        var retry = await harness.PlaceAsync(Reference, [uninitialised], cancellationToken);
+        await Assert.That(retry.IsError).IsFalse();
+        await Assert.That(retry.Value).IsEqualTo(placed.Value);
+    }
+
+    /// <summary>
     /// The recovery read is what tells the reference's index from any other unique violation, since
     /// naming the provider's exception type is not this layer's to do. When no order holds the
     /// reference the violation was never ours, so the original must escape untouched rather than

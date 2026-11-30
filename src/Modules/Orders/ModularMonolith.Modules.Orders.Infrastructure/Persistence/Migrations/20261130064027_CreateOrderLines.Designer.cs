@@ -68,7 +68,6 @@ partial class _20261130064027_CreateOrderLines
                             .HasColumnType("uuid");
 
                         b1.Property<Guid>("ProductId")
-                            .ValueGeneratedOnAdd()
                             .HasColumnType("uuid");
 
                         b1.Property<int>("Quantity")
