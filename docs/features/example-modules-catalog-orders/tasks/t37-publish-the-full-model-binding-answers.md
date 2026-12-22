@@ -9,8 +9,8 @@ files_hint: ["docs/features/example-modules-catalog-orders/contracts/openapi.yam
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T37 — Publish the full model-binding answers in the contract
@@ -56,5 +56,5 @@ No DB changes.
 
 ## Definition of Done
 
-- [ ] The productId example and the messages for a missing name and a missing lines match what the service answers.
-- [ ] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] The productId example and the messages for a missing name and a missing lines match what the service answers.
+- [x] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

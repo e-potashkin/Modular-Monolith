@@ -787,7 +787,7 @@
         "docs/features/example-modules-catalog-orders/contracts/openapi.yaml"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t37-publish-the-full-model-binding-answers.md",
-      "status": "todo"
+      "status": "done"
     }
   ]
 }

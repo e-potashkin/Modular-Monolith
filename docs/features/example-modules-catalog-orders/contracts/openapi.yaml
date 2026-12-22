@@ -88,7 +88,8 @@ paths:
 
             `errors` is keyed by the failing property. A missing price never reaches the validator.
             Model binding refuses it first, under the keys `$` and `request`, and the message under
-            `$` names the field. Both shapes are exampled.
+            `$` names the field. Both shapes are exampled. A missing name is refused there too, under
+            the key `Name`, with the message `The Name field is required.`
           content:
             application/problem+json:
               schema:
@@ -321,7 +322,8 @@ paths:
             `errors` is keyed by the failing property path. A missing product, or a value that
             cannot be bound to its field, never reaches the validator. Model binding refuses it
             first and keys its entry by JSON path, beside an entry under `request`. Both shapes are
-            exampled.
+            exampled. A missing `lines` is refused there too, under the key `Lines`, with the message
+            `The Lines field is required.`
           content:
             application/problem+json:
               schema:
@@ -356,12 +358,12 @@ paths:
                     errors:
                       "Lines[0]": ["An order line must not be null."]
                 cannotBeBound:
-                  summary: A value that model binding refuses before the validator runs
+                  summary: The product "not-a-guid", which model binding refuses before the validator runs (AC-07)
                   value:
                     title: "One or more validation errors occurred."
                     status: 400
                     errors:
-                      "$.lines[0].productId": ["The JSON value could not be converted to System.Guid."]
+                      "$.lines[0].productId": ["The JSON value could not be converted to System.Guid. Path: $.lines[0].productId | LineNumber: 0 | BytePositionInLine: 35."]
                       request: ["The request field is required."]
         '409':
           description: |
