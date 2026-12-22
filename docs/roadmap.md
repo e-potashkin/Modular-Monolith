@@ -138,4 +138,4 @@ Step 9 holds no wave: it has no size and no shape until step 6 sharpens it.
 | 2 | 2026-11-27 | `db74c53` take tenancy out of the skeleton — the step as it now stands |
 | 3 | 2026-11-28 | `4d56024` merge [pull request #1](https://github.com/e-potashkin/Modular-Monolith/pull/1) — the module generator, and the Orders module it produced |
 | 4 | 2026-11-30 | `20aeca2` merge [pull request #3](https://github.com/e-potashkin/Modular-Monolith/pull/3) — the Orders module, write side |
-| 10 | 2026-12-22 | [changelog](./features/example-modules-catalog-orders/CHANGELOG.md) — the Catalog and Orders example modules |
+| 10 | 2026-12-22 | [changelog](./features/example-modules-catalog-orders/CHANGELOG.md), [pull request #4](https://github.com/e-potashkin/Modular-Monolith/pull/4) — the Catalog and Orders example modules |
