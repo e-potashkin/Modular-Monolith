@@ -22,28 +22,28 @@ its own isolation model — [ADR-0011](./adr/0011-tenancy-is-not-part-of-the-ske
 
 **Status** is one of: `idea` (named, not yet specified) · `spec'd` (a written specification
 exists) · `building` (work in progress) · `built` (shipped on `main`) · `proven` (built *and*
-exercised by something that would fail if it broke).
+exercised by something that would fail if it broke) · `shipped` (delivered and verified; the row
+under [Shipped](#shipped) links it) · `closed` (will not be built; the row says why).
 
 | # | Step | Source | Size | Status |
 |---|---|---|:---:|---|
 | 1 | Bootable skeleton — solution, build configuration, API host, local infrastructure, continuous integration and the architecture-test harness | idea-brief.md §5 Out of scope | M | built |
 | 2 | Per-module persistence — one `DbContext` per module against one database, `core` schema, module-owned migrations with each history table in its own schema, `migrate` start mode and its failure policy | idea-brief.md §2 Problem | M | proven — Orders uses it, and `verify-migration.sh` applies and reverts two modules' migrations against a real server, asserting a history table per schema |
 | 3 | Module generator — one command creates a wired, building, migrating module, and produces the Orders module itself → [`docs/features/module-generator/`](./features/module-generator/) | idea-brief.md §5 Out of scope | M | proven — eight verification scripts and five continuous-integration jobs, including the generator on Windows and macOS |
-| 4 | Orders module, write side — aggregate, domain events, repository, validation, own schema, own migrations, endpoints → [`docs/features/orders-write-side/`](./features/orders-write-side/) | idea-brief.md §7 Recommendation | L | building — **written, awaiting merge.** The sample slice the generator emitted in step 3 is gone, replaced by the aggregate and its lifecycle guard, owned order lines, retry-safe placement, the four endpoints and their wire contract. The spec also moved the in-module domain-event dispatcher here from step 5, so this step touches the shared kernel and is not parallel-safe with step 5. All 38 tasks are `done` and `spec.md` reads `Implemented`; it becomes `built` when its pull request merges, and `proven` when something exercises it that would fail if it broke |
-| 5 | Asynchronous module boundary — integration events, outbox, broker, idempotent consumer | idea-brief.md §7 Recommendation | L | idea |
+| 4 | Orders module, write side — aggregate, domain events, repository, validation, own schema, own migrations, endpoints → [`docs/features/orders-write-side/`](./features/orders-write-side/) | idea-brief.md §7 Recommendation | L | shipped — merged as pull request #3. Step 10 then replaced the example it built |
+| 5 | Service-to-service messaging — integration events, outbox, broker, idempotent consumer. Two modules of one process do not use it | idea-brief.md §7 Recommendation | L | idea |
 | 6 | Cross-cutting toolkit — decide the feature set and the fidelity of each | idea-brief.md §5 Out of scope | S | idea |
 | 7 | Use-case template — command, query, handler and validator inside an existing module | idea-brief.md §5 Out of scope | S | idea |
-| 8 | Inventory module, read side — queries, pagination, caching, a stock projection fed by Orders | idea-brief.md §7 Recommendation | M | idea |
+| 8 | Inventory module, read side — queries, pagination, caching, a stock projection fed by Orders | idea-brief.md §7 Recommendation | M | closed — superseded by step 10. The Catalog took the paginated read, and caching gets no example |
 | 9 | Cross-cutting toolkit — build it → see [Not yet specified](#not-yet-specified) | idea-brief.md §5 Out of scope | fog | idea |
-| 10 | Example modules reworked — Catalog (upstream) and Orders (downstream), one service contract call and one in-process module event between them, simple aggregates and flat handlers; removes the follow-up machinery, the caller reference and the concurrency token → [`docs/features/example-modules-catalog-orders/`](./features/example-modules-catalog-orders/) | owner review of step 4, 2026-12-22 | L | building |
+| 10 | Example modules reworked — Catalog (upstream) and Orders (downstream), one service contract call and one in-process module event between them, simple aggregates and flat handlers; removes the follow-up machinery, the caller reference and the concurrency token → [`docs/features/example-modules-catalog-orders/`](./features/example-modules-catalog-orders/) | owner review of step 4, 2026-12-22 | L | shipped |
 
 > **Step 10 was added on 2026-12-22 and reaches back into steps 4, 5 and 8.** The owner reviewed
 > the merged write side and found the example harder to read than the production code it follows.
 > Step 10 replaces the Orders example that step 4 built, and it demonstrates the module boundary
-> in process, through a service contract and a module event. Two questions about earlier steps
-> are open in its spec §8 and are **not** decided here: whether step 5 stays, renamed to
-> service-to-service messaging, and whether step 8 is closed as superseded now that the Catalog
-> takes the paginated read. Until they are answered, the rows for steps 5 and 8 stand as written.
+> in process, through a service contract and a module event. The owner answered both questions about
+> earlier steps in its spec §8: step 5 stays and is renamed to service-to-service messaging, and
+> step 8 is closed as superseded.
 
 > **Tenancy left this roadmap on 2026-11-27.** Step 2 originally built multi-tenancy in full, and
 > that work is complete on the branch `feature/tenant-aware-persistence`. It was taken out of the
@@ -86,12 +86,12 @@ rules its own code makes testable.
 
 ## Open decisions
 
-| # | Question | Type | Owner | Blocks |
-|---|---|:---:|:---:|:---:|
-| D5 | Where is the stock invariant enforced, given that the Inventory projection is eventually consistent and therefore cannot prevent overselling? Moot if step 8 is closed as superseded — see step 10's spec §8. | grilling | human | 8 |
+None.
 
-Resolved during the scaffold stage — kept here as history, not as open work:
+Resolved — kept here as history, not as open work:
 
+- **D5: where is the stock invariant enforced?** Nowhere. The question fell away on 2026-12-22, when
+  step 8 was closed. No example module holds stock.
 - **Do two contexts' migration locks deadlock against one database?** No. Measured concurrent and
   sequential application on EF Core 11; both correct, no deadlock → [ADR-0004](./adr/0004-module-owned-migrations.md).
 - **Does a distinct history table name per module avoid a provider collision?** The collision does
@@ -101,9 +101,9 @@ Resolved during the scaffold stage — kept here as history, not as open work:
   fails and continues if a later one does, exiting non-zero either way
   → [ADR-0006](./adr/0006-migration-failure-policy.md). Decided when a target meant a tenant
   database; it now means a module's context, and the policy is unchanged.
-- **Which domains do the example modules model?** Orders (write side) and Inventory (read side),
-  with stock projected from order events. Chosen for familiar vocabulary; the consistency question
-  the pair raises is now open decision D5.
+- **Which domains do the example modules model?** Catalog and Orders, decided on 2026-12-22. The
+  first answer was Orders and Inventory, with stock projected from order events. The owner rejected
+  it, because it needs events in both directions and is harder to read.
 
 ## Decisions so far
 
@@ -121,6 +121,8 @@ Resolved during the scaffold stage — kept here as history, not as open work:
 - One boundary suite scans every module present, rather than tests generated into each module → [`module-generator/adr/0004`](./features/module-generator/adr/0004-one-boundary-suite-scanning-every-module.md)
 - A host that discovers no module refuses to serve; the migration pass is exempt → [`module-generator/adr/0005`](./features/module-generator/adr/0005-refuse-to-serve-without-a-module.md)
 - The generator runs on Linux, macOS and Windows — the last through Git Bash or WSL; the verification scripts beside it need a POSIX environment → [`module-generator/spec.md`](./features/module-generator/spec.md) §6
+- Two modules of one process talk through a service contract or an in-memory module event; integration events are for service-to-service messaging only → [`example-modules-catalog-orders/adr/0001`](./features/example-modules-catalog-orders/adr/0001-return-a-verdict-per-product-from-one-batch-service-contract-call.md), [`0002`](./features/example-modules-catalog-orders/adr/0002-deliver-module-events-through-an-in-memory-channel-and-a-hosted-reader.md)
+- Contract dependencies between modules form no cycle → [`example-modules-catalog-orders/adr/0013`](./features/example-modules-catalog-orders/adr/0013-forbid-cycles-among-module-contract-dependencies.md)
 - The automated build skips a job only when the change provably cannot reach it, and one always-running `ci-ok` job is the single required check → `.github/scripts/classify-changes.sh`
 
 ## Dependency graph
@@ -131,9 +133,8 @@ flowchart LR
   s2 -->|the template encodes the module contract and the persistence registration| s3["3 · Module generator"]
   s3 -->|the generator produces the Orders module rather than copying a hand-written one| s4["4 · Orders, write side"]
   s3 -->|a use case is generated into a module the generator made| s7["7 · Use-case template"]
-  s4 -->|the outbox needs an aggregate that emits domain events| s5["5 · Module boundary"]
+  s4 -->|the outbox needs an aggregate that emits domain events| s5["5 · Service-to-service messaging"]
   s4 -->|the recon judges each feature against a real module| s6["6 · Toolkit recon"]
-  s5 -->|the stock projection consumes Orders' integration events| s8["8 · Inventory, read side"]
   s6 -->|the build cannot start until the feature set is named| s9["9 · Toolkit build"]
   s4 -->|the rework replaces the example step 4 built| s10["10 · Example modules reworked"]
   s3 -->|the generator's sample changes with the example| s10
@@ -146,10 +147,9 @@ flowchart LR
 | 1 | 1 | repo root `(new)` | 2 |
 | 2 | 2 | `src/SharedKernel` + `src/Host` `(new)` | 3 |
 | 3 | 3 | `.template/`, `src/Host`, `src/SharedKernel` module contract, `tests/` — **not disjoint**, runs alone | 4, 7 |
-| 4 | 4 | `src/Modules/Orders`, produced by the generator, **plus** `src/SharedKernel` for the domain-event dispatcher — runs alone | 5, 6 |
-| 5 | 5 ∥ 6 ∥ 7 | 5: `src/SharedKernel` messaging `(new)` · 6: `docs/` `(new)` · 7: templates folder (disjoint) | 8, 9 |
-| 6 | 8 | `src/Modules/Inventory` `(new)` | — |
-| 7 | 10 | `src/Modules/Orders`, `src/Modules/Catalog` `(new)`, `src/SharedKernel`, `.template/`, `shared/`, the rule files and `tests/` — **not disjoint with anything**, runs alone. Ordered here by when it was added, not by priority: the owner intends it next | — |
+| 4 | 4 | `src/Modules/Orders`, produced by the generator, **plus** `src/SharedKernel` for the domain-event dispatcher — runs alone | 5, 6, 10 |
+| 5 | 10 | `src/Modules/Orders`, `src/Modules/Catalog` `(new)`, `src/SharedKernel`, `.template/`, `shared/`, the rule files and `tests/` — **not disjoint with anything**, runs alone | — |
+| 6 | 5 ∥ 6 ∥ 7 | 5: `src/SharedKernel` messaging `(new)` · 6: `docs/` `(new)` · 7: templates folder (disjoint) | 9 |
 
 Step 9 holds no wave: it has no size and no shape until step 6 sharpens it.
 
@@ -160,3 +160,5 @@ Step 9 holds no wave: it has no size and no shape until step 6 sharpens it.
 | 1 | 2026-11-27 | `4acf68f` scaffold: materialize skeleton |
 | 2 | 2026-11-27 | `db74c53` take tenancy out of the skeleton — the step as it now stands |
 | 3 | 2026-11-28 | `4d56024` merge [pull request #1](https://github.com/e-potashkin/Modular-Monolith/pull/1) — the module generator, and the Orders module it produced |
+| 4 | 2026-11-30 | `20aeca2` merge [pull request #3](https://github.com/e-potashkin/Modular-Monolith/pull/3) — the Orders module, write side |
+| 10 | 2026-12-22 | [changelog](./features/example-modules-catalog-orders/CHANGELOG.md) — the Catalog and Orders example modules |
