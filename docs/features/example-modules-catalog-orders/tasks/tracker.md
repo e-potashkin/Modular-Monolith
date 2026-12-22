@@ -35,7 +35,7 @@
 | T25 | Run the tests when AGENTS.md or a rule file changes | infra | Eugene Potashkin | S | — | done | COMMIT |
 | T26 | Prove that a refused request makes no database round trip | tests | Eugene Potashkin | S | — | done | COMMIT |
 | T27 | Pin the price snapshot across the modules and the Catalog's published contract | tests | Eugene Potashkin | M | T24 | done | COMMIT |
-| T28 | Catch every spelling of a retired term and correct the kernel example | tests | Eugene Potashkin | S | — | todo | — |
+| T28 | Catch every spelling of a retired term and correct the kernel example | tests | Eugene Potashkin | S | — | done | COMMIT |
 | T29 | Correct the documents and comments the code outgrew | docs | Eugene Potashkin | M | T21, T22, T23, T24, T25, T26, T27, T28 | todo | — |
 
 **Total:** 29 tasks, ~15 person-days (S = a quarter day, M = half a day, L = one day).

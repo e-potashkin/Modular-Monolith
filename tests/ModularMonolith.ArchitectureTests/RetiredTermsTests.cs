@@ -23,6 +23,15 @@ public sealed class RetiredTermsTests
     [Arguments("the unique caller reference")]
     [Arguments("a retry-safe command")]
     [Arguments("a key, or check-before-execute")]
+    [Arguments("DomainEventDispatchResult result")]
+    [Arguments("take the dispatch result")]
+    [Arguments("re-raise the event")]
+    [Arguments("the handler re-raises it")]
+    [Arguments("builder.Property(x => x.Version).IsConcurrencyToken();")]
+    [Arguments("builder.Property(x => x.Version).IsRowVersion();")]
+    [Arguments("[ConcurrencyCheck]")]
+    [Arguments("a caller-reference column")]
+    [Arguments("record PlaceOrderCommand(string Reference)")]
     public async Task The_search_names_the_file_and_the_line_of_a_retired_term(string line)
     {
         using var scratch = new ScratchFolder();

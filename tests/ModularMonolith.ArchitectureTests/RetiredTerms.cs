@@ -40,16 +40,21 @@ public static partial class RetiredTerms
     // Each name is matched whole or by its stem, so a word that only contains one does not count.
     [GeneratedRegex(
         """
-        IDomainEventDispatchResult
+        DomainEventDispatchResult
+        | \bdispatch\ result
         | Follow-?Up
-        | \bReraise
+        | \bre-?rais(e|ing)
         | \bDbUpdateConcurrencyException\b
         | \bxmin\b
         | \bconcurrency\ token
+        | \bIsConcurrencyToken\b
+        | \bIsRowVersion\b
+        | \bConcurrencyCheck\b
         | \bOrderChangedConcurrently\b
         | \bIIntegrationEvent\b
         | \bIsValidTransition\b
-        | \bcaller\ ?reference
+        | \bcaller[-\ ]?reference
+        | \bPlaceOrderCommand\(string\b
         | \bretry-safe\b
         | \bcheck[-\ ]before[-\ ]execut
         """,

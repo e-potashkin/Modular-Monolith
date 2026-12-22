@@ -602,7 +602,7 @@
         "src/SharedKernel/ModularMonolith.SharedKernel.Application/Messaging/IFeatureGatedRequest.cs"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t28-widen-the-retired-terms-search.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T29",
