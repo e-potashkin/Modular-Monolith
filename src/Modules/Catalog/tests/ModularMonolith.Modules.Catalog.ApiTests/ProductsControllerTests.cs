@@ -49,6 +49,24 @@ public sealed class ProductsControllerTests
         host.Repository.DidNotReceive().Add(Arg.Any<Product>());
     }
 
+    /// <summary>A missing price must not become a product that costs nothing: no endpoint can change it later.</summary>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task A_missing_price_answers_400_naming_the_field_and_an_explicit_zero_is_accepted()
+    {
+        await using var host = await CatalogApiHost.StartAsync(withAuthenticationScheme: false);
+
+        var missing = await host.Client.PostAsJsonAsync("api/v1/products", new { name = "Product 0001", Prise = 12.5m });
+        var problem = await missing.Content.ReadAsStringAsync();
+
+        await Assert.That(missing.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(problem).Contains("price");
+        host.Repository.DidNotReceive().Add(Arg.Any<Product>());
+
+        var free = await host.Client.PostAsJsonAsync("api/v1/products", new { name = "Product 0001", price = 0 });
+        await Assert.That(free.StatusCode).IsEqualTo(HttpStatusCode.Created);
+    }
+
     [Test]
     public async Task A_missing_name_answers_400()
     {

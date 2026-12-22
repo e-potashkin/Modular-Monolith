@@ -23,6 +23,8 @@ public sealed class PlaceOrderCommandValidator : AbstractValidator<PlaceOrderCom
             .WithMessage($"An order carries at most {MaxLines} order lines.");
 
         RuleForEach(command => command.Lines)
+            .NotNull()
+            .WithMessage("An order line must not be null.")
             .ChildRules(line => line.RuleFor(l => l.Quantity)
                 .InclusiveBetween(MinQuantity, MaxQuantity)
                 .WithMessage($"A quantity must be a whole number between {MinQuantity} and {MaxQuantity}."));
@@ -36,6 +38,7 @@ public sealed class PlaceOrderCommandValidator : AbstractValidator<PlaceOrderCom
                 }
 
                 var repeated = lines
+                    .Where(line => line is not null)
                     .GroupBy(line => line.ProductId)
                     .Where(group => group.Count() > 1)
                     .Select(group => group.Key);

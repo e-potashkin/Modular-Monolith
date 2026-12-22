@@ -79,6 +79,27 @@ public sealed class OrdersEndpointTests
         host.Repository.DidNotReceive().Add(Arg.Any<Order>());
     }
 
+    /// <summary>A line the caller left out, or left half empty, is the caller's mistake and is answered as one.</summary>
+    /// <param name="json">The malformed body.</param>
+    /// <param name="named">What the answer must name.</param>
+    /// <returns>The running test.</returns>
+    [Test]
+    [Arguments("""{"lines":[null]}""", "Lines[0]")]
+    [Arguments("""{"lines":[null,null]}""", "Lines[1]")]
+    [Arguments("""{"lines":[{"quantity":2}]}""", "productId")]
+    public async Task A_placement_with_an_incomplete_line_answers_400_and_asks_the_catalog_nothing(string json, string named)
+    {
+        await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
+        using var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
+
+        var response = await host.Client.PostAsync("api/v1/orders", content);
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(await response.Content.ReadAsStringAsync()).Contains(named);
+        await Assert.That(host.Catalog.Questions).IsEmpty();
+        host.Repository.DidNotReceive().Add(Arg.Any<Order>());
+    }
+
     [Test]
     public async Task A_placement_that_fails_validation_answers_400_with_the_failing_fields()
     {

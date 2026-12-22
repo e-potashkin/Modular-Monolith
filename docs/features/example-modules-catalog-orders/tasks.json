@@ -528,7 +528,7 @@
         "src/Modules/Orders/ModularMonolith.Modules.Orders.Api/Controllers/V1/OrdersController.cs"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t24-refuse-malformed-input.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T25",

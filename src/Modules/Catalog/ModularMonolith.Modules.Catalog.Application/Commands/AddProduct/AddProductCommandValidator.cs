@@ -11,7 +11,9 @@ public sealed class AddProductCommandValidator : AbstractValidator<AddProductCom
     {
         RuleFor(command => command.Name)
             .Must(name => !string.IsNullOrWhiteSpace(name) && name.Length <= Product.NameMaxLength)
-            .WithMessage($"A product name is 1 to {Product.NameMaxLength} characters.");
+            .WithMessage($"A product name is 1 to {Product.NameMaxLength} characters.")
+            .Must(name => name is null || !name.Contains('\0', StringComparison.Ordinal))
+            .WithMessage("A product name must not contain a NUL character.");
 
         RuleFor(command => command.Price)
             .GreaterThanOrEqualTo(0)

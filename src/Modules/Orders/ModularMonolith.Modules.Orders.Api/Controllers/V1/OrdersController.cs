@@ -30,7 +30,10 @@ public sealed class OrdersController : ApiController
         PlaceOrderRequest request,
         CancellationToken cancellationToken)
     {
-        var lines = request.Lines?.Select(line => new PlaceOrderLine(line.ProductId, line.Quantity)).ToArray() ?? [];
+        // JSON can carry a null line. It goes on as null, so the validator can say which line it is.
+        var lines = request.Lines?
+            .Select(line => line is null ? null! : new PlaceOrderLine(line.ProductId, line.Quantity))
+            .ToArray() ?? [];
         var result = await Sender.Send(new PlaceOrderCommand(lines), cancellationToken);
 
         return result.Match<ActionResult<PlaceOrderResponse>>(

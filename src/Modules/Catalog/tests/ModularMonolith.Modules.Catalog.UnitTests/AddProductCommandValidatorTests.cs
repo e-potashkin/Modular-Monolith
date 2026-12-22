@@ -19,6 +19,12 @@ public sealed class AddProductCommandValidatorTests
         await Assert.That(Messages(new string('x', 200), 1m)).IsEmpty();
     }
 
+    /// <summary>PostgreSQL cannot store the character, so the validator is the last place to refuse it as a caller's mistake.</summary>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task A_name_with_a_nul_character_is_refused() =>
+        await Assert.That(Messages("a\0b", 1m)).IsEquivalentTo(["Name: A product name must not contain a NUL character."]);
+
     [Test]
     public async Task A_negative_price_is_refused_and_zero_is_accepted()
     {

@@ -9,8 +9,8 @@ files_hint: ["shared/ModularMonolith.Contracts/Catalog/Requests/AddProductReques
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T24 — Answer 400 to a missing price, a missing product, a null line and a NUL character
@@ -74,5 +74,5 @@ No DB changes.
 
 ## Definition of Done
 
-- [ ] Each of the four inputs answers 400 and stores nothing; an explicit price of 0 is still accepted.
-- [ ] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] Each of the four inputs answers 400 and stores nothing; an explicit price of 0 is still accepted.
+- [x] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

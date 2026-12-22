@@ -514,7 +514,7 @@ components:
           maxLength: 200
           pattern: '\S'
           description: |
-            The product's name. 1 to 200 characters and not blank (AC-02). 200 is the column's
+            The product's name. 1 to 200 characters, not blank and without a NUL character (AC-02). 200 is the column's
             bound: `products.Name` is `varchar(200)`. Not unique (AC-01).
         price:
           type: number

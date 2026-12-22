@@ -31,7 +31,7 @@
 | T21 | Dispatch domain events after the commit even when the caller has gone | infra | Eugene Potashkin | M | — | done | COMMIT |
 | T22 | Run each module-event handler in a scope of its own | infra | Eugene Potashkin | M | — | done | COMMIT |
 | T23 | Keep the 4xx status of a request the server refuses to read | ports | Eugene Potashkin | S | — | done | COMMIT |
-| T24 | Answer 400 to a missing price, a missing product, a null line and a NUL character | app | Eugene Potashkin | M | — | todo | — |
+| T24 | Answer 400 to a missing price, a missing product, a null line and a NUL character | app | Eugene Potashkin | M | — | done | COMMIT |
 | T25 | Run the tests when AGENTS.md or a rule file changes | infra | Eugene Potashkin | S | — | todo | — |
 | T26 | Prove that a refused request makes no database round trip | tests | Eugene Potashkin | S | — | todo | — |
 | T27 | Pin the price snapshot across the modules and the Catalog's published contract | tests | Eugene Potashkin | M | T24 | todo | — |
