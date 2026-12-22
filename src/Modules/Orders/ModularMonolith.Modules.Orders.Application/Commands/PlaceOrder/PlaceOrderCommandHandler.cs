@@ -1,4 +1,4 @@
-using ModularMonolith.Modules.Orders.Application.Persistence;
+using ModularMonolith.Modules.Orders.Application.Common;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 
 namespace ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;

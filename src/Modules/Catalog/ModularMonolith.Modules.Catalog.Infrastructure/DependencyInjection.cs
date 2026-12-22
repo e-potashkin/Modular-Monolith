@@ -1,4 +1,4 @@
-using ModularMonolith.Modules.Catalog.Application.Persistence;
+using ModularMonolith.Modules.Catalog.Application.Common;
 using ModularMonolith.Modules.Catalog.Domain.Entities;
 using ModularMonolith.Modules.Catalog.Infrastructure.Persistence;
 using ModularMonolith.SharedKernel.Application.Persistence;

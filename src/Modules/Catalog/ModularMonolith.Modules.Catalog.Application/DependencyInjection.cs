@@ -1,5 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
-using ModularMonolith.Modules.Catalog.Application.ProductCatalog;
+using ModularMonolith.Modules.Catalog.Application.Services;
 using ModularMonolith.Modules.Catalog.Contracts;
 
 namespace ModularMonolith.Modules.Catalog.Application;

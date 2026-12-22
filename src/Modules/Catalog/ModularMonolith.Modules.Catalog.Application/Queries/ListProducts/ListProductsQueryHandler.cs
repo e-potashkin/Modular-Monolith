@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using ModularMonolith.Modules.Catalog.Application.Queries.Common;
+using ModularMonolith.Modules.Catalog.Application.Common;
 using ModularMonolith.Modules.Catalog.Domain.Entities;
 
 namespace ModularMonolith.Modules.Catalog.Application.Queries.ListProducts;

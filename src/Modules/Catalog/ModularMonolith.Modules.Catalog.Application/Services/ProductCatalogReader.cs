@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using ModularMonolith.Modules.Catalog.Contracts;
 using ModularMonolith.Modules.Catalog.Domain.Entities;
 
-namespace ModularMonolith.Modules.Catalog.Application.ProductCatalog;
+namespace ModularMonolith.Modules.Catalog.Application.Services;
 
 /// <summary>Answers other modules about products, with one untracked query for the whole set.</summary>
 /// <param name="repository">Supplies the untracked queryable.</param>

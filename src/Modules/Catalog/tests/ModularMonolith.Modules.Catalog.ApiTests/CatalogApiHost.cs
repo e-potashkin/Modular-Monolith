@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ModularMonolith.Modules.Catalog.Api;
 using ModularMonolith.Modules.Catalog.Api.Controllers.V1;
 using ModularMonolith.Modules.Catalog.Application.Commands.AddProduct;
-using ModularMonolith.Modules.Catalog.Application.Persistence;
+using ModularMonolith.Modules.Catalog.Application.Common;
 using ModularMonolith.Modules.Catalog.Domain.Entities;
 using ModularMonolith.SharedKernel.Api.ErrorHandling;
 using ModularMonolith.SharedKernel.Application;

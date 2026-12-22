@@ -1,4 +1,4 @@
-using ModularMonolith.Modules.Catalog.Application.Queries.Common;
+using ModularMonolith.Modules.Catalog.Application.Common;
 
 namespace ModularMonolith.Modules.Catalog.Application.Queries.GetProduct;
 

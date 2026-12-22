@@ -1,6 +1,6 @@
 using ModularMonolith.Modules.Catalog.Domain.Entities;
 
-namespace ModularMonolith.Modules.Catalog.Application.Queries.Common;
+namespace ModularMonolith.Modules.Catalog.Application.Common;
 
 /// <summary>One product as a query returns it.</summary>
 /// <param name="Id">The product's identifier.</param>

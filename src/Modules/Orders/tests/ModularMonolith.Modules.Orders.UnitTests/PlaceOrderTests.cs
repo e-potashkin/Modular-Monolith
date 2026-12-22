@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using MockQueryable;
 using ModularMonolith.Modules.Orders.Application;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
-using ModularMonolith.Modules.Orders.Application.Persistence;
+using ModularMonolith.Modules.Orders.Application.Common;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.SharedKernel.Application;
 using ModularMonolith.SharedKernel.Application.Persistence;

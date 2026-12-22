@@ -5,7 +5,7 @@ using MockQueryable;
 using ModularMonolith.Modules.Orders.Api;
 using ModularMonolith.Modules.Orders.Api.Controllers.V1;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
-using ModularMonolith.Modules.Orders.Application.Persistence;
+using ModularMonolith.Modules.Orders.Application.Common;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.SharedKernel.Api.ErrorHandling;
 using ModularMonolith.SharedKernel.Application;

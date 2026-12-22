@@ -59,7 +59,8 @@ next without looking. The folder path is the namespace: a use case in `Commands/
 <Module>.Application/
   Commands/<UseCase>/   the command, its handler, its log messages, its validator
   Queries/<UseCase>/    the query, its handler, the DTOs that query returns
-  Common/               what more than one use case shares
+  Common/               what more than one use case shares, and the module's `IUnitOfWork`
+  Services/             what implements the module's `Contracts` interfaces
 <Module>.Infrastructure/
   Persistence/     the context, its configurations, its migrations
 <Module>.Api/

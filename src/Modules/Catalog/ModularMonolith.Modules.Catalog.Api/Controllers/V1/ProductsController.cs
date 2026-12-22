@@ -3,7 +3,7 @@ using ModularMonolith.Contracts.Catalog.Requests;
 using ModularMonolith.Contracts.Catalog.Responses;
 using ModularMonolith.Modules.Catalog.Application.Commands.AddProduct;
 using ModularMonolith.Modules.Catalog.Application.Commands.DiscontinueProduct;
-using ModularMonolith.Modules.Catalog.Application.Queries.Common;
+using ModularMonolith.Modules.Catalog.Application.Common;
 using ModularMonolith.Modules.Catalog.Application.Queries.GetProduct;
 using ModularMonolith.Modules.Catalog.Application.Queries.ListProducts;
 using ModularMonolith.Modules.Catalog.Domain.Entities;
