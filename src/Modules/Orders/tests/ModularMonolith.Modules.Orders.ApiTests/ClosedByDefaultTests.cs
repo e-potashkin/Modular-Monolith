@@ -15,7 +15,7 @@ namespace ModularMonolith.Modules.Orders.ApiTests;
 /// is missing. That is the safe direction to fail, and it is deliberate.
 ///
 /// The Orders endpoints cannot show this: they opt out with [AllowAnonymous], which is why they
-/// are callable, and AC-10 keeps it that way — an example nobody can call teaches nothing. This
+/// are callable, and AC-14 keeps it that way — an example nobody can call teaches nothing. This
 /// controller does not opt out, so it stands for every endpoint a module author writes.
 /// </summary>
 public sealed class ClosedByDefaultTests

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Verifies T11 (AC-13): a generated module's FIRST migration — the one its author creates, with the
-# command the module README gives — matches the expected DDL in
-# docs/features/module-generator/data-model.md, applies and reverts against a real Postgres container,
+# command the module README gives — matches the DDL the sample entity (EntityName.cs in the template)
+# maps to, applies and reverts against a real Postgres container,
 # keeps its history table in its own schema, and migrates after the platform's core schema.
 # The generator does not create that migration: it does not know the schema the author is about to
 # design. This script therefore does what the author does, and then asserts the rest.
@@ -103,7 +103,7 @@ MIG="$(find "$MIG_DIR" -name '*_InitialCreate.cs' ! -name '*.Designer.cs' -print
 [ -f "${MIG%.cs}.Designer.cs" ] || fail "no .Designer.cs next to $MIG"
 [ -f "$MIG_DIR/${MODULE}DbContextModelSnapshot.cs" ] || fail "no ${MODULE}DbContextModelSnapshot.cs in $MIG_DIR"
 
-step "Compare the emitted Up against the expected DDL (data-model.md)"
+step "Compare the emitted Up against the DDL the sample entity maps to"
 UP="$(sed -n '/protected override void Up/,/protected override void Down/p' "$MIG")"
 has() { printf '%s' "$UP" | tr -s ' \n' ' ' | grep -Eq -- "$1" || fail "emitted Up lacks: $2"; }
 has 'EnsureSchema\( name: "orders"' 'EnsureSchema for schema "orders"'

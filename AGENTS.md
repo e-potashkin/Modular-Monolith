@@ -16,7 +16,7 @@ src/Modules/<Module>/                  one folder per module, five projects + te
 shared/ModularMonolith.Contracts       the public wire contract, one folder per module;
                                        the only packable project
 tests/ModularMonolith.ArchitectureTests  the boundary rules, enforced
-tests/ModularMonolith.Host.Tests       the skeleton smoke test
+tests/ModularMonolith.Host.Tests       the skeleton smoke test, both modules together, the latency figures
 .template/module/                      the generator: template, wrapper, CI job body
 .template/module/verify/               the scripts that check the generator
 new-module                             the short spelling of the generator's wrapper

@@ -11,7 +11,7 @@ using static ModularMonolith.Modules.Orders.IntegrationTests.TransitionTestKit;
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
 /// <summary>
-/// T10: reading one order back through the real pipeline and PostgreSQL. The query is judged by
+/// AC-12 and AC-12b: reading one order back through the real pipeline and PostgreSQL. The query is judged by
 /// what it leaves behind as much as by what it returns: every test that reads also proves the
 /// stored state did not move.
 /// </summary>

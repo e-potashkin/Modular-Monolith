@@ -9,7 +9,7 @@ using ModularMonolith.SharedKernel.Application.Persistence;
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
 /// <summary>
-/// Closes the gap T2's unit tests left. They simulated the hook order, so they could not show that
+/// Closes the gap the dispatcher's unit tests leave. They simulated the hook order, so they could not show that
 /// EF raises <c>SavedChangesAsync</c> only after a real commit and <c>SaveChangesFailedAsync</c> on
 /// a real rollback. Here the dispatcher is the registered one, the server is real, and the handler
 /// looks for the row from a separate connection at the moment it runs.

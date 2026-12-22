@@ -7,7 +7,7 @@ using ModularMonolith.Modules.Orders.Domain.Entities;
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
 /// <summary>
-/// AC-10 in one run: a caller posts to the module's own route and the row lands in the schema the
+/// AC-06 and AC-14 in one run: a caller posts to the module's own route and the row lands in the schema the
 /// module's own migrations created. Nothing is substituted — the module is composed the way the
 /// host composes it, on the real database.
 ///

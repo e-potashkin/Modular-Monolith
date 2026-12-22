@@ -417,9 +417,9 @@ whole solution in one job rather than per module.
 
 | Aspect | Target | Measurement |
 |---|---|---|
-| Latency p95, placing an order | ≤ 200 ms | the Orders integration suite against a container-backed database; 20 warm-up requests, then 200 measured. Published; a miss does not fail the build |
-| Latency p95, reading one order or one product | ≤ 100 ms | the same suites and the same counts. Published; a miss does not fail the build |
-| Latency p95, listing one page of 50 products from 10,000 | ≤ 150 ms | the Catalog integration suite, same counts. Published; a miss does not fail the build. 10,000 products is the bound this example is measured at: the list is asked for by page number, and a catalog much larger than that should read by the last product seen instead, as `performance.md` says |
+| Latency p95, placing an order | ≤ 200 ms | the host's test suite against a container-backed database, because placement includes the Catalog's real read; 20 warm-up requests, then 200 measured. Published; a miss does not fail the build |
+| Latency p95, reading one order or one product | ≤ 100 ms | the same suite and the same counts. Published; a miss does not fail the build |
+| Latency p95, listing one page of 50 products from 10,000 | ≤ 150 ms | the same suite and the same counts. Published; a miss does not fail the build. 10,000 products is the bound this example is measured at: the list is asked for by page number, and a catalog much larger than that should read by the last product seen instead, as `performance.md` says |
 | Database round trips per command | ≤ 2 for every command of either module | a test counting the round trips one command makes before its commit, as the existing counter does — one per database command, however many statements it carries, so an order and its lines stored together are one. For placement: one read through the Catalog's service contract and one write. Work after the commit — a domain-event handler, and the Orders module's reaction to a module event — falls outside the budget. It fails on a third round trip |
 | Largest page a caller may ask for | 100 products | a test asking for 101 and asserting the refusal |
 | Time for open orders to follow a discontinued product | ≤ 5 s | an integration test that discontinues a product and waits for the open order to be cancelled |

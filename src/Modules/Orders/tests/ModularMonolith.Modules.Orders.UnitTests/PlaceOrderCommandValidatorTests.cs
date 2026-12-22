@@ -22,7 +22,7 @@ public sealed class PlaceOrderCommandValidatorTests
     }
 
     /// <summary>
-    /// AC-03 names the message the caller receives, and `openapi.yaml` publishes it as the worked
+    /// AC-07 names the message the caller receives, and `openapi.yaml` publishes it as the worked
     /// example for this case. FluentValidation's default — "'Lines' must not be empty." — is not
     /// that message, so without this the contract documents a string the service never sends.
     /// </summary>
@@ -78,10 +78,9 @@ public sealed class PlaceOrderCommandValidatorTests
     }
 
     /// <summary>
-    /// AC-02b names the product, and `openapi.yaml` publishes the sentence that does it. The
+    /// AC-07 names the product, and `openapi.yaml` publishes the sentence that does it. The
     /// validator answers before the handler, so its message is the only one a caller ever reads —
-    /// a wording of its own means the contract documents a string the service never sends. This is
-    /// the AC-03 case over again, on its twin.
+    /// a wording of its own means the contract documents a string the service never sends.
     /// </summary>
     /// <returns>The running test.</returns>
     [Test]

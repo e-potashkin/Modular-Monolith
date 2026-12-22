@@ -3,9 +3,9 @@
 A reusable .NET skeleton for building services as a modular monolith: one deployable
 application, several independent modules, strict boundaries between them.
 
-> **Status:** the skeleton boots, migrates and serves, and one module — `Orders` — exists,
-> produced by the generator rather than written by hand. Multi-module messaging is the next step
-> and is not built; see [docs/roadmap.md](docs/roadmap.md).
+> **Status:** the skeleton boots, migrates and serves. Two example modules exist, `Catalog` and
+> `Orders`. Orders calls the Catalog through a service contract and reacts to its module event.
+> Service-to-service messaging is not built; see [docs/roadmap.md](docs/roadmap.md).
 
 ## What this is
 
@@ -28,9 +28,10 @@ Create a module:
 ./new-module Billing
 ```
 
-It writes the module, its tests, its initial migration and its solution filter, adds it to the
+It writes the module, its tests and its solution filter, adds it to the
 solution and makes the host depend on it, then verifies both changes and undoes everything if
-either did not take.
+either did not take. It writes no migration: the module's README gives the command that creates
+the first one, once you have designed the schema.
 
 `new-module` forwards to `.template/module/create-module.sh`, which is the same program under its
 full name. `dotnet new mm-module` is **not** a substitute: the template writes the projects and
@@ -78,16 +79,16 @@ is the **public wire contract** its HTTP callers bind to.
    platform tables.
 2. A module owns its migrations. They live in the module, not in a central project, and each
    context keeps its migrations-history table in its own schema.
-3. A module never reads another module's tables. Cross-module data moves through a contract
-   or an integration event.
+3. A module never reads another module's tables. Cross-module data moves through a service
+   contract or a module event.
 4. No cross-schema foreign keys. Referential integrity between modules is the application's job.
 
 **What a test actually enforces.** `ArchitectureTests` checks that every project under
 `src/Modules/` is a declared dependency of the host, that a module's domain references neither the
 mediator nor the ORM, and that no module reaches into another module's internals. Each rule also
 has a test that fails against a deliberately broken fixture, so it is proven to bite rather than
-passing vacuously. Rules 1, 2 and 4 remain conventions that nothing checks —
-[AGENTS.md](AGENTS.md) says which.
+passing vacuously. [AGENTS.md](AGENTS.md) lists every rule, what checks it, and which rules nothing
+checks.
 
 Continuous integration regenerates a throwaway module on every change and builds it, so a change
 to the shared kernel that breaks the template fails the build that caused it.
@@ -106,8 +107,9 @@ package would be built from. Reasoning:
 host leaves the pipeline position where a deployment adds its own. The shared `ApiController` does
 carry `[Authorize]`, so an endpoint built on it is closed by default. Until a deployment supplies
 a scheme, such an endpoint fails loudly — there is nothing to challenge with — which is
-deliberate. The one exception is the generated example endpoint, which opts out so a fresh module
-is callable, and which the author deletes with the rest of the sample.
+deliberate. Three recorded exceptions opt out so that an example can be called: the Catalog module,
+the Orders module and the endpoint the generator emits, which the author deletes with the rest of
+the sample.
 
 **Asynchronous messaging.** RabbitMQ is a health-checked dependency and MassTransit is pinned, but
 no broker code is written: integration events, the outbox and an idempotent consumer are the next

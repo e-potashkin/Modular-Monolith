@@ -201,7 +201,7 @@ request count for each and no request rate, so each scenario sends one request a
 - **Latency p95, reading one order or one product ≤ 100 ms** → scenario: the same shape for each of the two reads, 20 warm-up and 200 measured; publish each p95 and compare it with 100 ms.
 - **Latency p95, listing one page of 50 products from 10,000 ≤ 150 ms** → scenario: seed 10,000 products, then 20 warm-up and 200 measured list requests with a page size of 50; publish the p95 and compare it with 150 ms.
 
-**Placement:** each run lives in its module's own integration suite, as `spec.md` §6 says.
+**Placement:** every run lives in `tests/ModularMonolith.Host.Tests/ExampleModulesPerformanceTests.cs`, as `spec.md` §6 says.
 
 The other numeric targets are deterministic. They are **not** load tests and each one **fails
 the build**, except the suite duration:

@@ -1,5 +1,5 @@
 ---
-status: Accepted
+status: Superseded
 owner: "Eugene Potashkin"
 reviewers: ["Tech Lead"]
 updated_at: "2026-11-28"
@@ -9,7 +9,7 @@ ticket: "roadmap step 4 — orders-write-side"
 
 # 0002 — Key retry-safety on a unique caller reference, with the index as the race backstop
 
-- **Status:** Accepted
+- **Status:** Superseded by [`example-modules-catalog-orders` ADR-0006](../../example-modules-catalog-orders/adr/0006-accept-duplicate-placement-without-a-caller-reference.md) on 2026-12-22
 - **Date:** 2026-11-28
 - **Deciders:** Eugene Potashkin, Tech Lead
 

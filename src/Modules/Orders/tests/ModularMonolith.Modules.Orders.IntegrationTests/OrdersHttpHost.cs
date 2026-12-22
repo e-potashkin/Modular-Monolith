@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using ModularMonolith.Modules.Catalog.Contracts;
 using ModularMonolith.Modules.Orders.Api;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
@@ -35,16 +34,11 @@ internal sealed class OrdersHttpHost : IAsyncDisposable
     public HttpClient Client { get; }
 
     /// <summary>Starts the module.</summary>
-    /// <param name="minimumLogLevel">
-    /// How much the host logs. The measurement suites raise it, because a line per request per
-    /// framework turns a latency figure into a measurement of console writes.
-    /// </param>
     /// <returns>The started host.</returns>
-    public static async Task<OrdersHttpHost> StartAsync(LogLevel minimumLogLevel = LogLevel.Information)
+    public static async Task<OrdersHttpHost> StartAsync()
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
-        builder.Logging.SetMinimumLevel(minimumLogLevel);
 
         builder.Configuration.AddInMemoryCollection(
             new Dictionary<string, string?> { ["ConnectionStrings:Postgres"] = OrdersDatabase.ConnectionString });

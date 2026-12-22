@@ -9,8 +9,8 @@ files_hint: ["README.md", "AGENTS.md", "docs/features/orders-write-side/adr/", "
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T29 — Correct the documents and comments the code outgrew
@@ -132,5 +132,5 @@ No DB changes.
 
 ## Definition of Done
 
-- [ ] Each statement the review names matches the code, and a search of the repository finds no second copy of it.
-- [ ] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] Each statement the review names matches the code, and a search of the repository finds no second copy of it.
+- [x] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

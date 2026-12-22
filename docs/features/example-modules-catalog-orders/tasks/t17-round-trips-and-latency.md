@@ -87,10 +87,10 @@ No DB changes. The Catalog latency test seeds 10,000 products with `ProductFixtu
 ## Checklist
 
 - [x] Move `RoundTripCounter` and `PerformanceReport` to the shared fixtures project so both modules use one copy — `src/SharedKernel/ModularMonolith.SharedKernel.TestUtilities/`
-- [x] Add a round-trip test for each Catalog command (add, discontinue): at most 2 before the commit; fail on a third — `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests/Performance/`
+- [x] Add a round-trip test for each Catalog command (add, discontinue): at most 2 before the commit; fail on a third — `AddProductTests.cs` and `DiscontinueProductTests.cs` in the Catalog integration suite
 - [x] Rewrite the Orders round-trip tests for place, confirm and cancel. For placement the Catalog read through `IProductCatalog` counts as one of the two — `src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/PlaceOrderRoundTripTests.cs`
-- [x] Publish p95 for placing an order and reading one order — `src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/OrdersPerformanceTests.cs`
-- [x] Publish p95 for reading one product, and for listing one page of 50 from 10,000 — `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests/Performance/`
+- [x] Publish p95 for placing an order and reading one order — `tests/ModularMonolith.Host.Tests/ExampleModulesPerformanceTests.cs`
+- [x] Publish p95 for reading one product, and for listing one page of 50 from 10,000 — `tests/ModularMonolith.Host.Tests/ExampleModulesPerformanceTests.cs`
 - [x] Use 20 warm-up requests and then 200 measured. A latency miss is published and does not fail the test
 
 ## Edge cases

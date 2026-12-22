@@ -10,7 +10,7 @@ namespace ModularMonolith.Modules.Orders.ApiTests;
 
 /// <summary>
 /// The shape of the module's HTTP surface: which controllers exist, what opts out of the closed
-/// default and by what decision, where identifiers travel, and the wire records. AC-10 is a
+/// default and by what decision, where identifiers travel, and the wire records. AC-14 is a
 /// decision about the Orders controller and nothing else, so the tests pin its extent.
 /// </summary>
 public sealed class OrdersSurfaceTests

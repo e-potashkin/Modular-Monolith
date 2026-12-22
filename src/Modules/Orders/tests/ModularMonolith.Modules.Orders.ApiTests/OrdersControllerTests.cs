@@ -11,7 +11,7 @@ using NSubstitute;
 namespace ModularMonolith.Modules.Orders.ApiTests;
 
 /// <summary>
-/// The module's own operations, called over HTTP. AC-10: they answer in a deployment that
+/// The module's own operations, called over HTTP. AC-14: they answer in a deployment that
 /// supplies no authentication scheme, because every Orders endpoint opts out with
 /// [AllowAnonymous] by decision, and they answer an authenticated caller just the same. The base
 /// controller renders a validation failure in one place.

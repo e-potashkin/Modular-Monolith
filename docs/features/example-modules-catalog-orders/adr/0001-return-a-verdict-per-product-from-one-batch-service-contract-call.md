@@ -46,7 +46,7 @@ Placing an order must learn, for every product on the order, whether it can be o
 
 **Neutral**
 - The call runs in the caller's dependency-injection scope on the Catalog's own `DbContext`. The two contexts share a database but no transaction, so the price is the price at the moment of the read.
-- An identifier absent from the Catalog's answer is treated as not held.
+- The contract promises one verdict for each identifier, a product the Catalog does not hold included, so the caller handles no absent answer.
 
 ## Links
 

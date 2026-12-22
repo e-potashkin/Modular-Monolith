@@ -1,5 +1,5 @@
 ---
-status: Accepted
+status: Superseded
 owner: "Eugene Potashkin"
 reviewers: ["Tech Lead"]
 updated_at: "2026-11-28"
@@ -9,7 +9,7 @@ ticket: "roadmap step 4 — orders-write-side"
 
 # 0003 — Refuse the losing transition with xmin rather than retrying it
 
-- **Status:** Accepted
+- **Status:** Superseded by [`example-modules-catalog-orders` ADR-0007](../../example-modules-catalog-orders/adr/0007-accept-racing-moves-without-a-concurrency-token.md) on 2026-12-22
 - **Date:** 2026-11-28
 - **Deciders:** Eugene Potashkin, Tech Lead
 
