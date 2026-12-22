@@ -11,7 +11,7 @@ paths:
 **Never:**
 - `async void` — the exception is unobservable and takes the process down. Always `async Task`.
 - Sync-over-async: `.Result`, `.Wait()`, `.GetAwaiter().GetResult()` — deadlock and thread-pool starvation.
-- `Task.Run` inside a request handler. Slow work belongs behind an integration event or a background service.
+- `Task.Run` inside a request handler. Slow work belongs behind a module event or a background service.
 - Unbounded fan-out (`Task.WhenAll` / `Parallel.ForEachAsync` over many items) against the database or HTTP — cap it with `MaxDegreeOfParallelism` or a `SemaphoreSlim`.
 - `new HttpClient()` — use `IHttpClientFactory` with a typed or named client, and give every outbound call an explicit timeout.
 - Fire-and-forget. The exception vanishes and there is no backpressure.

@@ -9,8 +9,8 @@ files_hint: ["AGENTS.md", ".claude/rules/system-design.md", ".claude/rules/secur
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T18 — Rewrite AGENTS.md and the rule files to describe the two modules
@@ -123,13 +123,13 @@ Internal — no API surface.
 
 ## Checklist
 
-- [ ] Apply the eight override points one by one, and tick each in the pull request description
-- [ ] `AGENTS.md`: replace the section «Orders is the worked example» and its table with the six conventions and where each is shown (`Product.Add` / `Order.Place`; `Product.Discontinue` returned by `DiscontinueProductCommandHandler`; `Order.Lines`; the Catalog handler that publishes `ProductDiscontinuedModuleEvent`; `IProductCatalog` called by `PlaceOrderCommandHandler`; the Orders handler of `ProductDiscontinuedModuleEvent`)
-- [ ] `AGENTS.md`: update the layout, rule 4, the list of boundary rules (R7 removed, the cycle rule added), the authentication bullet (three opt-outs) and the concurrency-token row
-- [ ] `.claude/rules/system-design.md`: rewrite CQRS (query validator rule; no idempotent-retry rule), Domain model (factory checks nothing; transition method returns the reason), Events (stop at the first failure and fail the request; module events; integration events for service-to-service messaging only) and Module boundaries (service contract or module event; no cycle)
-- [ ] `.claude/rules/security.md` (three opt-outs), `testing.md`, `database.md`, `performance.md`, `csharp.md` (two places on query validators): remove every retired statement
-- [ ] Keep «migrations must be backward compatible» and «event handlers must be idempotent» as written. State that a request can report failure although its change is stored
-- [ ] Write no employer, vendor, product or internal-path name
+- [x] Apply the eight override points one by one, and tick each in the pull request description
+- [x] `AGENTS.md`: replace the section «Orders is the worked example» and its table with the six conventions and where each is shown (`Product.Add` / `Order.Place`; `Product.Discontinue` returned by `DiscontinueProductCommandHandler`; `Order.Lines`; the Catalog handler that publishes `ProductDiscontinuedModuleEvent`; `IProductCatalog` called by `PlaceOrderCommandHandler`; the Orders handler of `ProductDiscontinuedModuleEvent`)
+- [x] `AGENTS.md`: update the layout, rule 4, the list of boundary rules (R7 removed, the cycle rule added), the authentication bullet (three opt-outs) and the concurrency-token row
+- [x] `.claude/rules/system-design.md`: rewrite CQRS (query validator rule; no idempotent-retry rule), Domain model (factory checks nothing; transition method returns the reason), Events (stop at the first failure and fail the request; module events; integration events for service-to-service messaging only) and Module boundaries (service contract or module event; no cycle)
+- [x] `.claude/rules/security.md` (three opt-outs), `testing.md`, `database.md`, `performance.md`, `csharp.md` (two places on query validators): remove every retired statement
+- [x] Keep «migrations must be backward compatible» and «event handlers must be idempotent» as written. State that a request can report failure although its change is stored
+- [x] Write no employer, vendor, product or internal-path name
 
 ## Edge cases
 
@@ -142,9 +142,9 @@ Internal — no API surface.
 
 ## Definition of Done
 
-- [ ] each of the eight override points is present in the file the SAD names for it
-- [ ] the conventions table has six rows and each named type exists in the code
-- [ ] `grep -niE 'xmin|concurrency token|IDomainEventDispatchResult|SaveReportingFollowUpFailure|ReraisePlaced|caller reference|R7' AGENTS.md .claude/rules/*.md` finds nothing
-- [ ] `security.md` and `AGENTS.md` both record three opt-outs
-- [ ] every Hard Rule inlined above still holds
-- [ ] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] each of the eight override points is present in the file the SAD names for it
+- [x] the conventions table has six rows and each named type exists in the code
+- [x] `grep -niE 'xmin|concurrency token|IDomainEventDispatchResult|SaveReportingFollowUpFailure|ReraisePlaced|caller reference|R7' AGENTS.md .claude/rules/*.md` finds nothing
+- [x] `security.md` and `AGENTS.md` both record three opt-outs
+- [x] every Hard Rule inlined above still holds
+- [x] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

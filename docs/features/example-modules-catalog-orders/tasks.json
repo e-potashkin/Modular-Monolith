@@ -416,7 +416,7 @@
         ".claude/rules/csharp.md"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t18-rewrite-rule-files.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T19",

@@ -8,9 +8,9 @@ The reasoning behind the irreversible choices lives in `docs/adr/`; this file is
 ```
 src/Host/ModularMonolith.Host          HTTP host; also the migration runner (`-- migrate`)
 src/SharedKernel/*.Domain              entities, domain events, abstractions — depends on nothing
-src/SharedKernel/*.Application         CQRS contracts, pipeline behaviours, feature flags
-src/SharedKernel/*.Infrastructure      persistence, health checks, migration targets
-src/SharedKernel/*.Api                 module discovery, base controller, telemetry, start modes
+src/SharedKernel/*.Application         CQRS contracts, pipeline behaviours, event bus contracts, feature flags
+src/SharedKernel/*.Infrastructure      persistence, event dispatch and delivery, health checks, migration targets
+src/SharedKernel/*.Api                 module discovery, base controller, exception handler, telemetry, start modes
 src/SharedKernel/*.TestUtilities       shared fixtures
 src/Modules/<Module>/                  one folder per module, five projects + tests/
 shared/ModularMonolith.Contracts       the public wire contract, one folder per module;
@@ -32,8 +32,8 @@ Dockerfile, docker-compose*.yml        the image, and two compose projects
 3. **Each context's migrations-history table lives in its own schema**, under EF Core's default
    name. Two contexts in one database track their migrations independently — this was measured,
    not assumed; see `docs/adr/0004-module-owned-migrations.md`.
-4. **A module never reads another module's tables.** Cross-module data moves through a module
-   contract or an integration event.
+4. **A module never reads another module's tables.** Cross-module data moves through a service
+   contract or a module event, both in the owning module's `Contracts` project.
 5. **Two different contracts, two different places.** A module's own
    `ModularMonolith.Modules.<Module>.Contracts` is the **module-to-module** boundary, and the
    boundary suite lets a sibling module reference it. `shared/ModularMonolith.Contracts` is the
@@ -53,10 +53,8 @@ every module present — R1 every project under `src/Modules/` is a declared dep
 R2 a module's domain references neither the mediator nor the ORM (rule 8), R3 no module reaches
 into another module's internals though its contracts are open (rule 4), R4 a module's application
 project does not reference the shared kernel's Infrastructure, R5 every module source file's
-namespace matches its folder, and R7 a command handler that can save also **takes**
-`IDomainEventDispatchResult` — the save is what runs the post-commit event handlers, and nothing
-else reports one that failed. R7 checks injection, not use; a test that fails a handler on purpose
-is what proves the result is read. `SampleMarkerTests.cs` adds R6 over `src/` and `shared/` as a whole: no file
+namespace matches its folder, and R8 no two modules' `Contracts` dependencies form a cycle. The
+number 7 is retired and not reused. `SampleMarkerTests.cs` adds R6 over `src/` and `shared/` as a whole: no file
 still carries the generator's sample marker. They stopped being vacuous when the first module
 landed, and each one also has a test that fails against a deliberately broken fixture.
 
@@ -80,29 +78,32 @@ Rules 6 and 7 remain conventions that nothing checks, as does the second half of
 presentation layer could use another module's folder in the shared wire contract and no test would
 complain. A rule nothing checks is a rule that erodes.
 
-## Orders is the worked example, not a sample
+## Catalog and Orders are the worked examples, not samples
 
 The generator emits a sample headed `// SAMPLE: delete this file`, and its author deletes it. The
-Orders module is what that author's module should look like afterwards, so no file under `src/` or
-`shared/` carries the marker — boundary rule R6 (`SampleMarkerTests`) fails the build if one
-reappears, and the same rule checks that `.template/module/content/` still carries its own. **A
-freshly generated module arrives with its markers and turns that suite red until its author
-replaces the samples.** That is the rule working. The generator's own CI jobs never reach this
-suite, but the repository's build does, so a change that commits a generated module stays red
+Catalog and Orders modules are what that author's module should look like afterwards, so no file
+under `src/` or `shared/` carries the marker — boundary rule R6 (`SampleMarkerTests`) fails the
+build if one reappears, and the same rule checks that `.template/module/content/` still carries its
+own. **A freshly generated module arrives with its markers and turns that suite red until its
+author replaces the samples.** That is the rule working. The generator's own CI jobs never reach
+this suite, but the repository's build does, so a change that commits a generated module stays red
 until its samples are replaced.
 
-Five conventions are worked through rather than described. Copy these:
+Six conventions are worked through rather than described. Copy these:
 
 | Convention | Where |
 |---|---|
-| A guard predicate a handler asks, rather than a rule inlined in the handler | `Order.IsValidTransition`, called by `ConfirmOrderCommandHandler` and `CancelOrderCommandHandler` |
+| A factory that builds a valid aggregate and checks nothing | `Product.Add` and `Order.Place` |
+| A transition method whose refusal the handler returns | `Product.Discontinue`, returned by `DiscontinueProductCommandHandler` |
 | An aggregate owning a child collection | `Order.Lines`, mapped with `OwnsMany` in `OrderConfiguration` |
-| A retry-safe command | `PlaceOrderCommandHandler` — check before execute, with the unique caller reference as the backstop |
-| A transition safe when two callers race | the `xmin` concurrency token in `OrderConfiguration`, proved by `OrderRaceTests` |
-| A raised domain event reaching a handler | `DomainEventDispatchInterceptor` in the shared kernel — the Orders module registers no handler for its own events |
+| A domain event reaching a handler | `PublishProductDiscontinuedHandler` in the Catalog, which publishes `ProductDiscontinuedModuleEvent` |
+| A service contract call | `IProductCatalog`, called by `PlaceOrderCommandHandler` |
+| A module event reaching another module | `ProductDiscontinuedModuleEventHandler` in Orders |
 
-The fifth is in the shared kernel on purpose: spec §1 holds the Orders module to registering no
-handler for its own events, so the only place a raised event can be seen reaching one is there.
+A command handler holds its whole use case in one method: load, change, save once. It has no base
+class, and two handlers with the same steps repeat them. One step lives elsewhere, and it is stated
+rather than hidden: `DiscontinueProductCommandHandler` stores the change, and
+`PublishProductDiscontinuedHandler` in the same folder publishes the module event after the save.
 
 ## Conventions
 
@@ -133,11 +134,12 @@ file is the thing to correct.
 - **No authentication scheme or authorization policy is chosen here**, and for the same reason: a
   scheme and a policy are decisions of the service. The host leaves the pipeline position where a
   deployment adds its own. The shared `ApiController` carries `[Authorize]`, so every module
-  endpoint requires an authenticated caller unless it opts out. The Orders example opts out on every
-  endpoint with `[AllowAnonymous]`, by a deliberate decision: an example nobody can call teaches
-  nothing. The same decision, for the same reason, covers the sample endpoint the generator emits,
-  which its author deletes along with the sample. Those two are the whole of it among module
-  controllers; the host's health endpoints are anonymous by a separate decision and carry no
+  endpoint requires an authenticated caller unless it opts out. Three recorded opt-outs exist: the
+  Catalog example, the Orders example and the sample endpoint the generator emits. Each opts out on
+  every endpoint with `[AllowAnonymous]`, by a deliberate decision: an example nobody can call
+  teaches nothing. An author deletes the generator's opt-out along with the sample. Those three are
+  the whole of it among module controllers; the host's health endpoints are anonymous by a separate
+  decision and carry no
   module data. Anything else keeps the closed default, and `[AllowAnonymous]` is never added just
   to make a test pass.
 - **Style is enforced by the build.** StyleCop runs through `StyleCop.ruleset` at the repository
