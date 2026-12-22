@@ -9,8 +9,8 @@ files_hint: ["src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Modu
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T13 — Cancel the open orders for a discontinued product in one save
@@ -111,10 +111,10 @@ Internal — no API surface. The handler consumes `ProductDiscontinuedModuleEven
 
 ## Checklist
 
-- [ ] Add a flat `IModuleEventHandler<ProductDiscontinuedModuleEvent>`: one query for the placed orders that have a line with the product, with their lines; call `order.Cancel` on each; one `SaveChangesAsync` — `src/Modules/Orders/ModularMonolith.Modules.Orders.Application/ModuleEvents/ProductDiscontinued/`
-- [ ] Write no registration line: the kernel registers module-event handlers from the module assemblies (T1)
-- [ ] Hold no try/catch in the handler. The hosted reader logs a failure
-- [ ] Write integration tests that publish the event on the real bus and poll for the result — `src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/`; a unit test for the selection — `src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests/`
+- [x] Add a flat `IModuleEventHandler<ProductDiscontinuedModuleEvent>`: one query for the placed orders that have a line with the product, with their lines; call `order.Cancel` on each; one `SaveChangesAsync` — `src/Modules/Orders/ModularMonolith.Modules.Orders.Application/ModuleEvents/ProductDiscontinued/`
+- [x] Write no registration line: the kernel registers module-event handlers from the module assemblies (T1)
+- [x] Hold no try/catch in the handler. The hosted reader logs a failure
+- [x] Write integration tests that publish the event on the real bus and poll for the result — `src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/`; a unit test for the selection — `src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests/`
 
 ## Edge cases
 
@@ -128,10 +128,10 @@ Internal — no API surface. The handler consumes `ProductDiscontinuedModuleEven
 
 ## Definition of Done
 
-- [ ] the four-order test of AC-13 passes by polling within 5 s, with no assertion on the order of events
-- [ ] a test delivers the event twice and asserts no change on the second delivery
-- [ ] a test with a failing save asserts every order stays open and one log entry with type names only
-- [ ] a test asserts the reaction uses one save for all the orders
-- [ ] the handler has no base class and no catch
-- [ ] every Hard Rule inlined above still holds
-- [ ] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] the four-order test of AC-13 passes by polling within 5 s, with no assertion on the order of events
+- [x] a test delivers the event twice and asserts no change on the second delivery
+- [x] a test with a failing save asserts every order stays open and one log entry with type names only
+- [x] a test asserts the reaction uses one save for all the orders
+- [x] the handler has no base class and no catch
+- [x] every Hard Rule inlined above still holds
+- [x] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

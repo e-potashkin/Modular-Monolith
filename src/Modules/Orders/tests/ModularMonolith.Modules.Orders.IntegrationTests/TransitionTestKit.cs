@@ -26,9 +26,16 @@ internal static class TransitionTestKit
     ];
 
     /// <summary>Stores an order in <paramref name="status"/>, written by a context of its own with the aggregate's own methods.</summary>
-    public static async Task<Guid> SeedAsync(OrderStatus status, CancellationToken cancellationToken)
+    public static Task<Guid> SeedAsync(OrderStatus status, CancellationToken cancellationToken) =>
+        SeedAsync(status, SeedLines, cancellationToken);
+
+    /// <summary>Stores an order in <paramref name="status"/> that carries <paramref name="lines"/>.</summary>
+    public static async Task<Guid> SeedAsync(
+        OrderStatus status,
+        IReadOnlyCollection<OrderLine> lines,
+        CancellationToken cancellationToken)
     {
-        var order = Order.Place(SeedLines, Earlier);
+        var order = Order.Place(lines, Earlier);
         if (status == OrderStatus.Confirmed)
         {
             order.Confirm(Earlier);

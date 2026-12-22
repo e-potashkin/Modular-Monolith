@@ -305,7 +305,7 @@
         "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t13-cancel-open-orders-reaction.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T14",
