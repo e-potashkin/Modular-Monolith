@@ -703,7 +703,7 @@
         ".template/module/verify/verify-template-engine.sh"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t33-make-the-verify-scripts-deterministic.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T34",

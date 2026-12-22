@@ -117,12 +117,14 @@ echo "    ok: both paths of the rename are listed"
 
 step "No changed paths at all runs everything"
 expect true true ""
-printf '' | bash "$SCRIPT" | grep -q '^code=true$' || fail "empty stdin did not run everything"
-printf '' | bash "$SCRIPT" | grep -q '^generator=true$' || fail "empty stdin did not run the generator checks"
+out="$(printf '' | bash "$SCRIPT")"
+grep -q '^code=true$' <<<"$out" || fail "empty stdin did not run everything"
+grep -q '^generator=true$' <<<"$out" || fail "empty stdin did not run the generator checks"
 echo "    ok: an unresolved set runs everything"
 
 step "Paths arrive on stdin as well as in arguments"
-printf 'src/Modules/Orders/Order.cs\n' | bash "$SCRIPT" | grep -q '^generator=false$' \
+out="$(printf 'src/Modules/Orders/Order.cs\n' | bash "$SCRIPT")"
+grep -q '^generator=false$' <<<"$out" \
   || fail "stdin form did not classify a module-only change"
 echo "    ok: stdin form agrees with the argument form"
 

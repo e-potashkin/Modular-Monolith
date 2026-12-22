@@ -53,7 +53,7 @@ run() { # args...  -> sets OUT and CODE, never aborts
   OUT="$(cd "$W" && bash .template/module/create-module.sh "$@" 2>&1)"; CODE=$?
   set -e
 }
-contains() { printf '%s' "$OUT" | grep -Eiq -- "$1"; }
+contains() { grep -Eiq -- "$1" <<<"$OUT"; }
 
 expect_refusal() { # label expected_code message_regex [args...]
   local label="$1" code="$2" rx="$3"; shift 3

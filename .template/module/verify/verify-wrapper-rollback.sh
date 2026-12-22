@@ -70,7 +70,9 @@ run() { # args...  -> sets OUT and CODE, never aborts; honours env assignments m
   OUT="$(cd "$W" && bash .template/module/create-module.sh "$@" 2>&1)"; CODE=$?
   set -e
 }
-contains() { printf '%s' "$OUT" | grep -Eiq -- "$1"; }
+# A here-string, not a pipe: grep -q stops at the first match, and under pipefail the writer it
+# cuts off would turn that match into a failure.
+contains() { grep -Eiq -- "$1" <<<"$OUT"; }
 
 SLNX_REL="ModularMonolith.slnx"
 HOST_REL="src/Host/ModularMonolith.Host/ModularMonolith.Host.csproj"
@@ -96,7 +98,7 @@ for t in $TESTS; do
   grep -Eq "<Project[[:space:]]+Path=\"src/Modules/Orders/tests/$PREFIX.$t/$PREFIX.$t.csproj\"" "$W/$SLNX_REL" \
     || fail "the solution does not list the $t test project"
 done
-grep -E '<ProjectReference' "$W/$HOST_REL" | grep -Eq "Modules[\\/]Orders[\\/]$PREFIX.Api[\\/]$PREFIX.Api.csproj" \
+grep -Eq "<ProjectReference.*Modules[\\/]Orders[\\/]$PREFIX.Api[\\/]$PREFIX.Api.csproj" "$W/$HOST_REL" \
   || fail "the host project has no ProjectReference to the module's Api project"
 [ "$before_sln" != "$(shasum "$W/$SLNX_REL")" ] || fail "the solution file is unchanged after a successful run"
 [ "$before_host" != "$(shasum "$W/$HOST_REL")" ] || fail "the host project file is unchanged after a successful run"
@@ -106,19 +108,19 @@ step "Exit 0: the output lists every created file, both changed files and the el
 created="$(comm -13 <(printf '%s\n' "$before_files") <(printf '%s\n' "$after_files"))"
 [ -n "$created" ] || fail "no file was created"
 while IFS= read -r f; do
-  printf '%s' "$OUT" | grep -Fq -- "$f" || fail "the output does not list the created file $f"
+  grep -Fq -- "$f" <<<"$OUT" || fail "the output does not list the created file $f"
 done <<<"$created"
-printf '%s' "$OUT" | grep -Fq -- "$SLNX_REL" || fail "the output does not list the changed file $SLNX_REL"
+grep -Fq -- "$SLNX_REL" <<<"$OUT" || fail "the output does not list the changed file $SLNX_REL"
 # One figure, with nothing excluded from it. The generator no longer restores packages or builds
 # anything — creating the module's migration was the only step that did, and it is the author's
 # job now — so the §6 target "<= 30 s excluding package restore" is measured by the whole run.
-printf '%s' "$OUT" | grep -Eq '^Elapsed: [0-9]+s$' \
+grep -Eq '^Elapsed: [0-9]+s$' <<<"$OUT" \
   || fail "the elapsed line is not a single figure. Output: $OUT"
-printf '%s' "$OUT" | grep -Fq "create the module's first migration" \
+grep -Fq "create the module's first migration" <<<"$OUT" \
   || fail "the output does not tell the author to create the module's first migration"
-printf '%s' "$OUT" | grep -Fq 'dotnet ef migrations add InitialCreate' \
+grep -Fq 'dotnet ef migrations add InitialCreate' <<<"$OUT" \
   || fail "the output does not give the command that creates the first migration"
-printf '%s' "$OUT" | grep -Fq -- "$HOST_REL" || fail "the output does not list the changed file $HOST_REL"
+grep -Fq -- "$HOST_REL" <<<"$OUT" || fail "the output does not list the changed file $HOST_REL"
 contains '[0-9]+(\.[0-9]+)?[[:space:]]*(ms|s|sec|seconds)([^a-z]|$)' || fail "the output does not state the elapsed time. Output: $OUT"
 echo "    ok: $(printf '%s\n' "$created" | wc -l | tr -d ' ') created files, 2 changed files, elapsed time"
 

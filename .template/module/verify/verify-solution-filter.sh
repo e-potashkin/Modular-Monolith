@@ -125,7 +125,7 @@ grep -q 'Billing' "$SLNF" && fail "the Orders filter mentions Billing"
 decoy_ok || fail "the pre-existing Something.slnf was changed by a successful run"
 
 step "Success: the filter path appears in the Created: output"
-printf '%s' "$OUT" | grep -Fq -- "solution-filters/Orders.slnf" || fail "the output does not list solution-filters/Orders.slnf. Output: $OUT"
+grep -Fq -- "solution-filters/Orders.slnf" <<<"$OUT" || fail "the output does not list solution-filters/Orders.slnf. Output: $OUT"
 echo "    ok: listed in the output"
 
 step "Success: dotnet build and dotnet test work on the filter"

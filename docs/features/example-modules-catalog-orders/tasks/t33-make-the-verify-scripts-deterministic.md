@@ -9,8 +9,8 @@ files_hint: [".template/module/verify/verify-wrapper-rollback.sh", ".template/mo
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T33 — Read script output without a pipe in the generator's verify scripts
@@ -38,5 +38,5 @@ None. The finding touches no acceptance criterion.
 
 ## Definition of Done
 
-- [ ] No verify script pipes into grep -q, and all eight scripts pass.
-- [ ] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] No verify script pipes into grep -q, and all eight scripts pass.
+- [x] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

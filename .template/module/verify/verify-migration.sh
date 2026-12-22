@@ -105,7 +105,8 @@ MIG="$(find "$MIG_DIR" -name '*_InitialCreate.cs' ! -name '*.Designer.cs' -print
 
 step "Compare the emitted Up against the DDL the sample entity maps to"
 UP="$(sed -n '/protected override void Up/,/protected override void Down/p' "$MIG")"
-has() { printf '%s' "$UP" | tr -s ' \n' ' ' | grep -Eq -- "$1" || fail "emitted Up lacks: $2"; }
+FLAT_UP="$(tr -s ' \n' ' ' <<<"$UP")"
+has() { grep -Eq -- "$1" <<<"$FLAT_UP" || fail "emitted Up lacks: $2"; }
 has 'EnsureSchema\( name: "orders"' 'EnsureSchema for schema "orders"'
 has 'CreateTable\( name: "orders", schema: "orders"' 'CreateTable name "orders" in schema "orders"'
 has 'Id = table\.Column<Guid>\(type: "uuid", nullable: false\)' 'Id as uuid, not null'

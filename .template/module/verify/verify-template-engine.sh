@@ -31,7 +31,7 @@ dotnet new install "$TEMPLATE" >"$SCRATCH/install.log" 2>&1 \
   || { cat "$SCRATCH/install.log" >&2; fail "dotnet new install failed (is $TEMPLATE/.template.config/template.json present and valid?)"; }
 INSTALLED=1
 [ -f "$TEMPLATE/.template.config/template.json" ] || { cat "$SCRATCH/install.log" >&2; fail "no template manifest: $TEMPLATE/.template.config/template.json does not exist, so the install registered nothing"; }
-dotnet new list "$SHORTNAME" 2>/dev/null | grep -q "$SHORTNAME" || fail "template short name '$SHORTNAME' is not registered after install"
+grep -q "$SHORTNAME" <<<"$(dotnet new list "$SHORTNAME" 2>/dev/null)" || fail "template short name '$SHORTNAME' is not registered after install"
 
 # A solution file the add-to-solution post action would pick up, plus a sentinel to detect writes.
 WORK="$SCRATCH/work"
@@ -125,7 +125,7 @@ while IFS= read -r f; do EXAMPLES+=("$f"); done < <(
     -not -name 'IUnitOfWork.cs' | sort)
 [ "${#EXAMPLES[@]}" -gt 0 ] || fail "no example source files found: the example slice is missing"
 for f in "${EXAMPLES[@]}"; do
-  head -n 1 "$f" | grep -Eiq '^//.*sample.*delete' \
+  grep -Eiq '^//.*sample.*delete' <<<"$(head -n 1 "$f")" \
     || fail "example file lacks a 'sample to delete' first-line marker: ${f#"$WORK/out1"/}"
 done
 echo "    ok: ${#EXAMPLES[@]} example files, each marked as a sample to delete"

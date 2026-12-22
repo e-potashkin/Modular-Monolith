@@ -215,18 +215,18 @@ echo "    ok: the tracked tree is untouched"
 [ ! -s "$DOCKER_LOG" ] || fail "the job body called docker: $(cat "$DOCKER_LOG")"
 echo "    ok: docker was never called"
 
-printf '%s' "$OUT" | grep -Eq "ModularMonolith\.Modules\.[A-Za-z0-9]+\.UnitTests" \
+grep -Eq "ModularMonolith\.Modules\.[A-Za-z0-9]+\.UnitTests" <<<"$OUT" \
   || fail "the output shows no run of the generated module's UnitTests. Output tail: $(printf '%s' "$OUT" | tail -15)"
-printf '%s' "$OUT" | grep -Eiq "(passed|succeeded)" \
+grep -Eiq "(passed|succeeded)" <<<"$OUT" \
   || fail "the output reports no passing tests"
 echo "    ok: a module was generated, built, and its no-dependency suites ran"
 
 step "The job body builds the host with the module, proves discovery, and checks formatting"
-printf '%s' "$OUT" | grep -q "Build the whole solution, host included" \
+grep -q "Build the whole solution, host included" <<<"$OUT" \
   || fail "the job body does not build the whole solution, so a host that cannot compile with the module would pass"
-printf '%s' "$OUT" | grep -q "dependency manifest lists the generated module" \
+grep -q "dependency manifest lists the generated module" <<<"$OUT" \
   || fail "the job body does not check that the host's dependency manifest lists the module (discovery, ADR-0002)"
-printf '%s' "$OUT" | grep -q "Check the generated module's formatting" \
+grep -q "Check the generated module's formatting" <<<"$OUT" \
   || fail "the job body does not check the generated module's formatting"
 echo "    ok: host build, discovery and formatting are all exercised"
 
@@ -250,7 +250,7 @@ grep -q "aggregate.Raise(" "$REPO/.template/module/content/src/Modules/ModuleNam
 
 set +e; NOUT="$(cd "$SCRATCH/broken" && PATH="$SHIM:$PATH" bash "$SCRATCH/broken/$JOB_SCRIPT_REL" 2>&1)"; NCODE=$?; set -e
 [ "$NCODE" != 0 ] || fail "the job body exited 0 although the shared kernel no longer offers what the template calls"
-printf '%s' "$NOUT" | grep -Eq "error CS|Raise" \
+grep -Eq "error CS|Raise" <<<"$NOUT" \
   || fail "the job body failed (exit $NCODE) but not on the template's compile error. Output tail: $(printf '%s' "$NOUT" | tail -15)"
 echo "    ok: exit $NCODE, compile error reported"
 
