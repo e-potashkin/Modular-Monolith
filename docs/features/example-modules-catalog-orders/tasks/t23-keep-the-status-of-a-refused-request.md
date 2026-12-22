@@ -9,8 +9,8 @@ files_hint: ["src/SharedKernel/ModularMonolith.SharedKernel.Api/ErrorHandling/Un
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T23 — Keep the 4xx status of a request the server refuses to read
@@ -51,5 +51,5 @@ No DB changes.
 
 ## Definition of Done
 
-- [ ] A BadHttpRequestException with status 413 answers 413 with the fixed text and logs no error; every other exception still answers 500; ADR-0004 records the exception.
-- [ ] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] A BadHttpRequestException with status 413 answers 413 with the fixed text and logs no error; every other exception still answers 500; ADR-0004 records the exception.
+- [x] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

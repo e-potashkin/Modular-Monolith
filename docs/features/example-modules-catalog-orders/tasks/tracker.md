@@ -30,7 +30,7 @@
 | T20 | Fail the build when a retired term reappears | tests | Eugene Potashkin | S | T13, T15, T18, T19 | done | COMMIT |
 | T21 | Dispatch domain events after the commit even when the caller has gone | infra | Eugene Potashkin | M | — | done | COMMIT |
 | T22 | Run each module-event handler in a scope of its own | infra | Eugene Potashkin | M | — | done | COMMIT |
-| T23 | Keep the 4xx status of a request the server refuses to read | ports | Eugene Potashkin | S | — | in_progress | RED |
+| T23 | Keep the 4xx status of a request the server refuses to read | ports | Eugene Potashkin | S | — | done | COMMIT |
 | T24 | Answer 400 to a missing price, a missing product, a null line and a NUL character | app | Eugene Potashkin | M | — | todo | — |
 | T25 | Run the tests when AGENTS.md or a rule file changes | infra | Eugene Potashkin | S | — | todo | — |
 | T26 | Prove that a refused request makes no database round trip | tests | Eugene Potashkin | S | — | todo | — |

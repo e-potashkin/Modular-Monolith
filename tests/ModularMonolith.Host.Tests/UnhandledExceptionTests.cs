@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -36,6 +38,21 @@ public sealed class UnhandledExceptionTests
         await Assert.That(log.Exceptions.Single().Message).Contains("DefaultChallengeScheme");
     }
 
+    /// <summary>
+    /// The server refused the request, so the fault is the caller's: the status says so, and the
+    /// log holds no error that an anonymous caller could fill it with.
+    /// </summary>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task A_request_the_server_refuses_to_read_keeps_its_4xx_status_and_logs_no_error()
+    {
+        var (response, log) = await GetAsync("api/v1/faulty/oversized");
+
+        await AssertFixedBodyAsync(response, HttpStatusCode.RequestEntityTooLarge);
+        await Assert.That(log.Exceptions).IsEmpty();
+        await Assert.That(log.Levels).IsEquivalentTo([LogLevel.Information]);
+    }
+
     private static async Task<(HttpResponseMessage Response, ExceptionLog Log)> GetAsync(string path)
     {
         var log = new ExceptionLog();
@@ -53,9 +70,11 @@ public sealed class UnhandledExceptionTests
         return (response, log);
     }
 
-    private static async Task AssertFixedBodyAsync(HttpResponseMessage response)
+    private static async Task AssertFixedBodyAsync(
+        HttpResponseMessage response,
+        HttpStatusCode status = HttpStatusCode.InternalServerError)
     {
-        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.InternalServerError);
+        await Assert.That(response.StatusCode).IsEqualTo(status);
         await Assert.That(response.Content.Headers.ContentType!.MediaType).IsEqualTo("application/problem+json");
 
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -65,7 +84,7 @@ public sealed class UnhandledExceptionTests
         await Assert.That(fields).IsEquivalentTo(new Dictionary<string, string>
         {
             ["title"] = "An unexpected error occurred.",
-            ["status"] = "500",
+            ["status"] = ((int)status).ToString(CultureInfo.InvariantCulture),
             ["code"] = "Server.UnexpectedFailure",
         });
     }
@@ -75,6 +94,8 @@ public sealed class UnhandledExceptionTests
         private readonly List<Exception> _exceptions = [];
 
         public IReadOnlyList<Exception> Exceptions => _exceptions;
+
+        public List<LogLevel> Levels { get; } = [];
 
         public IDisposable? BeginScope<TState>(TState state)
             where TState : notnull => null;
@@ -88,6 +109,7 @@ public sealed class UnhandledExceptionTests
             Exception? exception,
             Func<TState, Exception?, string> formatter)
         {
+            Levels.Add(logLevel);
             if (exception is not null)
             {
                 _exceptions.Add(exception);
@@ -108,6 +130,13 @@ public sealed class FaultyController : ApiController
     [HttpGet]
     [AllowAnonymous]
     public IActionResult Get() => throw new InvalidOperationException(Message);
+
+    /// <summary>Fails as the server does when a body is over its size limit. The test server sets no limit.</summary>
+    /// <returns>Never.</returns>
+    [HttpGet("oversized")]
+    [AllowAnonymous]
+    public IActionResult Oversized() =>
+        throw new BadHttpRequestException(Message, StatusCodes.Status413PayloadTooLarge);
 
     /// <summary>Inherits the closed default.</summary>
     /// <returns>An empty success, for an authenticated caller only.</returns>

@@ -510,7 +510,7 @@
         "tests/ModularMonolith.Host.Tests/UnhandledExceptionTests.cs"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t23-keep-the-status-of-a-refused-request.md",
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": "T24",
