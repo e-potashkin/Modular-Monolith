@@ -9,8 +9,8 @@ files_hint: ["tests/ModularMonolith.Host.Tests"]
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T16 — Prove both crossings and the migration pass end to end through the host
@@ -134,12 +134,12 @@ No DB changes. The tests read three schemas: `core`, `catalog` and `orders`, eac
 
 ## Checklist
 
-- [ ] Add a host fixture that runs the real host with both modules against one Testcontainers database, migrated by the migration pass — `tests/ModularMonolith.Host.Tests/`
-- [ ] AC-13: add two products; place two orders with product A, one more with A and confirm it, one with product B only; discontinue A; poll until the first two are cancelled; assert the other two are unchanged
-- [ ] AC-13b: replace the Orders reaction with a handler that throws (test registration); discontinue; assert 204, the product is discontinued, every open order stays open after the wait, and one log entry with type names only
-- [ ] AC-08 end to end: place an order that names an unknown product and a discontinued one; assert the 409 body
-- [ ] AC-19: run the migration pass on an empty database; assert `core` is prepared first, then `catalog` and `orders`, each with its own history table
-- [ ] Assert the readiness probe's dependency count is unchanged, and that every call above succeeds without credentials
+- [x] Add a host fixture that runs the real host with both modules against one Testcontainers database, migrated by the migration pass — `tests/ModularMonolith.Host.Tests/`
+- [x] AC-13: add two products; place two orders with product A, one more with A and confirm it, one with product B only; discontinue A; poll until the first two are cancelled; assert the other two are unchanged
+- [x] AC-13b: replace the Orders reaction with a handler that throws (test registration); discontinue; assert 204, the product is discontinued, every open order stays open after the wait, and one log entry with type names only
+- [x] AC-08 end to end: place an order that names an unknown product and a discontinued one; assert the 409 body
+- [x] AC-19: run the migration pass on an empty database; assert `core` is prepared first, then `catalog` and `orders`, each with its own history table
+- [x] Assert the readiness probe's dependency count is unchanged, and that every call above succeeds without credentials
 
 ## Edge cases
 
@@ -153,10 +153,10 @@ No DB changes. The tests read three schemas: `core`, `catalog` and `orders`, eac
 
 ## Definition of Done
 
-- [ ] the AC-13 test passes by polling within 5 s
-- [ ] the AC-13b test asserts 204, the stored product status, the open orders and the log entry
-- [ ] the migration-pass test asserts three schemas and three history tables, with `core` first
-- [ ] the readiness dependency count equals the count before this feature
-- [ ] no test asserts the order of the HTTP answer and the reaction
-- [ ] every Hard Rule inlined above still holds
-- [ ] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] the AC-13 test passes by polling within 5 s
+- [x] the AC-13b test asserts 204, the stored product status, the open orders and the log entry
+- [x] the migration-pass test asserts three schemas and three history tables, with `core` first
+- [x] the readiness dependency count equals the count before this feature
+- [x] no test asserts the order of the HTTP answer and the reaction
+- [x] every Hard Rule inlined above still holds
+- [x] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

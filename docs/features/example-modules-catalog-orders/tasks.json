@@ -364,7 +364,7 @@
         "tests/ModularMonolith.Host.Tests"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t16-cross-module-end-to-end.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T17",
