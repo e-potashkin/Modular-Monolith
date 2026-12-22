@@ -9,8 +9,8 @@ files_hint: [".github/scripts/classify-changes.sh", ".template/module/verify/ver
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T25 — Run the tests when AGENTS.md or a rule file changes
@@ -67,5 +67,5 @@ No DB changes.
 
 ## Definition of Done
 
-- [ ] The classifier answers code=true and generator=false for AGENTS.md and .claude/rules/*, and verify-change-classifier.sh asserts it.
-- [ ] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] The classifier answers code=true and generator=false for AGENTS.md and .claude/rules/*, and verify-change-classifier.sh asserts it.
+- [x] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

@@ -58,6 +58,11 @@ else
       docs/features/*/contracts/*)
         CODE=true
         ;;
+      # The rule set is prose that a test reads: RetiredTermsTests searches these files for removed
+      # machinery and ModuleShapeTests reads the conventions table in AGENTS.md.
+      AGENTS.md|.claude/rules/*)
+        CODE=true
+        ;;
       # Prose and editor settings. They reach no build.
       docs/*|.claude/*|.vscode/*|.idea/*)
         ;;

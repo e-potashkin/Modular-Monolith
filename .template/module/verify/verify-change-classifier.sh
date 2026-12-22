@@ -72,12 +72,16 @@ expect true false \
   docs/features/orders-write-side/contracts/openapi.yaml \
   docs/features/orders-write-side/spec.md
 
+step "AGENTS.md and the rule files are build inputs, because the architecture suite reads them"
+expect true false AGENTS.md
+expect true false .claude/rules/testing.md
+expect true false .claude/rules/system-design.md README.md
+
 step "Prose and editor settings reach no build"
+expect false false .claude/settings.json
 expect false false README.md
 expect false false .gitignore
-expect false false AGENTS.md
 expect false false docs/architecture-map.md
-expect false false .claude/rules/testing.md
 expect false false docs/adr/0001-one-deployable-several-modules.md .vscode/settings.json
 expect false false docs/features/orders-write-side/spec.md
 expect false false docs/features/orders-write-side/sad.md

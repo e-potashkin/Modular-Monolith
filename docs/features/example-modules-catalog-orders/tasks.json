@@ -546,7 +546,7 @@
         ".claude/rules/testing.md"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t25-build-on-a-rule-file-change.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T26",
