@@ -9,8 +9,8 @@ files_hint: [".github/workflows/ci.yml", ".template/module/verify/verify-change-
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T30 — Run the tests when a build input is renamed to a prose path
@@ -67,5 +67,5 @@ No DB changes.
 
 ## Definition of Done
 
-- [ ] The changed-path list holds the old and the new path of a rename, and verify-change-classifier.sh runs the workflow's own command over a renamed AGENTS.md to prove it.
-- [ ] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] The changed-path list holds the old and the new path of a rename, and verify-change-classifier.sh runs the workflow's own command over a renamed AGENTS.md to prove it.
+- [x] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

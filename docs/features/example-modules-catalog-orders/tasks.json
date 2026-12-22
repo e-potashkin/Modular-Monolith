@@ -648,7 +648,7 @@
         ".template/module/verify/verify-change-classifier.sh"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t30-count-both-paths-of-a-rename.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T31",

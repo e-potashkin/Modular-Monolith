@@ -96,6 +96,25 @@ expect true true some/new/top-level/thing.cs
 expect true true NuGet.config
 expect true true ModularMonolith.slnx
 
+step "A rename counts under its old path too, so moving a build input into docs/ runs the tests"
+# The workflow's own command runs here, not a copy of it: the flag that lists both paths is what
+# this step checks.
+LIST_CMD="$(sed -n 's/^ *\(git diff --name-only .*\) > changed\.txt$/\1/p' "$REPO/.github/workflows/ci.yml")"
+[ -n "$LIST_CMD" ] || fail "test setup: ci.yml no longer lists the changed paths with git diff --name-only"
+SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/verify-change-classifier.XXXXXX")"
+trap 'rm -rf "$SCRATCH"' EXIT
+scratch_git() { git -C "$SCRATCH" -c user.name=verify -c user.email=verify@example.invalid -c commit.gpgsign=false "$@"; }
+scratch_git init -q
+scratch_git config diff.renames true
+mkdir "$SCRATCH/docs"
+cp "$REPO/AGENTS.md" "$SCRATCH/AGENTS.md"
+scratch_git add -A && scratch_git commit -qm base
+scratch_git mv AGENTS.md docs/AGENTS.md && scratch_git commit -qm rename
+renamed="$(cd "$SCRATCH" && BASE_SHA=HEAD~1 HEAD_SHA=HEAD bash -c "$LIST_CMD")"
+out="$(bash "$SCRIPT" <<<"$renamed")"
+[ "$(sed -n 's/^code=//p' <<<"$out")" = true ] || fail "a renamed AGENTS.md skips the test job. Listed paths: $renamed"
+echo "    ok: both paths of the rename are listed"
+
 step "No changed paths at all runs everything"
 expect true true ""
 printf '' | bash "$SCRIPT" | grep -q '^code=true$' || fail "empty stdin did not run everything"

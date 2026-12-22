@@ -37,7 +37,7 @@
 | T27 | Pin the price snapshot across the modules and the Catalog's published contract | tests | Eugene Potashkin | M | T24 | done | COMMIT |
 | T28 | Catch every spelling of a retired term and correct the kernel example | tests | Eugene Potashkin | S | — | done | COMMIT |
 | T29 | Correct the documents and comments the code outgrew | docs | Eugene Potashkin | M | T21, T22, T23, T24, T25, T26, T27, T28 | done | COMMIT |
-| T30 | Run the tests when a build input is renamed to a prose path | infra | Eugene Potashkin | S | — | todo | — |
+| T30 | Run the tests when a build input is renamed to a prose path | infra | Eugene Potashkin | S | — | done | COMMIT |
 | T31 | Refuse a missing moment and a NUL character in the generator's sample | app | Eugene Potashkin | S | — | todo | — |
 | T32 | Catch the close spellings of a retired term | tests | Eugene Potashkin | S | — | todo | — |
 | T33 | Read script output without a pipe in the generator's verify scripts | infra | Eugene Potashkin | S | T30 | todo | — |
