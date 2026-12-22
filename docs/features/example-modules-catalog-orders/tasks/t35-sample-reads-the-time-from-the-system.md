@@ -9,8 +9,8 @@ files_hint: [".template/module/content/shared/ModularMonolith.Contracts/ModuleNa
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T35 — Read the sample's moment from TimeProvider instead of the request
@@ -46,5 +46,5 @@ No DB changes.
 
 ## Definition of Done
 
-- [ ] In a generated module, the request and the command carry no moment, the handler stores the time TimeProvider gives, and a test proves it.
-- [ ] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] In a generated module, the request and the command carry no moment, the handler stores the time TimeProvider gives, and a test proves it.
+- [x] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

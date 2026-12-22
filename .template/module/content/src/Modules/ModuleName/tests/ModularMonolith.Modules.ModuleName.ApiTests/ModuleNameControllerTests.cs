@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using ModularMonolith.Contracts.ModuleName.Requests;
 using ModularMonolith.Contracts.ModuleName.Responses;
 using ModularMonolith.Modules.ModuleName.Api.Controllers.V1;
@@ -19,7 +20,9 @@ namespace ModularMonolith.Modules.ModuleName.ApiTests;
 /// </summary>
 public sealed class ModuleNameControllerTests
 {
-    private static PlaceEntityNameRequest Valid => new("item-1", DateTimeOffset.UtcNow);
+    private static readonly DateTimeOffset Now = new(2026, 11, 27, 10, 15, 0, TimeSpan.Zero);
+
+    private static PlaceEntityNameRequest Valid => new("item-1");
 
     [Test]
     public async Task The_operation_answers_when_no_authentication_scheme_is_configured()
@@ -53,7 +56,7 @@ public sealed class ModuleNameControllerTests
 
         var response = await host.Client.PostAsJsonAsync(
             "api/v1/modulename",
-            new PlaceEntityNameRequest(string.Empty, DateTimeOffset.UtcNow));
+            new PlaceEntityNameRequest(string.Empty));
         var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
@@ -61,19 +64,23 @@ public sealed class ModuleNameControllerTests
         host.Repository.DidNotReceive().Add(Arg.Any<EntityName>());
     }
 
-    /// <summary>A missing moment must not be stored as the first day of year 1.</summary>
+    /// <summary>The placement moment is the system's. The caller neither sends one nor changes it.</summary>
+    /// <param name="json">The body of the request.</param>
     /// <returns>The running test.</returns>
     [Test]
-    public async Task A_request_without_the_moment_is_refused_and_names_the_field()
+    [Arguments("""{"name":"item-1"}""")]
+    [Arguments("""{"name":"item-1","placedOn":"2020-01-01T10:00:00+02:00"}""")]
+    public async Task The_stored_moment_is_the_systems_whatever_the_caller_sends(string json)
     {
-        await using var host = await ModuleNameApiHost.StartAsync(withAuthenticationScheme: true);
+        await using var host = await ModuleNameApiHost.StartAsync(
+            withAuthenticationScheme: true,
+            services => services.AddSingleton<TimeProvider>(new FixedTimeProvider(Now)));
+        using var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
 
-        var response = await host.Client.PostAsJsonAsync("api/v1/modulename", new { name = "item-1" });
-        var problem = await response.Content.ReadAsStringAsync();
+        var response = await host.Client.PostAsync("api/v1/modulename", content);
 
-        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
-        await Assert.That(problem).Contains("placedOn");
-        host.Repository.DidNotReceive().Add(Arg.Any<EntityName>());
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        host.Repository.Received(1).Add(Arg.Is<EntityName>(stored => stored.PlacedOn == Now));
     }
 
     [Test]
@@ -88,5 +95,10 @@ public sealed class ModuleNameControllerTests
         var onBase = typeof(ApiController).GetCustomAttributes(typeof(AuthorizeAttribute), inherit: true);
 
         await Assert.That(onBase).IsNotEmpty();
+    }
+
+    private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 }

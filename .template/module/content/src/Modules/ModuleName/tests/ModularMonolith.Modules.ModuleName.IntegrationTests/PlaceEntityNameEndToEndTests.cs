@@ -44,7 +44,7 @@ public sealed class PlaceEntityNameEndToEndTests
 
         var response = await host.Client.PostAsJsonAsync(
             "api/v1/modulename",
-            new PlaceEntityNameRequest("item-1", DateTimeOffset.UtcNow),
+            new PlaceEntityNameRequest("item-1"),
             cancellationToken);
         var body = await response.Content.ReadFromJsonAsync<PlaceEntityNameResponse>(cancellationToken);
 

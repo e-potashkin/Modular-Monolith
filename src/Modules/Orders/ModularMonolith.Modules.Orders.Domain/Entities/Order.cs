@@ -23,7 +23,7 @@ public sealed class Order : AggregateRoot
     {
     }
 
-    /// <summary>When the order was placed. The value keeps its offset.</summary>
+    /// <summary>When the order was placed, in UTC.</summary>
     public DateTimeOffset PlacedOn { get; private set; }
 
     /// <summary>Where the order stands in its lifecycle.</summary>

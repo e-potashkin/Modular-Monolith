@@ -758,7 +758,7 @@
         "src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Entities/Order.cs"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t35-sample-reads-the-time-from-the-system.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T36",

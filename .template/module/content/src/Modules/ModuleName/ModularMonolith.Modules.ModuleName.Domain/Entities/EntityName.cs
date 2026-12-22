@@ -28,7 +28,7 @@ public sealed class EntityName : AggregateRoot
     /// <summary>The item's name. Two items may share one.</summary>
     public string Name { get; private set; }
 
-    /// <summary>When the item was placed. The value keeps its offset.</summary>
+    /// <summary>When the item was placed, in UTC.</summary>
     public DateTimeOffset PlacedOn { get; private set; }
 
     /// <summary>Whether the item is closed. Closed is final.</summary>

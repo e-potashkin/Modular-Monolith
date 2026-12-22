@@ -31,10 +31,11 @@ public sealed class PlaceEntityNamePersistenceTests
         await using var context = ModuleNameDatabase.NewContext();
         var handler = new PlaceEntityNameCommandHandler(
             new Repository<EntityName>(context),
-            context);
-        var placedOn = DateTimeOffset.UtcNow;
+            context,
+            TimeProvider.System);
+        var before = DateTimeOffset.UtcNow;
 
-        var result = await handler.Handle(new PlaceEntityNameCommand("item-1", placedOn), cancellationToken);
+        var result = await handler.Handle(new PlaceEntityNameCommand("item-1"), cancellationToken);
 
         await using var reading = ModuleNameDatabase.NewContext();
         var stored = await reading.Set<EntityName>().SingleAsync();
@@ -42,7 +43,8 @@ public sealed class PlaceEntityNamePersistenceTests
         await Assert.That(result.IsError).IsFalse();
         await Assert.That(stored.Id).IsEqualTo(result.Value);
         await Assert.That(stored.Name).IsEqualTo("item-1");
-        await Assert.That(stored.PlacedOn.ToUnixTimeMilliseconds()).IsEqualTo(placedOn.ToUnixTimeMilliseconds());
+        await Assert.That(stored.PlacedOn.ToUnixTimeMilliseconds())
+            .IsBetween(before.ToUnixTimeMilliseconds(), DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
     }
 
     [Test]

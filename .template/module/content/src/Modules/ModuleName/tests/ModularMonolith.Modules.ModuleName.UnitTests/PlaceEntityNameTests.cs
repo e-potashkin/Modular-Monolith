@@ -13,21 +13,21 @@ namespace ModularMonolith.Modules.ModuleName.UnitTests;
 
 public sealed class PlaceEntityNameTests
 {
-    private static readonly DateTimeOffset PlacedOn = new(2026, 11, 27, 10, 15, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset Now = new(2026, 11, 27, 10, 15, 0, TimeSpan.Zero);
 
     [Test]
     public async Task Valid_command_returns_the_new_identifier_and_stores_a_v7_aggregate(CancellationToken cancellationToken)
     {
         var (sender, repository, unitOfWork) = Build();
 
-        ErrorOr<Guid> result = await sender.Send(new PlaceEntityNameCommand("item-1", PlacedOn), cancellationToken);
+        ErrorOr<Guid> result = await sender.Send(new PlaceEntityNameCommand("item-1"), cancellationToken);
 
         await Assert.That(result.IsError).IsFalse();
         var stored = repository.Added.Single();
         await Assert.That(result.Value).IsEqualTo(stored.Id);
         await Assert.That(stored.Id.Version).IsEqualTo(7);
         await Assert.That(stored.Name).IsEqualTo("item-1");
-        await Assert.That(stored.PlacedOn).IsEqualTo(PlacedOn);
+        await Assert.That(stored.PlacedOn).IsEqualTo(Now);
         await Assert.That(unitOfWork.Saves).IsEqualTo(1);
     }
 
@@ -38,7 +38,7 @@ public sealed class PlaceEntityNameTests
     {
         var (sender, repository, unitOfWork) = Build();
 
-        ErrorOr<Guid> result = await sender.Send(new PlaceEntityNameCommand(name, PlacedOn), cancellationToken);
+        ErrorOr<Guid> result = await sender.Send(new PlaceEntityNameCommand(name), cancellationToken);
 
         await Assert.That(result.IsError).IsTrue();
         await Assert.That(result.FirstError.Type).IsEqualTo(ErrorType.Validation);
@@ -51,7 +51,7 @@ public sealed class PlaceEntityNameTests
     {
         var (sender, _, _) = Build();
 
-        ErrorOr<Guid> result = await sender.Send(new PlaceEntityNameCommand(new string('x', 65), PlacedOn), cancellationToken);
+        ErrorOr<Guid> result = await sender.Send(new PlaceEntityNameCommand(new string('x', 65)), cancellationToken);
 
         await Assert.That(result.IsError).IsTrue();
         await Assert.That(result.FirstError.Type).IsEqualTo(ErrorType.Validation);
@@ -71,9 +71,15 @@ public sealed class PlaceEntityNameTests
             .AddApplication()
             .AddSingleton<IRepository<EntityName>>(repository)
             .AddSingleton<IUnitOfWork>(unitOfWork)
+            .AddSingleton<TimeProvider>(new FixedTimeProvider(Now))
             .BuildServiceProvider();
 
         return (provider.GetRequiredService<ISender>(), repository, unitOfWork);
+    }
+
+    private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     private sealed class FakeRepository : IRepository<EntityName>
