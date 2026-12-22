@@ -6,21 +6,25 @@ using ModularMonolith.SharedKernel.Application.Messaging;
 namespace ModularMonolith.SharedKernel.Infrastructure.Messaging;
 
 /// <summary>
-/// Delivers module events one after another, each in a new scope, to every registered handler. A
-/// handler that fails is logged and not retried; the next handler and the next event still run.
+/// Delivers module events one after another to every registered handler, each handler in a new scope.
+/// A handler that fails is logged and not retried; the next handler and the next event still run.
 /// </summary>
 /// <param name="bus">The event bus whose events are delivered.</param>
-/// <param name="scopes">Opens the scope each event is handled in.</param>
+/// <param name="handlers">Names every registered handler.</param>
+/// <param name="scopes">Opens the scope each handler runs in.</param>
 /// <param name="logger">Records a failed reaction.</param>
 public sealed class ModuleEventReader(
     InMemoryEventBus bus,
+    IEnumerable<ModuleEventHandlerRegistration> handlers,
     IServiceScopeFactory scopes,
     ILogger<ModuleEventReader> logger) : BackgroundService
 {
     // An event is held as object, so its handler type is only known at run time. Closing one
-    // generic method keeps the handler list and the HandleAsync call statically typed.
+    // generic method keeps the HandleAsync call statically typed.
     private static readonly MethodInfo DeliverTypedDefinition = typeof(ModuleEventReader)
         .GetMethod(nameof(DeliverTypedAsync), BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+    private readonly ModuleEventHandlerRegistration[] _handlers = [.. handlers];
 
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -31,43 +35,34 @@ public sealed class ModuleEventReader(
             // event still waiting when the host stops is lost, not half-run on a cancelled token.
             stoppingToken.ThrowIfCancellationRequested();
 
-            await ((Task)DeliverTypedDefinition
-                .MakeGenericMethod(moduleEvent.GetType())
-                .Invoke(this, [moduleEvent, stoppingToken])!).ConfigureAwait(false);
+            var eventType = moduleEvent.GetType();
+            var deliver = DeliverTypedDefinition.MakeGenericMethod(eventType);
+            foreach (var registration in _handlers.Where(handler => handler.EventType == eventType))
+            {
+                await ((Task)deliver.Invoke(this, [moduleEvent, registration.HandlerType, stoppingToken])!)
+                    .ConfigureAwait(false);
+            }
         }
     }
 
-    private async Task DeliverTypedAsync<T>(T moduleEvent, CancellationToken stoppingToken)
+    // Everything one handler needs happens inside the try: opening its scope, building it, running
+    // it and ending the scope. A failure in any of them is that handler's own.
+    private async Task DeliverTypedAsync<T>(T moduleEvent, Type handlerType, CancellationToken stoppingToken)
         where T : class
     {
-        await using var scope = scopes.CreateAsyncScope();
-
-        IModuleEventHandler<T>[] handlers;
         try
         {
-            handlers = [.. scope.ServiceProvider.GetServices<IModuleEventHandler<T>>()];
+            await using var scope = scopes.CreateAsyncScope();
+            var handler = (IModuleEventHandler<T>)scope.ServiceProvider.GetRequiredService(handlerType);
+            await handler.HandleAsync(moduleEvent, stoppingToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception exception)
         {
-            // No handler instance exists yet, so the handler contract is the only name to give.
-            LogFailure(typeof(T), typeof(IModuleEventHandler<T>), exception);
-            return;
-        }
-
-        foreach (var handler in handlers)
-        {
-            try
-            {
-                await handler.HandleAsync(moduleEvent, stoppingToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception exception)
-            {
-                LogFailure(typeof(T), handler.GetType(), exception);
-            }
+            LogFailure(typeof(T), handlerType, exception);
         }
     }
 

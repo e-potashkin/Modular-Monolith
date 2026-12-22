@@ -9,8 +9,8 @@ files_hint: ["src/SharedKernel/ModularMonolith.SharedKernel.Application/Dependen
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T22 — Run each module-event handler in a scope of its own
@@ -60,5 +60,5 @@ No DB changes.
 
 ## Definition of Done
 
-- [ ] A handler that cannot be built and a scoped service that throws on disposal each log one failure, and the next handler and the next event still run; the stop test waits on a signal and not on a timer.
-- [ ] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] A handler that cannot be built and a scoped service that throws on disposal each log one failure, and the next handler and the next event still run; the stop test waits on a signal and not on a timer.
+- [x] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

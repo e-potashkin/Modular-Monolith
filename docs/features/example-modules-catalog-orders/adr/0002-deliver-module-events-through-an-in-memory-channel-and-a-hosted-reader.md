@@ -26,13 +26,13 @@ Discontinuing a product must reach Orders without the Catalog knowing that Order
 
 ## Considered options
 
-1. **Channel plus hosted reader** — publishing writes to an in-memory channel; one hosted background service reads it, opens a new scope for each event and calls the registered handlers.
+1. **Channel plus hosted reader** — publishing writes to an in-memory channel; one hosted background service reads it, opens a new scope for each handler and calls the registered handlers.
 2. **MassTransit in-memory transport** — publish through the pinned messaging library configured without a broker, with a consumer in Orders.
 3. **Callback after the response** — publishing registers a callback that runs when the HTTP response has been sent.
 
 ## Decision outcome
 
-**Chosen:** Channel plus hosted reader. It needs no library, it works for a publisher that is not an HTTP request, and it is the shape the production service this skeleton follows already runs. The implementation lives in the shared kernel's `Infrastructure` project: an unbounded channel with one reader, a new scope for each event, and handlers resolved as every registered `IModuleEventHandler<T>` for the event's type. A handler that throws is logged with the event's type name and the handler's type name, without the event's content, and the reader continues with the next handler and the next event.
+**Chosen:** Channel plus hosted reader. It needs no library, it works for a publisher that is not an HTTP request, and it is the shape the production service this skeleton follows already runs. The implementation lives in the shared kernel's `Infrastructure` project: an unbounded channel with one reader, and a new scope for each handler of the event's type, so a handler that cannot be built or whose scope cannot end fails alone (clarified on 2026-12-22 after review). A handler that throws is logged with the event's type name and the handler's type name, without the event's content, and the reader continues with the next handler and the next event.
 
 ## Consequences
 

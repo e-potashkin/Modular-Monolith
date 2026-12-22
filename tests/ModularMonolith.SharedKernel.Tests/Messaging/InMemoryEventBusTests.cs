@@ -72,6 +72,47 @@ public sealed class SecondGadgetHandler(ReactionProbe probe, ScopeMark mark) : I
     }
 }
 
+/// <summary>A module event whose first two handlers fail outside their own <c>HandleAsync</c>.</summary>
+/// <param name="Secret">The content.</param>
+public sealed record GadgetScrapped(string Secret);
+
+/// <summary>Cannot be built.</summary>
+public sealed class UnbuildableHandler : IModuleEventHandler<GadgetScrapped>
+{
+    public UnbuildableHandler() => throw new InvalidOperationException("this handler cannot be built");
+
+    public Task HandleAsync(GadgetScrapped moduleEvent, CancellationToken cancellationToken) => Task.CompletedTask;
+}
+
+/// <summary>A scoped service that fails when its scope ends.</summary>
+public sealed class FailsOnDispose : IDisposable
+{
+    public void Dispose() => throw new InvalidOperationException("this service cannot be disposed");
+}
+
+/// <summary>Handles the event, and then its scope fails to end.</summary>
+/// <param name="dependency">The service that fails.</param>
+public sealed class UndisposableHandler(FailsOnDispose dependency) : IModuleEventHandler<GadgetScrapped>
+{
+    public Task HandleAsync(GadgetScrapped moduleEvent, CancellationToken cancellationToken)
+    {
+        _ = dependency;
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>The healthy handler, as another module would have.</summary>
+/// <param name="probe">Records the delivery.</param>
+/// <param name="mark">Identifies the scope.</param>
+public sealed class HealthyHandler(ReactionProbe probe, ScopeMark mark) : IModuleEventHandler<GadgetScrapped>
+{
+    public Task HandleAsync(GadgetScrapped moduleEvent, CancellationToken cancellationToken)
+    {
+        probe.Record("healthy", moduleEvent.Secret, mark.Id);
+        return Task.CompletedTask;
+    }
+}
+
 /// <summary>
 /// The event bus on its own: publishing hands the event over and returns, and one hosted reader
 /// runs every registered handler outside the publisher's work. The handlers are registered by the
@@ -80,7 +121,7 @@ public sealed class SecondGadgetHandler(ReactionProbe probe, ScopeMark mark) : I
 public sealed class InMemoryEventBusTests
 {
     [Test]
-    public async Task A_published_event_reaches_every_handler_in_one_new_scope()
+    public async Task A_published_event_reaches_every_handler_each_in_a_scope_of_its_own()
     {
         await using var rig = await Rig.StartAsync();
 
@@ -90,7 +131,7 @@ public sealed class InMemoryEventBusTests
 
         await Assert.That(new[] { first.Handler, second.Handler }).IsEquivalentTo(["first", "second"]);
         await Assert.That(first.Secret).IsEqualTo("one");
-        await Assert.That(second.Scope).IsEqualTo(first.Scope);
+        await Assert.That(second.Scope).IsNotEqualTo(first.Scope);
 
         await rig.Bus.PublishAsync(new GadgetRetired("two"));
         await Assert.That((await rig.Probe.NextAsync()).Scope).IsNotEqualTo(first.Scope);
@@ -151,6 +192,26 @@ public sealed class InMemoryEventBusTests
             .IsFalse();
     }
 
+    /// <summary>
+    /// ADR-0002: one module's failing handler does not stop another module's handler. That holds for
+    /// a handler that cannot be built and for a scope that cannot end, not only for a failed reaction.
+    /// </summary>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task A_handler_that_fails_outside_its_reaction_stops_neither_the_others_nor_the_reader()
+    {
+        await using var rig = await Rig.StartAsync();
+
+        await rig.Bus.PublishAsync(new GadgetScrapped("one"));
+        await rig.Bus.PublishAsync(new GadgetScrapped("two"));
+        var seen = new[] { await rig.Probe.NextAsync(), await rig.Probe.NextAsync() };
+        await rig.StopAsync();
+
+        await Assert.That(seen.Select(s => s.Secret)).IsEquivalentTo(["one", "two"]);
+        await Assert.That(rig.Logs.Entries.Select(entry => entry.State["HandlerType"]).Distinct())
+            .IsEquivalentTo(new object?[] { nameof(UnbuildableHandler), nameof(UndisposableHandler) });
+    }
+
     [Test]
     public async Task An_event_without_a_handler_is_dropped_and_logs_no_error()
     {
@@ -166,34 +227,31 @@ public sealed class InMemoryEventBusTests
     [Test]
     public async Task An_event_still_waiting_when_the_bus_stops_is_lost()
     {
+        await using var rig = await Rig.StartAsync();
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var probe = new ReactionProbe
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        rig.Probe.OnFirst = _ =>
         {
-            OnFirst = _ =>
-            {
-                entered.TrySetResult();
-                return new TaskCompletionSource().Task.WaitAsync(TimeSpan.FromMilliseconds(200));
-            },
+            entered.TrySetResult();
+            return release.Task;
         };
 
-        await using (var stopping = await Rig.StartAsync(probe))
-        {
-            await stopping.Bus.PublishAsync(new GadgetRetired("in flight"));
-            await stopping.Bus.PublishAsync(new GadgetRetired("waiting"));
-            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        }
+        await rig.Bus.PublishAsync(new GadgetRetired("in flight"));
+        await rig.Bus.PublishAsync(new GadgetRetired("waiting"));
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
-        probe.OnFirst = null;
-        await using var restarted = await Rig.StartAsync(probe);
-        await restarted.Bus.PublishAsync(new GadgetRetired("fresh"));
+        // The stop is requested before the first handler is let go, so the second event cannot start.
+        var stopped = rig.StopAsync();
+        release.SetResult();
+        await stopped;
 
         var seen = new List<string>();
-        do
+        while (rig.Probe.TryNext(out var next))
         {
-            seen.Add((await probe.NextAsync()).Secret);
+            seen.Add(next.Secret);
         }
-        while (seen[^1] != "fresh");
 
+        await Assert.That(seen).Contains("in flight");
         await Assert.That(seen).DoesNotContain("waiting");
     }
 
@@ -215,15 +273,16 @@ public sealed class InMemoryEventBusTests
 
         public IEventBus Bus => _provider.GetRequiredService<IEventBus>();
 
-        public static async Task<Rig> StartAsync(ReactionProbe? probe = null)
+        public static async Task<Rig> StartAsync()
         {
-            probe ??= new ReactionProbe();
+            var probe = new ReactionProbe();
             var logs = new RecordingLogger<ModuleEventReader>();
             var provider = new ServiceCollection()
                 .AddLogging()
                 .AddSingleton<ILogger<ModuleEventReader>>(logs)
                 .AddSingleton(probe)
                 .AddScoped<ScopeMark>()
+                .AddScoped<FailsOnDispose>()
                 .AddSharedApplication(typeof(InMemoryEventBusTests).Assembly)
                 .AddInMemoryEventBus()
                 .BuildServiceProvider();
@@ -236,13 +295,17 @@ public sealed class InMemoryEventBusTests
             return new Rig(provider, probe, logs);
         }
 
-        public async ValueTask DisposeAsync()
+        public async Task StopAsync()
         {
             foreach (var hosted in _provider.GetServices<IHostedService>())
             {
                 await hosted.StopAsync(CancellationToken.None);
             }
+        }
 
+        public async ValueTask DisposeAsync()
+        {
+            await StopAsync();
             await _provider.DisposeAsync();
         }
     }

@@ -58,9 +58,19 @@ public static class DependencyInjection
                 where type is { IsClass: true, IsAbstract: false, IsGenericTypeDefinition: false }
                 from contract in type.ImplementedInterfaces
                 where contract.IsGenericType && contract.GetGenericTypeDefinition() == typeof(IModuleEventHandler<>)
-                select ServiceDescriptor.Transient(contract, type);
+                select new ModuleEventHandlerRegistration(contract.GenericTypeArguments[0], type.AsType());
 
-            services.TryAddEnumerable(handlers);
+            foreach (var handler in handlers)
+            {
+                // An assembly scanned twice must not make its handlers run twice.
+                if (services.Any(descriptor => handler.Equals(descriptor.ImplementationInstance)))
+                {
+                    continue;
+                }
+
+                services.TryAddTransient(handler.HandlerType);
+                services.AddSingleton(handler);
+            }
         }
     }
 }

@@ -42,7 +42,7 @@ handler saves ─▶ commit ─▶ domain event ─▶ domain-event handler ─�
   - **It defers while an explicit transaction is open.** The first save outside a transaction delivers the events. If nothing saves again, they are never delivered.
 - **Module events** are plain records in the publisher's `Contracts` project: primitives only, no marker interface. A handler implements `IModuleEventHandler<T>` in the `Events/` folder of its Application project, and the shared kernel registers it.
   - Publish **after** the commit, from a domain-event handler. That handler is the translation point. `PublishProductDiscontinuedHandler` is the worked example.
-  - Publishing does not wait for a reaction. A reaction runs in its own scope, so it cannot fail the publisher's request.
+  - Publishing does not wait for a reaction. Each handler runs in its own scope, so it cannot fail another handler or the publisher's request.
   - A failed reaction is logged and never retried. An event still waiting when the process stops is lost.
 - **Integration events** are for service-to-service messaging only. Never use one between two modules of this process.
 - Event handlers must be **idempotent**. Delivery may repeat or, with an in-memory transport, be lost. Never build a money-critical flow on fire-and-forget: persist state first and treat the event as a notification.

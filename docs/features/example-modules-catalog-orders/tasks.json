@@ -494,7 +494,7 @@
         "tests/ModularMonolith.Host.Tests/ExampleModulesTests.cs"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t22-one-scope-per-event-handler.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T23",
@@ -510,7 +510,7 @@
         "tests/ModularMonolith.Host.Tests/UnhandledExceptionTests.cs"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t23-keep-the-status-of-a-refused-request.md",
-      "status": "todo"
+      "status": "in_progress"
     },
     {
       "id": "T24",

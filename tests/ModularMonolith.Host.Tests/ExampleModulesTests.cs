@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -227,13 +226,14 @@ public sealed class ExampleModulesTests
 
     private static void ReplaceReactionWithOneThatThrows(IServiceCollection services)
     {
-        var reaction = services.Single(descriptor => descriptor.ServiceType.IsGenericType
-            && descriptor.ServiceType.GetGenericTypeDefinition() == typeof(IModuleEventHandler<>)
-            && descriptor.ServiceType.GenericTypeArguments[0].Name == ReactedEvent);
+        var reaction = services.Single(descriptor =>
+            descriptor.ImplementationInstance is ModuleEventHandlerRegistration { EventType.Name: ReactedEvent });
+        var eventType = ((ModuleEventHandlerRegistration)reaction.ImplementationInstance!).EventType;
+        var throwing = typeof(ThrowingReaction<>).MakeGenericType(eventType);
 
-        services.Replace(ServiceDescriptor.Transient(
-            reaction.ServiceType,
-            typeof(ThrowingReaction<>).MakeGenericType(reaction.ServiceType.GenericTypeArguments)));
+        services.Remove(reaction);
+        services.AddTransient(throwing);
+        services.AddSingleton(new ModuleEventHandlerRegistration(eventType, throwing));
     }
 
     private sealed class ThrowingReaction<T> : IModuleEventHandler<T>
