@@ -56,4 +56,22 @@ public sealed class PlaceOrderRoundTripTests
         await Assert.That(result.IsError).IsFalse();
         await Assert.That(counter.RoundTrips).IsEqualTo(1);
     }
+
+    /// <summary>AC-07: a refused order leaves nothing behind, and neither the database nor the Catalog is asked.</summary>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task A_refused_placement_makes_no_round_trip_and_asks_the_catalog_nothing(CancellationToken cancellationToken)
+    {
+        OrdersDatabase.SkipIfUnavailable();
+        var counter = new RoundTripCounter();
+        await using var harness = PlaceOrderHarness.Create(CountingOptions<OrdersDbContext>.Register(counter));
+
+        var result = await harness.PlaceAsync([], cancellationToken);
+
+        await Assert.That(counter.RoundTrips).IsEqualTo(0);
+        await Assert.That(result.IsError).IsTrue();
+        await Assert.That(harness.Catalog.Questions).IsEmpty();
+        await Assert.That(await PlaceOrderHarness.StoredAsync(cancellationToken)).IsEmpty();
+    }
 }

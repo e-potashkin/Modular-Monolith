@@ -564,7 +564,7 @@
         "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/PlaceOrderRoundTripTests.cs"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t26-refused-requests-read-nothing.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T27",

@@ -4,6 +4,8 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using ModularMonolith.Contracts.Catalog.Responses;
 using ModularMonolith.Modules.Catalog.Domain.Entities;
+using ModularMonolith.Modules.Catalog.Infrastructure.Persistence;
+using ModularMonolith.SharedKernel.TestUtilities;
 
 namespace ModularMonolith.Modules.Catalog.IntegrationTests;
 
@@ -120,18 +122,20 @@ public sealed class ReadProductsTests
     [Arguments("?page=0", "Page", "A page number must be at least 1.")]
     [Arguments("?pageSize=0", "PageSize", "A page size must be between 1 and 100.")]
     [Arguments("?pageSize=101", "PageSize", "A page size must be between 1 and 100.")]
-    public async Task A_page_out_of_bounds_answers_400_saying_what_it_must_be(
+    public async Task A_page_out_of_bounds_answers_400_saying_what_it_must_be_and_reads_nothing(
         string query,
         string field,
         string message,
         CancellationToken cancellationToken)
     {
         CatalogDatabase.SkipIfUnavailable();
-        await using var host = await CatalogHttpHost.StartAsync();
+        var counter = new RoundTripCounter();
+        await using var host = await CatalogHttpHost.StartAsync(CountingOptions<CatalogDbContext>.Register(counter));
 
         var response = await host.Client.GetAsync($"api/v1/products{query}", cancellationToken);
         var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(cancellationToken);
 
+        await Assert.That(counter.RoundTrips).IsEqualTo(0);
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert.That(problem!.Errors.Single().Key).IsEqualTo(field);
         await Assert.That(problem.Errors[field]).IsEquivalentTo([message]);

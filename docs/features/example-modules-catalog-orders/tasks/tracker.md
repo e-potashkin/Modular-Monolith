@@ -33,7 +33,7 @@
 | T23 | Keep the 4xx status of a request the server refuses to read | ports | Eugene Potashkin | S | — | done | COMMIT |
 | T24 | Answer 400 to a missing price, a missing product, a null line and a NUL character | app | Eugene Potashkin | M | — | done | COMMIT |
 | T25 | Run the tests when AGENTS.md or a rule file changes | infra | Eugene Potashkin | S | — | done | COMMIT |
-| T26 | Prove that a refused request makes no database round trip | tests | Eugene Potashkin | S | — | todo | — |
+| T26 | Prove that a refused request makes no database round trip | tests | Eugene Potashkin | S | — | done | COMMIT |
 | T27 | Pin the price snapshot across the modules and the Catalog's published contract | tests | Eugene Potashkin | M | T24 | todo | — |
 | T28 | Catch every spelling of a retired term and correct the kernel example | tests | Eugene Potashkin | S | — | todo | — |
 | T29 | Correct the documents and comments the code outgrew | docs | Eugene Potashkin | M | T21, T22, T23, T24, T25, T26, T27, T28 | todo | — |

@@ -9,8 +9,8 @@ files_hint: ["src/SharedKernel/ModularMonolith.SharedKernel.TestUtilities/RoundT
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T26 — Prove that a refused request makes no database round trip
@@ -65,5 +65,5 @@ No DB changes.
 
 ## Definition of Done
 
-- [ ] A page out of bounds and an order with no lines each count zero round trips; RoundTripCounter also counts synchronous commands.
-- [ ] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] A page out of bounds and an order with no lines each count zero round trips; RoundTripCounter also counts synchronous commands.
+- [x] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

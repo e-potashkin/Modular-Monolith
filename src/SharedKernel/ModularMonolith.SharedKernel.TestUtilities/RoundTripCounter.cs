@@ -53,4 +53,34 @@ public sealed class RoundTripCounter : DbCommandInterceptor
         Interlocked.Increment(ref _roundTrips);
         return base.ScalarExecutingAsync(command, eventData, result, cancellationToken);
     }
+
+    /// <inheritdoc />
+    public override InterceptionResult<DbDataReader> ReaderExecuting(
+        DbCommand command,
+        CommandEventData eventData,
+        InterceptionResult<DbDataReader> result)
+    {
+        Interlocked.Increment(ref _roundTrips);
+        return base.ReaderExecuting(command, eventData, result);
+    }
+
+    /// <inheritdoc />
+    public override InterceptionResult<int> NonQueryExecuting(
+        DbCommand command,
+        CommandEventData eventData,
+        InterceptionResult<int> result)
+    {
+        Interlocked.Increment(ref _roundTrips);
+        return base.NonQueryExecuting(command, eventData, result);
+    }
+
+    /// <inheritdoc />
+    public override InterceptionResult<object> ScalarExecuting(
+        DbCommand command,
+        CommandEventData eventData,
+        InterceptionResult<object> result)
+    {
+        Interlocked.Increment(ref _roundTrips);
+        return base.ScalarExecuting(command, eventData, result);
+    }
 }
