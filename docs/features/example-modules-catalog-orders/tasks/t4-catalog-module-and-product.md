@@ -9,8 +9,8 @@ files_hint: ["src/Modules/Catalog", "ModularMonolith.slnx", "src/Host/ModularMon
 owner: "Eugene Potashkin"
 estimate: "L"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T4 — Scaffold the Catalog module and model the Product aggregate
@@ -104,14 +104,14 @@ Internal — no API surface.
 
 ## Checklist
 
-- [ ] Run `./new-module Catalog --entity Product`. It writes the eight projects, the solution entries, the host references and `solution-filters/Catalog.slnf`
-- [ ] Delete every generated file that carries `// SAMPLE: delete this file`, and every sample test. The generated sample handler does not compile after T3; do not repair it, replace it
-- [ ] Add `Product` (private constructor for EF, `private set` properties), `ProductStatus` (`Active = 0`, `Discontinued = 1`) — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Domain/Entities/`
-- [ ] Add the factory `Product.Add(name, price)`: it returns the `Product` directly, checks nothing and raises `ProductAdded`
-- [ ] Add the transition method `Product.Discontinue(occurredOn)`: it returns `ErrorOr<Success>`; it sets the status and raises `ProductDiscontinued`, or returns `ProductErrors.ProductAlreadyDiscontinued` and changes nothing
-- [ ] Add `ProductAdded`, `ProductDiscontinued` — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Domain/Events/`; add `ProductErrors` with `ProductNotFound` (NotFound, code `Catalog.ProductNotFound`) and `ProductAlreadyDiscontinued` (Conflict, code `Catalog.ProductAlreadyDiscontinued`) — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Domain/Errors/`
-- [ ] Add `CatalogDbContext` and `ProductConfiguration` — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Infrastructure/Persistence/`; keep `CatalogModule` — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Api/`
-- [ ] Write unit tests for the factory and the transition method — `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.UnitTests/`; keep one mapping test — `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests/`
+- [x] Run `./new-module Catalog --entity Product`. It writes the eight projects, the solution entries, the host references and `solution-filters/Catalog.slnf`
+- [x] Delete every generated file that carries `// SAMPLE: delete this file`, and every sample test. The generated sample handler does not compile after T3; do not repair it, replace it
+- [x] Add `Product` (private constructor for EF, `private set` properties), `ProductStatus` (`Active = 0`, `Discontinued = 1`) — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Domain/Entities/`
+- [x] Add the factory `Product.Add(name, price)`: it returns the `Product` directly, checks nothing and raises `ProductAdded`
+- [x] Add the transition method `Product.Discontinue(occurredOn)`: it returns `ErrorOr<Success>`; it sets the status and raises `ProductDiscontinued`, or returns `ProductErrors.ProductAlreadyDiscontinued` and changes nothing
+- [x] Add `ProductAdded`, `ProductDiscontinued` — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Domain/Events/`; add `ProductErrors` with `ProductNotFound` (NotFound, code `Catalog.ProductNotFound`) and `ProductAlreadyDiscontinued` (Conflict, code `Catalog.ProductAlreadyDiscontinued`) — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Domain/Errors/`
+- [x] Add `CatalogDbContext` and `ProductConfiguration` — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Infrastructure/Persistence/`; keep `CatalogModule` — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Api/`
+- [x] Write unit tests for the factory and the transition method — `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.UnitTests/`; keep one mapping test — `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests/`
 
 ## Edge cases
 
@@ -124,9 +124,9 @@ Internal — no API surface.
 
 ## Definition of Done
 
-- [ ] unit tests for `Product.Add` and `Product.Discontinue` pass, including the refused second move
-- [ ] the host discovers the Catalog module; `SampleMarkerTests` and the boundary suite pass
-- [ ] `Catalog.Contracts` has zero project references
-- [ ] `dotnet test --solution ModularMonolith.slnx` passes
-- [ ] every Hard Rule inlined above still holds
-- [ ] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] unit tests for `Product.Add` and `Product.Discontinue` pass, including the refused second move
+- [x] the host discovers the Catalog module; `SampleMarkerTests` and the boundary suite pass
+- [x] `Catalog.Contracts` has zero project references
+- [x] `dotnet test --solution ModularMonolith.slnx` passes
+- [x] every Hard Rule inlined above still holds
+- [x] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
