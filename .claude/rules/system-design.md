@@ -48,7 +48,7 @@ handler saves ─▶ commit ─▶ domain event ─▶ domain-event handler ─�
 - Event handlers must be **idempotent**. Delivery may repeat or, with an in-memory transport, be lost. Never build a money-critical flow on fire-and-forget: persist state first and treat the event as a notification.
 - Keep an event small — one fact — but carry enough context that the handler need not re-query the publisher.
 
-**Status here:** the domain-event dispatcher and the in-memory event bus **are built**, and the Catalog and Orders modules rely on both. The `core` schema has an outbox table, but the broker, the outbox dispatcher and the idempotent consumer are **not** built. No roadmap step builds them; do not write code that assumes that machinery exists.
+**Status here:** the domain-event dispatcher and the in-memory event bus **are built**, and the Catalog and Orders modules rely on both. The skeleton has **no** broker, no outbox and no idempotent consumer, and no roadmap step builds them. Do not write code that assumes that machinery exists.
 
 ## Module boundaries
 

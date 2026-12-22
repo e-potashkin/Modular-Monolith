@@ -142,8 +142,7 @@ set -e
 [ "$(psql "select count(*) from \"$SCHEMA\".\"__EFMigrationsHistory\"")" -ge 1 ] || fail "module history table has no rows"
 [ "$(psql "select count(*) from information_schema.tables where table_schema='public' and table_name='__EFMigrationsHistory'")" = 0 ] \
   || fail "a history table landed in the public schema"
-[ "$(psql "select count(*) from information_schema.tables where table_schema='core' and table_name='outbox_messages'")" = 1 ] \
-  || fail "the platform's core tables were not migrated"
+[ "$(psql "select count(*) from core.\"__EFMigrationsHistory\"")" -ge 1 ] || fail "the platform's core schema was not migrated"
 [ "$(psql "select count(*) from information_schema.tables where table_schema='core' and table_name='__EFMigrationsHistory'")" = 1 ] \
   || fail "the core history table is not in the core schema"
 

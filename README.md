@@ -112,15 +112,14 @@ deliberate. Three recorded exceptions opt out so that an example can be called: 
 the Orders module and the endpoint the generator emits, which the author deletes with the rest of
 the sample.
 
-**Service-to-service messaging.** RabbitMQ is a health-checked dependency and MassTransit is pinned,
-but no broker code is written and none is planned. A service that needs integration events brings its
-own broker code, outbox and idempotent consumer.
+**Service-to-service messaging.** The skeleton has no message broker, by decision. A service
+that needs integration events brings its own broker, outbox and idempotent consumer.
 
 **Caching.** Redis is a health-checked dependency only.
 
 ## Stack
 
-.NET 11, PostgreSQL, RabbitMQ, Redis, MongoDB and blob storage, with container-backed integration
+.NET 11, PostgreSQL, Redis, MongoDB and blob storage, with container-backed integration
 tests. Serilog for structured logging; traces and log export over OTLP when
 `OTEL_EXPORTER_OTLP_ENDPOINT` is set, which the local stack points at an Aspire dashboard on
 http://localhost:18888.

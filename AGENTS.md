@@ -293,11 +293,10 @@ dotnet ef migrations add <Name> \
 
 ## Pinned dependencies — read before upgrading
 
-`MediatR` and `MassTransit` are pinned with exact-version brackets in `Directory.Packages.props`
-because later releases require a paid licence for commercial use. Raising either pin imposes that
-obligation on every project generated from this skeleton. See
-`docs/adr/0005-pin-free-library-versions.md`. MassTransit 8.x loses support on 2026-12-31; both
-libraries are used only through SharedKernel abstractions so they can be replaced.
+`MediatR` is pinned with an exact-version bracket in `Directory.Packages.props` because later
+releases require a paid licence for commercial use. Raising the pin imposes that obligation on every
+project generated from this skeleton. See `docs/adr/0005-pin-free-library-versions.md`. The library
+is used only through SharedKernel abstractions so it can be replaced.
 
 ## This repository contains no employer or vendor information
 

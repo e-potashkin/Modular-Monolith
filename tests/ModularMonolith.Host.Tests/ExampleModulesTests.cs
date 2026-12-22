@@ -193,6 +193,7 @@ public sealed class ExampleModulesTests
             "catalog.__EFMigrationsHistory",
             "orders.__EFMigrationsHistory",
         ]);
+        await Assert.That(tables.Count(table => table.StartsWith("core.", StringComparison.Ordinal))).IsEqualTo(1);
         await Assert.That(tables).Contains("catalog.products");
         await Assert.That(tables).Contains("orders.orders");
         await Assert.That(tables).Contains("orders.order_lines");
@@ -209,7 +210,7 @@ public sealed class ExampleModulesTests
             .Where(check => check.Tags.Contains(InfrastructureHealthChecks.ReadyTag))
             .Select(check => check.Name);
 
-        await Assert.That(ready).IsEquivalentTo(["postgres", "rabbitmq", "redis", "mongo", "blob", "started"]);
+        await Assert.That(ready).IsEquivalentTo(["postgres", "redis", "mongo", "blob", "started"]);
     }
 
     private static async Task PostAsync(HttpClient client, string path, CancellationToken cancellationToken)

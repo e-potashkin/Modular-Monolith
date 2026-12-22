@@ -6,6 +6,6 @@ namespace ModularMonolith.SharedKernel.Infrastructure.Persistence;
 /// </summary>
 public static class Schemas
 {
-    /// <summary>Platform tables: the outbox, and later the inbox and scheduled jobs.</summary>
+    /// <summary>Platform tables. None exists today, only the migration history.</summary>
     public const string Core = "core";
 }

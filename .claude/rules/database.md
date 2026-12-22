@@ -18,7 +18,7 @@ paths:
 
 - One `IEntityTypeConfiguration<T>` per entity, in the module's `Persistence/` folder. Never inline mapping in `OnModelCreating` — it causes merge conflicts and cannot be tested on its own.
 - Name the table explicitly with `ToTable(...)`. Left implicit, EF uses the CLR type name and you get `Order` where the design says `orders`.
-- Table names are snake_case plural, column names PascalCase, matching `core.outbox_messages`. That is EF Core's default with no naming convention configured, and the repository already works this way.
+- Table names are snake_case plural, column names PascalCase, matching `orders.order_lines`. That is EF Core's default with no naming convention configured, and the repository already works this way.
 - Every string property gets `HasMaxLength(...)`. An unbounded `text` column is a deliberate decision.
 - Map a value object with `OwnsOne(...)` and explicit `HasColumnName`; use `.ToJson()` only for genuinely nested, flexible data.
 - A natural unique business key becomes a unique index or alternate key, enforced by the database rather than only by a validator.

@@ -4,17 +4,13 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <!--
-    LICENCE CEILINGS — do not raise these without reading docs/adr/0005-pin-free-library-versions.md.
-    MediatR     : commercial from 13.0.0. 12.5.0 is the last Apache-2.0 release.
-    MassTransit : commercial from 9.0. 8.x is free; support ends 2026-12-31.
-    The exact-version brackets below are the enforcement, not a comment.
+    LICENCE CEILING — do not raise this without reading docs/adr/0005-pin-free-library-versions.md.
+    MediatR : commercial from 13.0.0. 12.5.0 is the last Apache-2.0 release.
+    The exact-version bracket below is the enforcement, not a comment.
   -->
   <ItemGroup Label="Pinned below a commercial line">
     <PackageVersion Include="MediatR" Version="[12.5.0]" />
-    <PackageVersion Include="MassTransit" Version="[8.5.12]" />
-    <PackageVersion Include="MassTransit.RabbitMQ" Version="[8.5.12]" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="11.0.0" />
-    <PackageVersion Include="RabbitMQ.Client" Version="7.3.0" />
   </ItemGroup>
   <ItemGroup Label="Application">
     <PackageVersion Include="ErrorOr" Version="2.1.1" />
@@ -35,7 +31,6 @@
     <PackageVersion Include="Serilog.AspNetCore" Version="11.0.0" />
     <PackageVersion Include="Serilog.Sinks.Async" Version="2.1.0" />
     <PackageVersion Include="AspNetCore.HealthChecks.NpgSql" Version="9.0.0" />
-    <PackageVersion Include="AspNetCore.HealthChecks.Rabbitmq" Version="9.0.0" />
     <PackageVersion Include="AspNetCore.HealthChecks.Redis" Version="9.0.0" />
     <PackageVersion Include="AspNetCore.HealthChecks.MongoDb" Version="9.0.0" />
     <PackageVersion Include="AspNetCore.HealthChecks.AzureStorage" Version="7.0.0" />
@@ -65,7 +60,6 @@
     <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
     <PackageVersion Include="Respawn" Version="7.0.0" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
-    <PackageVersion Include="Testcontainers.RabbitMq" Version="4.17.0" />
     <PackageVersion Include="Testcontainers.Redis" Version="4.17.0" />
     <PackageVersion Include="Testcontainers.MongoDb" Version="4.17.0" />
     <PackageVersion Include="Testcontainers.Azurite" Version="4.17.0" />

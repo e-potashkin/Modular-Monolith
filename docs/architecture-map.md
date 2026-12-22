@@ -25,7 +25,6 @@ frontend: ""
   an end-of-support date with the current long-term release → [ADR-0001](./adr/0001-target-net-11.md)
 - Web framework: **ASP.NET Core**, controllers (not minimal APIs)
 - Persistence: **EF Core** over **PostgreSQL** (Npgsql), module-owned migrations
-- Messaging: **MassTransit 8.x** over **RabbitMQ**, pinned below the commercial line
   → [ADR-0005](./adr/0005-pin-free-library-versions.md)
 - Mediator: **MediatR 12.5.0**, pinned below the commercial line → [ADR-0005](./adr/0005-pin-free-library-versions.md)
 - Results and errors: **ErrorOr**, mapped centrally to `ProblemDetails`
@@ -45,7 +44,6 @@ C4Container
     Container(sk, "SharedKernel", "C# library set", "CQRS, persistence, messaging, tenancy, cross-cutting concerns")
     Container(mod_a, "Orders", "C# library set", "Order aggregate; calls the Catalog and handles its module event")
     Container(mod_b, "Catalog", "C# library set", "Product aggregate, service contract, module event")
-    Container(bus, "Message broker", "RabbitMQ", "Health-checked only; no code publishes or consumes")
     ContainerDb(pg, "Application database", "PostgreSQL", "One schema per module, plus core")
     ContainerDb(redis, "Cache", "Redis", "Distributed cache and locks")
     ContainerDb(mongo, "Settings store", "MongoDB", "Configuration documents")
@@ -87,7 +85,7 @@ map is `survey`'s job, not a hand edit.
 - **Persistence / DB access:** one `DbContext` per module, registered scoped and **never pooled**, because a recycled context can carry state from one unit of work into the next. Repository plus unit of work over the context — `src/Modules/<M>/…Infrastructure/Persistence/`
 - **Migrations:** EF Core, owned by the module, in the module's Infrastructure project. One schema per module plus a `core` schema; each context's migrations-history table sits in its own schema under EF Core's default name. A shared entity mapped by more than one context is excluded from all but the owning context's migrations with `ExcludeFromMigrations` — `src/Modules/<M>/…Infrastructure/Persistence/Migrations/`
 - **Tests:** TUnit with TUnit.Assertions; unit tests beside the module, integration tests against real dependencies via Testcontainers, database state reset by Respawn — `src/Modules/<M>/tests/`
-- **Inter-module communication:** never a direct table read. Either a module contract (a synchronous in-process call through `…Contracts`) or a module event (asynchronous, in memory, through `IEventBus`) — `src/Modules/<M>/…Contracts/`. Service-to-service messaging is not part of the skeleton; the outbox table in `core` is unused. Do not confuse a module's `…Contracts` with `shared/ModularMonolith.Contracts`, which is the public HTTP wire contract and the only packable project
+- **Inter-module communication:** never a direct table read. Either a module contract (a synchronous in-process call through `…Contracts`) or a module event (asynchronous, in memory, through `IEventBus`) — `src/Modules/<M>/…Contracts/`. Service-to-service messaging is not part of the skeleton. Do not confuse a module's `…Contracts` with `shared/ModularMonolith.Contracts`, which is the public HTTP wire contract and the only packable project
 - **Style:** StyleCop through `StyleCop.ruleset` at the repository root, with `TreatWarningsAsErrors`, so a violation fails the build. Extension methods are C# 14 extension blocks — `StyleCop.ruleset`, `Directory.Build.props`
 - **Observability:** Serilog from the `Serilog` configuration section; traces and log export over OTLP behind `OTEL_EXPORTER_OTLP_ENDPOINT`, unset meaning console only — `src/SharedKernel/…Api/Observability/Telemetry.cs`
 - **Boundary rules, enforced:** the suite runs three rules over every module present — every project under `src/Modules/` is a declared dependency of the host; a module's domain references neither the mediator nor the ORM; no module declares a project reference to another module's internals, though its `…Contracts` is open. Each fails against a deliberately broken fixture — `tests/ModularMonolith.ArchitectureTests/`
@@ -101,7 +99,6 @@ map is `survey`'s job, not a hand edit.
 | Cache and locks | Redis | StackExchange.Redis | Distributed cache; distributed locks |
 | Settings store | MongoDB | MongoDB driver | Configuration documents |
 | File storage | Object storage | Blob client | Exported files; Azurite in tests |
-| Message broker | RabbitMQ | — | Health-checked only. MassTransit 8.x is pinned, and no project references it |
 
 ## Frontend / UI foundation
 
@@ -115,14 +112,12 @@ map is `survey`'s job, not a hand edit.
 
 ## Constraints & known tech-debt
 
-- **MassTransit 8.x loses support on 31 December 2026.** Pinned deliberately to stay free; v9 is commercial. The skeleton's messaging abstractions sit behind SharedKernel interfaces so the broker library can be replaced without touching module code. Owner-accepted → [ADR-0005](./adr/0005-pin-free-library-versions.md)
-- **MediatR is pinned at 12.5.0**, the last free release, April 2025. No fixes will arrive. Same mitigation: the mediator is used through SharedKernel abstractions.
+- **MediatR is pinned at 12.5.0**, the last free release, April 2025. No fixes will arrive. Mitigation: the mediator is used through SharedKernel abstractions.
 - **Migration behaviour, verified by prototype.** Two contexts sharing one database track their migrations independently, whether their history tables share a name or not, and concurrent application does not deadlock. Measured on EF Core 11 and the PostgreSQL provider 11; see [ADR-0004](./adr/0004-module-owned-migrations.md). Not measured: whether the migration lock serialises under long-running migrations.
 - **The `dotnet test` invocation needs the `--solution` switch**, because the repository opts into Microsoft.Testing.Platform in `global.json`. The older `dotnet test <solution>` form fails.
-- **Local infrastructure uses offset host ports** (55432, 55672, 56379, 57017, 50000) so the stack does not collide with another local stack on the default ports.
+- **Local infrastructure uses offset host ports** (55432, 56379, 57017, 50000) so the stack does not collide with another local stack on the default ports.
 - **Migrations must be backward compatible.** The failure policy can leave the database part-migrated between a failure and its fix, so a migration that drops or renames a column breaks the version still running → [ADR-0006](./adr/0006-migration-failure-policy.md).
 - **No cross-schema foreign keys** means referential integrity between modules is the application's responsibility.
-- **Five external systems** means integration runs start five containers; expect a slow suite.
 
 ## Reconciliation with the authored architecture doc
 

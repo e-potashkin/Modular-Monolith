@@ -67,12 +67,12 @@ rules its own code makes testable.
 
 ## Open decisions
 
-| # | Question | Owner | Blocks |
-|---|---|:---:|:---:|
-| D6 | What happens to what step 5 leaves behind: the unused `core.outbox_messages` table, the unused MassTransit pins (8.x loses support on 2026-12-31), and RabbitMQ, which is only a container and a health check? | human | — |
+None.
 
 Resolved — kept here as history, not as open work:
 
+- **What happens to what step 5 leaves behind?** Removed on 2026-12-22: the outbox table, the
+  MassTransit pins and RabbitMQ.
 - **Do two contexts' migration locks deadlock against one database?** No. Measured concurrent and
   sequential application on EF Core 11; both correct, no deadlock → [ADR-0004](./adr/0004-module-owned-migrations.md).
 - **Does a distinct history table name per module avoid a provider collision?** The collision does
