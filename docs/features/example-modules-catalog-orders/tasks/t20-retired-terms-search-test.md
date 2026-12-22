@@ -9,8 +9,8 @@ files_hint: ["tests/ModularMonolith.ArchitectureTests/RetiredTermsTests.cs"]
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T20 — Fail the build when a retired term reappears
@@ -79,11 +79,11 @@ Internal — no API surface.
 
 ## Checklist
 
-- [ ] Add a test that scans `src/`, `shared/` and `.template/` (tests, `bin/` and `obj/` excluded) and the six rule files `AGENTS.md`, `system-design.md`, `security.md`, `testing.md`, `database.md`, `performance.md` — `tests/ModularMonolith.ArchitectureTests/RetiredTermsTests.cs`
-- [ ] Take the term list from `test-plan.md` when it exists. Otherwise use: `IDomainEventDispatchResult`, `SaveReportingFollowUpFailure`, `FollowUp`, `ReraisePlaced`, `DbUpdateConcurrencyException`, `xmin`, `OrderChangedConcurrently`, `IIntegrationEvent`, `IsValidTransition`, and for Orders the caller reference
-- [ ] Make the failure message name each file and line
-- [ ] Add a fixture test: the scan fails against a temporary file that holds one retired term
-- [ ] Follow `SampleMarkerTests` for how the suite finds the repository root and walks the tree
+- [x] Add a test that scans `src/`, `shared/` and `.template/` (tests, `bin/` and `obj/` excluded) and the six rule files `AGENTS.md`, `system-design.md`, `security.md`, `testing.md`, `database.md`, `performance.md` — `tests/ModularMonolith.ArchitectureTests/RetiredTermsTests.cs`
+- [x] Take the term list from `test-plan.md` when it exists. Otherwise use: `IDomainEventDispatchResult`, `SaveReportingFollowUpFailure`, `FollowUp`, `ReraisePlaced`, `DbUpdateConcurrencyException`, `xmin`, `OrderChangedConcurrently`, `IIntegrationEvent`, `IsValidTransition`, and for Orders the caller reference
+- [x] Make the failure message name each file and line
+- [x] Add a fixture test: the scan fails against a temporary file that holds one retired term
+- [x] Follow `SampleMarkerTests` for how the suite finds the repository root and walks the tree
 
 ## Edge cases
 
@@ -96,9 +96,9 @@ Internal — no API surface.
 
 ## Definition of Done
 
-- [ ] the test passes on the repository after T10, T12, T13, T15, T18 and T19
-- [ ] a fixture test proves the scan fails on one planted term and names the file
-- [ ] a test proves the scan visited at least one file in each tree
-- [ ] the count of source files that mention the retired machinery is 0 (spec §7)
-- [ ] every Hard Rule inlined above still holds
-- [ ] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] the test passes on the repository after T10, T12, T13, T15, T18 and T19
+- [x] a fixture test proves the scan fails on one planted term and names the file
+- [x] a test proves the scan visited at least one file in each tree
+- [x] the count of source files that mention the retired machinery is 0 (spec §7)
+- [x] every Hard Rule inlined above still holds
+- [x] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

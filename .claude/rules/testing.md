@@ -56,6 +56,10 @@ R6 over `src/` and `shared/` as a whole:
    `.template/module/content/` still carries its own.
 7. **R8** The modules' `Contracts` dependencies form no cycle. The number 7 is retired and not reused.
 
+`ModuleShapeTests` checks the shape a module author copies: no command handler has a base class, and
+an aggregate has one factory, no public constructor and no public setter. `RetiredTermsTests`
+searches the code, the template and the rule files for machinery this repository removed.
+
 Each has a test that fails against a deliberately broken fixture, so the rule is proven to bite rather than passing vacuously. **Add a convention, add its test in the same change.** An architecture violation fails the build; it never warns, because a warning is a future violation.
 
 ## The generator's own tests

@@ -58,6 +58,11 @@ number 7 is retired and not reused. `SampleMarkerTests.cs` adds R6 over `src/` a
 still carries the generator's sample marker. They stopped being vacuous when the first module
 landed, and each one also has a test that fails against a deliberately broken fixture.
 
+Two more classes in that suite have no rule number. `ModuleShapeTests` checks that no command
+handler has a base class, and that an aggregate has one factory, no public constructor and no public
+setter. `RetiredTermsTests` fails when the code, the template or a rule file mentions machinery this
+repository removed.
+
 Rules 1 and 2 gained checks with the module generator, outside the architecture suite. Rule 1 is
 enforced at startup — `ModuleRegistry` refuses two modules claiming one name or one schema, named
 ordinal-ignore-case because a schema is the name lower-cased — and
@@ -89,13 +94,14 @@ author replaces the samples.** That is the rule working. The generator's own CI 
 this suite, but the repository's build does, so a change that commits a generated module stays red
 until its samples are replaced.
 
-Six conventions are worked through rather than described. Copy these:
+Six conventions are worked through rather than described. `ModuleShapeTests` fails when a row names
+a type or member that does not exist. Copy these:
 
 | Convention | Where |
 |---|---|
 | A factory that builds a valid aggregate and checks nothing | `Product.Add` and `Order.Place` |
 | A transition method whose refusal the handler returns | `Product.Discontinue`, returned by `DiscontinueProductCommandHandler` |
-| An aggregate owning a child collection | `Order.Lines`, mapped with `OwnsMany` in `OrderConfiguration` |
+| An aggregate owning a child collection | `Order.Lines`, mapped as an owned collection in `OrderConfiguration` |
 | A domain event reaching a handler | `PublishProductDiscontinuedHandler` in the Catalog, which publishes `ProductDiscontinuedModuleEvent` |
 | A service contract call | `IProductCatalog`, called by `PlaceOrderCommandHandler` |
 | A module event reaching another module | `ProductDiscontinuedModuleEventHandler` in Orders |

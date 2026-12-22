@@ -457,7 +457,7 @@
         "tests/ModularMonolith.ArchitectureTests/RetiredTermsTests.cs"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t20-retired-terms-search-test.md",
-      "status": "todo"
+      "status": "done"
     }
   ]
 }
