@@ -154,7 +154,7 @@
         "src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.ApiTests"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t7-read-and-list-products.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T8",

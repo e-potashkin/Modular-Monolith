@@ -103,6 +103,17 @@ public static class CatalogDatabase
         await _respawner.ResetAsync(connection);
     }
 
+    /// <summary>Each stored product's identifier and row version, to see whether anything wrote to it.</summary>
+    /// <param name="cancellationToken">Observed while the rows are read.</param>
+    /// <returns>One <c>id:xmin</c> per product.</returns>
+    public static async Task<List<string>> RowVersionsAsync(CancellationToken cancellationToken)
+    {
+        await using var context = NewContext();
+        return await context.Database
+            .SqlQueryRaw<string>("""SELECT "Id" || ':' || xmin AS "Value" FROM catalog.products""")
+            .ToListAsync(cancellationToken);
+    }
+
     /// <summary>
     /// True when the environment forbids skipping these tests. The automated build sets it, so a
     /// container that fails to start there is a failure rather than a silent pass.

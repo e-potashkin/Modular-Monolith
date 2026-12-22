@@ -2,6 +2,10 @@ using Microsoft.AspNetCore.Authorization;
 using ModularMonolith.Contracts.Catalog.Requests;
 using ModularMonolith.Contracts.Catalog.Responses;
 using ModularMonolith.Modules.Catalog.Application.Commands.AddProduct;
+using ModularMonolith.Modules.Catalog.Application.Queries.Common;
+using ModularMonolith.Modules.Catalog.Application.Queries.GetProduct;
+using ModularMonolith.Modules.Catalog.Application.Queries.ListProducts;
+using ModularMonolith.Modules.Catalog.Domain.Entities;
 using ModularMonolith.SharedKernel.Api.Controllers;
 
 namespace ModularMonolith.Modules.Catalog.Api.Controllers.V1;
@@ -31,4 +35,46 @@ public sealed class ProductsController : ApiController
             id => Created($"{Request.Path}/{id}", new AddProductResponse(id)),
             errors => Problem(errors));
     }
+
+    /// <summary>Reads one product.</summary>
+    /// <param name="id">The product's identifier.</param>
+    /// <param name="cancellationToken">Observed while the query runs.</param>
+    /// <returns>The product, or the rendered error.</returns>
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<ProductResponse>> Get(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await Sender.Send(new GetProductQuery(id), cancellationToken);
+
+        return result.Match<ActionResult<ProductResponse>>(
+            product => Ok(ToResponse(product)),
+            errors => Problem(errors));
+    }
+
+    /// <summary>Reads one page of products, ordered by name and then by identifier.</summary>
+    /// <param name="page">The page number. The first page is 1.</param>
+    /// <param name="pageSize">How many products a page holds: 1 to 100.</param>
+    /// <param name="cancellationToken">Observed while the query runs.</param>
+    /// <returns>The page and the total number of products, or the rendered error.</returns>
+    [HttpGet]
+    public async Task<ActionResult<ProductPageResponse>> List(
+        CancellationToken cancellationToken,
+        int page = 1,
+        int pageSize = 20)
+    {
+        var result = await Sender.Send(new ListProductsQuery(page, pageSize), cancellationToken);
+
+        return result.Match<ActionResult<ProductPageResponse>>(
+            products => Ok(new ProductPageResponse([.. products.Items.Select(ToResponse)], products.Total)),
+            errors => Problem(errors));
+    }
+
+    private static ProductResponse ToResponse(ProductDetails product) =>
+        new(product.Id, product.Name, product.Price, ToWire(product.Status));
+
+    private static string ToWire(ProductStatus status) => status switch
+    {
+        ProductStatus.Active => "active",
+        ProductStatus.Discontinued => "discontinued",
+        _ => throw new ArgumentOutOfRangeException(nameof(status), status, "Unknown product status."),
+    };
 }

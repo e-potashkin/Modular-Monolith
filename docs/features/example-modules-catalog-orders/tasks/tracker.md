@@ -14,7 +14,7 @@
 | T4 | Scaffold the Catalog module and model the Product aggregate | domain | Eugene Potashkin | L | T3 | done | COMMIT |
 | T5 | Create the Catalog module's initial migration | migration | Eugene Potashkin | S | T4 | done | COMMIT |
 | T6 | Add a product through a flat handler and an open endpoint | app | Eugene Potashkin | M | T5 | done | COMMIT |
-| T7 | Read one product and list products by page number with a total | app | Eugene Potashkin | M | T5 | todo | — |
+| T7 | Read one product and list products by page number with a total | app | Eugene Potashkin | M | T5 | done | COMMIT |
 | T8 | Publish the Catalog contracts and answer one verdict per product | app | Eugene Potashkin | M | T5 | todo | — |
 | T9 | Discontinue a product and publish the module event from a domain-event handler | app | Eugene Potashkin | M | T1, T2, T6, T8 | todo | — |
 | T10 | Remove the caller reference, the follow-up mark and the concurrency token from Orders | domain | Eugene Potashkin | L | T3 | todo | — |

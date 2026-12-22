@@ -9,8 +9,8 @@ files_hint: ["src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/Qu
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T7 — Read one product and list products by page number with a total
@@ -106,11 +106,11 @@ Read-only.
 
 ## Checklist
 
-- [ ] Add `GetProductQuery` and its handler: one untracked read by identifier, or `ProductErrors.ProductNotFound` — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/Queries/GetProduct/`
-- [ ] Add `ListProductsQuery`, its validator (page ≥ 1, page size 1 to 100) and its handler: one count, then one page ordered by name and then identifier, untracked — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/Queries/ListProducts/`
-- [ ] Add `ProductResponse` and `ProductPageResponse`; render the status as `active` or `discontinued` — `shared/ModularMonolith.Contracts/Catalog/`
-- [ ] Add the two `GET` actions; default `page` to 1 and `pageSize` to 20 — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Api/Controllers/V1/ProductsController.cs`
-- [ ] Write the tests, with `ProductFixtures.Active`, `Discontinued` and `Many(count)` — `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.UnitTests/`, `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests/`, `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.ApiTests/`
+- [x] Add `GetProductQuery` and its handler: one untracked read by identifier, or `ProductErrors.ProductNotFound` — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/Queries/GetProduct/`
+- [x] Add `ListProductsQuery`, its validator (page ≥ 1, page size 1 to 100) and its handler: one count, then one page ordered by name and then identifier, untracked — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/Queries/ListProducts/`
+- [x] Add `ProductResponse` and `ProductPageResponse`; render the status as `active` or `discontinued` — `shared/ModularMonolith.Contracts/Catalog/`
+- [x] Add the two `GET` actions; default `page` to 1 and `pageSize` to 20 — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Api/Controllers/V1/ProductsController.cs`
+- [x] Write the tests, with `ProductFixtures.Active`, `Discontinued` and `Many(count)` — `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.UnitTests/`, `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests/`, `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.ApiTests/`
 
 ## Edge cases
 
@@ -126,9 +126,9 @@ Read-only.
 
 ## Definition of Done
 
-- [ ] a list test over more products than one page asserts order, page content and total
-- [ ] a test asks for page size 101 and asserts the refusal (spec §6, largest page)
-- [ ] a test proves a query changes nothing however often it runs
-- [ ] tests cover the 404, the default page size and the page past the end
-- [ ] every Hard Rule inlined above still holds
-- [ ] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] a list test over more products than one page asserts order, page content and total
+- [x] a test asks for page size 101 and asserts the refusal (spec §6, largest page)
+- [x] a test proves a query changes nothing however often it runs
+- [x] tests cover the 404, the default page size and the page past the end
+- [x] every Hard Rule inlined above still holds
+- [x] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
