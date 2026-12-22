@@ -20,7 +20,7 @@ public static class DependencyInjection
             ArgumentNullException.ThrowIfNull(services);
 
             services.AddModuleDataAccess<OrdersDbContext>(OrdersDbContext.SchemaName);
-            services.AddScoped<IOrdersUnitOfWork>(provider => provider.GetRequiredService<OrdersDbContext>());
+            services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<OrdersDbContext>());
 
             // The shared implementation, directly: this module's repository added no method of
             // its own. A module that needs one derives from Repository<T> and registers that.

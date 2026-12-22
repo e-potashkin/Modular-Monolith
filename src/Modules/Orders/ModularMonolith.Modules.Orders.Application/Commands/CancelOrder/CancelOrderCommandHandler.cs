@@ -14,7 +14,7 @@ namespace ModularMonolith.Modules.Orders.Application.Commands.CancelOrder;
 /// <param name="timeProvider">Supplies the moment of the change.</param>
 public sealed class CancelOrderCommandHandler(
     IRepository<Order> repository,
-    IOrdersUnitOfWork unitOfWork,
+    IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
     : ICommandHandler<CancelOrderCommand>
 {

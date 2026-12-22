@@ -33,7 +33,7 @@ public sealed class DomainEventDispatchAfterRealCommitTests
         var order = Order.Place([Line], PlaceOrderHarness.Now).Value;
 
         scope.ServiceProvider.GetRequiredService<IRepository<Order>>().Add(order);
-        await scope.ServiceProvider.GetRequiredService<IOrdersUnitOfWork>().SaveChangesAsync(cancellationToken);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(cancellationToken);
 
         var call = harness.Probe.Calls.Single();
         await Assert.That(call.OrderId).IsEqualTo(order.Id);
@@ -48,7 +48,7 @@ public sealed class DomainEventDispatchAfterRealCommitTests
         await using var harness = PlaceOrderHarness.Create();
         harness.Probe.Failing = true;
         await using var scope = harness.CreateScope();
-        var unitOfWork = scope.ServiceProvider.GetRequiredService<IOrdersUnitOfWork>();
+        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
         var order = Order.Place([Line], PlaceOrderHarness.Now).Value;
         scope.ServiceProvider.GetRequiredService<IRepository<Order>>().Add(order);
 

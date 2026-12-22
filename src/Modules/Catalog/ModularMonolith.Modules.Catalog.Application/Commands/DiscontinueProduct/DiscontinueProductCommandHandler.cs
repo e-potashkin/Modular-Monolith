@@ -14,7 +14,7 @@ namespace ModularMonolith.Modules.Catalog.Application.Commands.DiscontinueProduc
 /// <param name="timeProvider">Supplies the moment of the change.</param>
 public sealed class DiscontinueProductCommandHandler(
     IRepository<Product> repository,
-    ICatalogUnitOfWork unitOfWork,
+    IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
     : ICommandHandler<DiscontinueProductCommand>
 {

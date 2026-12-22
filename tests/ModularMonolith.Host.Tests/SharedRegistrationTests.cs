@@ -45,8 +45,8 @@ public sealed class SharedRegistrationTests
 
     /// <summary>
     /// The container keeps the last registration of a service. Two modules that both register the
-    /// shared <see cref="IUnitOfWork"/> therefore leave one of them saving the other's context: its
-    /// command answers success and stores nothing. Each module registers an interface of its own.
+    /// shared <see cref="IBaseUnitOfWork"/> therefore leave one of them saving the other's context: its
+    /// command answers success and stores nothing. Each module registers an <c>IUnitOfWork</c> of its own.
     /// </summary>
     /// <returns>The running test.</returns>
     [Test]
@@ -55,20 +55,19 @@ public sealed class SharedRegistrationTests
         await using var factory = new WebApplicationFactory<Program>();
         var configuration = new ConfigurationBuilder().Build();
 
-        var registered = new List<string>();
+        var registered = new List<Type>();
         foreach (var module in factory.Services.GetServices<IModule>())
         {
             var services = new ServiceCollection();
             module.RegisterServices(services, configuration);
             registered.AddRange(services
                 .Select(descriptor => descriptor.ServiceType)
-                .Where(type => type.IsInterface && type.IsAssignableTo(typeof(IUnitOfWork)))
-                .Select(type => type.Name));
+                .Where(type => type.IsInterface && type.IsAssignableTo(typeof(IBaseUnitOfWork))));
         }
 
         await Assert.That(registered).IsNotEmpty();
-        await Assert.That(registered).DoesNotContain(nameof(IUnitOfWork));
-        await Assert.That(registered.Distinct(StringComparer.Ordinal).Count()).IsEqualTo(registered.Count);
+        await Assert.That(registered).DoesNotContain(typeof(IBaseUnitOfWork));
+        await Assert.That(registered.Distinct().Count()).IsEqualTo(registered.Count);
     }
 
     private static bool IsSharedApplicationService(Type serviceType)

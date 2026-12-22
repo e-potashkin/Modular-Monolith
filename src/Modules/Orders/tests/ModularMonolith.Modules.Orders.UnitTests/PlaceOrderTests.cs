@@ -59,7 +59,7 @@ public sealed class PlaceOrderTests
             .AddSharedApplication(typeof(PlaceOrderCommand).Assembly)
             .AddApplication()
             .AddSingleton<IRepository<Order>>(repository)
-            .AddSingleton<IOrdersUnitOfWork>(unitOfWork)
+            .AddSingleton<IUnitOfWork>(unitOfWork)
             .AddSingleton<TimeProvider>(new FixedTimeProvider(Now))
             .BuildServiceProvider();
 
@@ -89,7 +89,7 @@ public sealed class PlaceOrderTests
         public void Remove(Order aggregate) => Added.Remove(aggregate);
     }
 
-    private sealed class FakeUnitOfWork : IOrdersUnitOfWork
+    private sealed class FakeUnitOfWork : IUnitOfWork
     {
         public int Saves { get; private set; }
 

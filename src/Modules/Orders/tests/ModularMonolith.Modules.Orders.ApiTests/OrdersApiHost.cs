@@ -24,7 +24,7 @@ internal sealed class OrdersApiHost : IAsyncDisposable
 {
     private readonly WebApplication _app;
 
-    private OrdersApiHost(WebApplication app, HttpClient client, IRepository<Order> repository, IOrdersUnitOfWork unitOfWork)
+    private OrdersApiHost(WebApplication app, HttpClient client, IRepository<Order> repository, IUnitOfWork unitOfWork)
     {
         _app = app;
         Client = client;
@@ -39,7 +39,7 @@ internal sealed class OrdersApiHost : IAsyncDisposable
     public IRepository<Order> Repository { get; }
 
     /// <summary>The substitute the handlers commit through.</summary>
-    public IOrdersUnitOfWork UnitOfWork { get; }
+    public IUnitOfWork UnitOfWork { get; }
 
     /// <summary>Starts the module in memory.</summary>
     /// <param name="withAuthenticationScheme">
@@ -65,7 +65,7 @@ internal sealed class OrdersApiHost : IAsyncDisposable
 
         builder.Services.AddSharedApplication(typeof(PlaceOrderCommand).Assembly);
         builder.Services.AddScoped(_ => repository);
-        var unitOfWork = Substitute.For<IOrdersUnitOfWork>();
+        var unitOfWork = Substitute.For<IUnitOfWork>();
         builder.Services.AddScoped(_ => unitOfWork);
         builder.Services.AddApi();
         builder.Services.AddControllers()

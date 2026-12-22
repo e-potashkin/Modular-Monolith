@@ -12,7 +12,7 @@ namespace ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 /// <param name="timeProvider">Supplies the placement moment, which is the system's and never the caller's.</param>
 public sealed class PlaceOrderCommandHandler(
     IRepository<Order> repository,
-    IOrdersUnitOfWork unitOfWork,
+    IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
     : ICommandHandler<PlaceOrderCommand, Guid>
 {

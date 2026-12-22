@@ -43,7 +43,7 @@ public sealed class DomainEventDispatchInterceptor(
 
     /// <inheritdoc />
     /// <exception cref="NotSupportedException">Always. A module saves through
-    /// <see cref="Application.Persistence.IUnitOfWork.SaveChangesAsync"/>, which is asynchronous.</exception>
+    /// <see cref="Application.Persistence.IBaseUnitOfWork.SaveChangesAsync"/>, which is asynchronous.</exception>
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result) =>
         throw NoSynchronousSave();
 
@@ -82,7 +82,7 @@ public sealed class DomainEventDispatchInterceptor(
     // Dispatching from EF Core's synchronous save would mean blocking on asynchronous handlers,
     // which `.claude/rules/dotnet.md` forbids outright — deadlock and thread-pool starvation. The
     // alternative, saving synchronously and dispatching nothing, loses events with no signal. So a
-    // synchronous save is refused before it writes anything. `IUnitOfWork` exposes only
+    // synchronous save is refused before it writes anything. `IBaseUnitOfWork` exposes only
     // `SaveChangesAsync`, so no path in this repository reaches it; one added later fails loudly
     // and names the method to call instead, rather than committing and dropping its events.
     private static NotSupportedException NoSynchronousSave() =>

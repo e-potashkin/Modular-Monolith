@@ -9,7 +9,7 @@ namespace ModularMonolith.Modules.Catalog.Application.Commands.AddProduct;
 /// <param name="timeProvider">Supplies the moment of the change.</param>
 public sealed class AddProductCommandHandler(
     IRepository<Product> repository,
-    ICatalogUnitOfWork unitOfWork,
+    IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
     : ICommandHandler<AddProductCommand, Guid>
 {
