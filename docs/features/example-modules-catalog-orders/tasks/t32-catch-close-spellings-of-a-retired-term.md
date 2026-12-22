@@ -9,8 +9,8 @@ files_hint: ["tests/ModularMonolith.ArchitectureTests/RetiredTerms.cs", "tests/M
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T32 — Catch the close spellings of a retired term
@@ -53,5 +53,5 @@ No DB changes.
 
 ## Definition of Done
 
-- [ ] The search fails on each spelling the review names and passes on the repository.
-- [ ] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] The search fails on each spelling the review names and passes on the repository.
+- [x] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

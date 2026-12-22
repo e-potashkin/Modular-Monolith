@@ -682,7 +682,7 @@
         "tests/ModularMonolith.ArchitectureTests/RetiredTermsTests.cs"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t32-catch-close-spellings-of-a-retired-term.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T33",

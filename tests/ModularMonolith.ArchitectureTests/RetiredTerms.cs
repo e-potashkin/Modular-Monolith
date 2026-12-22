@@ -37,17 +37,17 @@ public static partial class RetiredTerms
             .Where(found => found.Match.Success)
             .Select(found => $"{file}:{found.Number} mentions the retired term '{found.Match.Value}'.");
 
-    // Each name is matched whole or by its stem, so a word that only contains one does not count.
+    // A phrase is matched in every spelling: spaced, hyphenated or joined into a longer name. A short
+    // name such as xmin is matched whole, so a word that only contains it does not count.
     [GeneratedRegex(
         """
-        DomainEventDispatchResult
-        | \bdispatch\ result
-        | Follow-?Up
+        dispatch[-\ ]?result
+        | follow[-\ ]?up
         | \bre-?rais(e|ing)
         | \bDbUpdateConcurrencyException\b
         | \bxmin\b
-        | \bconcurrency\ token
-        | \bIsConcurrencyToken\b
+        | concurrency[-\ ]?token
+        | \[Timestamp\b
         | \bIsRowVersion\b
         | \bConcurrencyCheck\b
         | \bOrderChangedConcurrently\b

@@ -32,6 +32,13 @@ public sealed class RetiredTermsTests
     [Arguments("[ConcurrencyCheck]")]
     [Arguments("a caller-reference column")]
     [Arguments("record PlaceOrderCommand(string Reference)")]
+    [Arguments("a concurrency-token column")]
+    [Arguments("var concurrencyToken = 1;")]
+    [Arguments("builder.UseXminAsConcurrencyToken();")]
+    [Arguments("[Timestamp]")]
+    [Arguments("a follow up mark")]
+    [Arguments("the dispatch-result type")]
+    [Arguments("dispatchResult.Failed")]
     public async Task The_search_names_the_file_and_the_line_of_a_retired_term(string line)
     {
         using var scratch = new ScratchFolder();
@@ -45,6 +52,7 @@ public sealed class RetiredTermsTests
 
     [Test]
     [Arguments("var taxmining = 1;")]
+    [Arguments("a timestamp column")]
     [Arguments("Event handlers must be idempotent.")]
     [Arguments("An integration event carries primitives only.")]
     public async Task The_search_accepts_text_that_only_resembles_a_retired_term(string line)
