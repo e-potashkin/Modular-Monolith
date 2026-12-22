@@ -107,7 +107,7 @@
         "src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t5-catalog-initial-migration.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T6",

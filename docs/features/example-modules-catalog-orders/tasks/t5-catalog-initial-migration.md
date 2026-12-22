@@ -9,8 +9,8 @@ files_hint: ["docs/features/example-modules-catalog-orders/migrations/01_create_
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T5 — Create the Catalog module's initial migration
@@ -92,10 +92,10 @@ Internal — no API surface.
 
 ## Checklist
 
-- [ ] Run `dotnet ef migrations add InitialCreate --project src/Modules/Catalog/ModularMonolith.Modules.Catalog.Infrastructure --startup-project src/Host/ModularMonolith.Host --context CatalogDbContext --output-dir Persistence/Migrations`
-- [ ] Compare the generated `Up` and `Down` with the staged pair. Correct `ProductConfiguration` when they differ; do not hand-edit the migration — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Infrastructure/Persistence/`
-- [ ] Switch the integration fixture from model-built schema to the migration, and enable the history-table test that skipped itself — `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests/`
-- [ ] Add the migration test: apply, assert the table and the index, revert, assert the table is gone — `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests/`
+- [x] Run `dotnet ef migrations add InitialCreate --project src/Modules/Catalog/ModularMonolith.Modules.Catalog.Infrastructure --startup-project src/Host/ModularMonolith.Host --context CatalogDbContext --output-dir Persistence/Migrations`
+- [x] Compare the generated `Up` and `Down` with the staged pair. Correct `ProductConfiguration` when they differ; do not hand-edit the migration — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Infrastructure/Persistence/`
+- [x] Switch the integration fixture from model-built schema to the migration, and enable the history-table test that skipped itself — `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests/`
+- [x] Add the migration test: apply, assert the table and the index, revert, assert the table is gone — `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests/`
 
 ## Edge cases
 
@@ -108,9 +108,9 @@ Internal — no API surface.
 
 ## Definition of Done
 
-- [ ] the generated migration matches the staged pair column by column and index by index
-- [ ] the migration test applies and reverts with 0 failures against a Testcontainers server
-- [ ] a test asserts `catalog.__EFMigrationsHistory` exists after the apply
-- [ ] `dotnet run --project src/Host/ModularMonolith.Host -- migrate` exits 0 on an empty database
-- [ ] every Hard Rule inlined above still holds
-- [ ] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] the generated migration matches the staged pair column by column and index by index
+- [x] the migration test applies and reverts with 0 failures against a Testcontainers server
+- [x] a test asserts `catalog.__EFMigrationsHistory` exists after the apply
+- [x] `dotnet run --project src/Host/ModularMonolith.Host -- migrate` exits 0 on an empty database
+- [x] every Hard Rule inlined above still holds
+- [x] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

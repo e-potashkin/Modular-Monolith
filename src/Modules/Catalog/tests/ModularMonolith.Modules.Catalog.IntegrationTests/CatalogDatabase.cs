@@ -12,11 +12,8 @@ namespace ModularMonolith.Modules.Catalog.IntegrationTests;
 /// One PostgreSQL container for the module's integration tests. Respawn empties the module's
 /// schema between tests.
 ///
-/// The schema comes from the module's own migrations once it has any, so these tests prove what
-/// the migration pass produces rather than a model EF built in memory. A freshly generated module
-/// has none — the generator does not know the schema its author is about to design — and until
-/// the first migration exists the schema is created from the model instead. The mapping is proved
-/// either way; only the migration itself is not.
+/// The schema comes from the module's own migrations, so these tests prove what the migration pass
+/// produces rather than a model EF built in memory.
 ///
 /// Without a reachable Docker daemon the container cannot start. The tests then report that
 /// rather than failing, so a machine with no daemon does not look like a broken module. Only an
@@ -58,18 +55,7 @@ public static class CatalogDatabase
 
         await using var context = NewContext();
 
-        // Migrate when the module has a migration, create from the model when it has none. A
-        // generated module starts with none on purpose, and the choice is read from the assembly
-        // rather than configured, so the author switches these tests to the migrated schema by
-        // creating their first migration and nothing else.
-        if (context.Database.GetMigrations().Any())
-        {
-            await context.Database.MigrateAsync(cancellationToken);
-        }
-        else
-        {
-            await context.Database.EnsureCreatedAsync(cancellationToken);
-        }
+        await context.Database.MigrateAsync(cancellationToken);
 
         await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync(cancellationToken);
@@ -80,8 +66,6 @@ public static class CatalogDatabase
 
             // The module's migrations-history table lives in the module's own schema (ADR-0004),
             // so a reset of that schema would empty it and make the database look unmigrated.
-            // Naming a table the module does not have yet is harmless: Respawn filters the graph
-            // it reads from the server, and a table that is not there is simply not in it.
             TablesToIgnore = [new Respawn.Graph.Table(CatalogDbContext.SchemaName, "__EFMigrationsHistory")],
         });
     }
