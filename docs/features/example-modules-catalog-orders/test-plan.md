@@ -52,7 +52,7 @@ The owner confirmed four level decisions on 2026-12-22:
 | AC-01 adding a product | an added product is stored and its identifier comes back | integration | one active product is stored, re-read from the database; the answer is its identifier |
 | AC-01 a shared name | a second product with a name already in use is accepted | integration | two products with one name are stored, each with its own identifier |
 | AC-01 wire shape | the add-product request and response match the agreed contract | contract | the wire types carry exactly the agreed fields |
-| AC-02 an invalid product | a product with a blank name, a name that is too long or a negative price is refused | unit | the answer names the wrong field and what it must be, for each of the three faults |
+| AC-02 an invalid product | a product with a blank name, a name that is too long, a name with a NUL character, no price or a negative price is refused | unit | the answer names the wrong field and what it must be, for each of the five faults |
 | AC-02 nothing stored | a refused product leaves the catalog unchanged | integration | no product is stored; the refusal reaches the caller with the field named |
 | AC-04 discontinuing | the transition method moves an active product to discontinued and records it | unit | the product status is discontinued and the product holds one product-discontinued event |
 | AC-04 discontinuing | a discontinued product is stored as discontinued | integration | the stored product status is discontinued, re-read from the database |
@@ -69,7 +69,7 @@ The owner confirmed four level decisions on 2026-12-22:
 | AC-06 placing an order | a placed order is stored with the catalog's price at that moment | integration | the order and its lines are stored; each line's price equals the product's price when the order was placed, and stays so after the product's row is altered directly |
 | AC-06 placing an order | an order is placed through the host against a product added through the host | e2e | the order's identifier comes back, and reading the order shows the state placed and the price snapshot |
 | AC-06 wire shape | the placement request and response match the agreed contract | contract | the wire types carry exactly the agreed fields, and no caller-supplied price |
-| AC-07 an invalid order | an order with no lines, too many lines, a quantity out of bounds or one product on two lines is refused | unit | the answer names the wrong part and what it must be, for each of the four faults |
+| AC-07 an invalid order | an order with no lines, too many lines, a null line, a line that names no product, a quantity out of bounds or one product on two lines is refused | unit | the answer names the wrong part and what it must be, for each of the six faults |
 | AC-07 nothing stored | a refused order leaves nothing behind and the Catalog is not asked | integration | no order is stored and the request makes no database round trip |
 | AC-08 the catalog decides | an order naming a product the Catalog does not hold is refused | integration | nothing is stored; the caller is told that product is not held |
 | AC-08 the catalog decides | an order naming a discontinued product is refused | integration | nothing is stored; the caller is told that product is discontinued, a reason distinct from "not held" |

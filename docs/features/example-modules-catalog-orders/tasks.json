@@ -733,7 +733,7 @@
         "src/SharedKernel/ModularMonolith.SharedKernel.Application/Messaging/ModuleEvents.cs"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t34-correct-what-the-second-review-found.md",
-      "status": "todo"
+      "status": "done"
     }
   ]
 }

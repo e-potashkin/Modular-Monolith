@@ -9,8 +9,8 @@ files_hint: ["docs/features/example-modules-catalog-orders/spec.md", "docs/featu
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T34 — Correct the documents and comments the second review names
@@ -82,7 +82,7 @@ No DB changes.
 ### AC-02 (US-01) — error, an invalid product
 
 > **Given** a calling service submitting a product with a blank name, a name longer than 200
-> characters, or a negative price
+> characters, a name that carries a NUL character, no price, or a negative price
 > **When** it adds the product
 > **Then** the system stores nothing and tells the calling service which field is wrong and what it
 > must be
@@ -91,8 +91,8 @@ No DB changes.
 
 ### AC-07 (US-04) — error, an invalid order
 
-> **Given** a calling service submitting an order with no lines, more than 100 lines, a quantity
-> below one or above 10,000, or one product named on two lines
+> **Given** a calling service submitting an order with no lines, more than 100 lines, a null line, a
+> line that names no product, a quantity below one or above 10,000, or one product named on two lines
 > **When** it places the order
 > **Then** the system stores nothing and tells the calling service which part is wrong and what it
 > must be
@@ -141,5 +141,5 @@ No DB changes.
 
 ## Definition of Done
 
-- [ ] Each statement the review names matches the code, and a search of the repository finds no second copy of it outside the frozen task files.
-- [ ] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] Each statement the review names matches the code, and a search of the repository finds no second copy of it outside the frozen task files.
+- [x] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

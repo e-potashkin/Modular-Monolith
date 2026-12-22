@@ -88,7 +88,7 @@ The repository's form is one static catalog per module, with codes shaped `<Modu
 | `Orders.ProductsCannotBeOrdered` | 409 | No. Proposed here (finding 1) |
 | `Catalog.ProductNotFound` | 404 | No. The Catalog module does not exist yet. Proposed here |
 | `Catalog.ProductAlreadyDiscontinued` | 409 | No. Same reason. Proposed here |
-| `Server.UnexpectedFailure` | 500 | No. `sad.md` says "a fixed code" and names none (finding 2) |
+| `Server.UnexpectedFailure` | 500, and 413 for a body over the size limit | No. `sad.md` says "a fixed code" and names none (finding 2) |
 
 The four proposed codes are the contract's proposal. `implement` adds them to the catalogs, and
 `/sdd:api example-modules-catalog-orders --reconcile` then confirms them.

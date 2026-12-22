@@ -35,8 +35,9 @@ public sealed partial class ContractFidelityTests
     [Test]
     public async Task Every_validation_message_the_contract_publishes_is_one_a_validator_produces()
     {
+        // Model binding answers under '$' and 'request' before a validator runs, in the framework's wording.
         var published = ValidationMessage().Matches(ProductsPaths())
-            .Where(match => !match.Groups["key"].Value.StartsWith('$'))
+            .Where(match => match.Groups["key"].Value is not "request" and not ['$', ..])
             .Select(match => match.Groups["message"].Value)
             .Distinct(StringComparer.Ordinal)
             .ToArray();

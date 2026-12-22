@@ -38,7 +38,7 @@ public sealed partial class ContractFidelityTests
     public async Task Every_validation_message_the_contract_publishes_is_one_a_validator_produces()
     {
         var published = ValidationMessage().Matches(OrdersPaths())
-            .Where(match => !match.Groups["key"].Value.StartsWith('$'))
+            .Where(match => match.Groups["key"].Value is not "request" and not ['$', ..])
             .Select(match => match.Groups["message"].Value)
             .Distinct(StringComparer.Ordinal)
             .ToArray();
@@ -56,8 +56,9 @@ public sealed partial class ContractFidelityTests
 
     /// <summary>
     /// Every message the placement validator can emit, gathered by running it over inputs that
-    /// break each rule. A key beginning <c>$</c> is excluded by the caller: model binding answers
-    /// those before the validator runs, so they are the framework's wording, not a rule's.
+    /// break each rule. A key beginning <c>$</c>, and the key <c>request</c>, are excluded by the
+    /// caller: model binding answers those before the validator runs, so they are the framework's
+    /// wording, not a rule's.
     /// </summary>
     private static HashSet<string> Producible()
     {
@@ -67,6 +68,7 @@ public sealed partial class ContractFidelityTests
         PlaceOrderCommand[] invalid =
         [
             new([]),
+            new([null!]),
             new([new PlaceOrderLine(product, 0)]),
             new([new PlaceOrderLine(product, 10_001)]),
             new([.. Enumerable.Range(0, 101).Select(_ => new PlaceOrderLine(Guid.CreateVersion7(), 1))]),

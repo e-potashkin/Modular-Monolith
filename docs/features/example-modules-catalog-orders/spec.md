@@ -204,7 +204,7 @@ records that a product was added. A name another product already carries is acce
 ### AC-02 (US-01) — error, an invalid product
 
 **Given** a calling service submitting a product with a blank name, a name longer than 200
-characters, or a negative price
+characters, a name that carries a NUL character, no price, or a negative price
 **When** it adds the product
 **Then** the system stores nothing and tells the calling service which field is wrong and what it
 must be
@@ -256,8 +256,8 @@ moment, answers with the new order's identifier, and records that an order was p
 
 ### AC-07 (US-04) — error, an invalid order
 
-**Given** a calling service submitting an order with no lines, more than 100 lines, a quantity
-below one or above 10,000, or one product named on two lines
+**Given** a calling service submitting an order with no lines, more than 100 lines, a null line, a
+line that names no product, a quantity below one or above 10,000, or one product named on two lines
 **When** it places the order
 **Then** the system stores nothing and tells the calling service which part is wrong and what it
 must be

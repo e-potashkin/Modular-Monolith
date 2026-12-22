@@ -64,7 +64,7 @@ shared/
   ModularMonolith.Contracts the public wire contract, one folder per module; the only package
 tests/
   ArchitectureTests         the boundary rules, enforced
-  Host.Tests                the skeleton smoke test
+  Host.Tests                the skeleton smoke test, both modules together, the latency figures
 .template/module/           the generator: template, wrapper and its verify scripts
 solution-filters/           one filter per module, written by the generator
 ```

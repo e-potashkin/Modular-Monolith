@@ -26,8 +26,8 @@ flow 2, and from ADR-0002, ADR-0003, ADR-0009 and ADR-0010.
   publishes the event after the product's change is stored (ADR-0009).
 - **Consumers:** the Orders module. One module-event handler in its `Application` project.
 - **Carrier:** `IEventBus` in the shared kernel. Publishing writes to an unbounded in-memory
-  channel. One hosted reader takes each event, opens a new scope and calls every registered
-  `IModuleEventHandler<T>` for the event's type (ADR-0002).
+  channel. One hosted reader takes each event and calls every registered
+  `IModuleEventHandler<T>` for the event's type, each handler in a new scope of its own (ADR-0002).
 - **Delivery:** at most once. **Deviation** from at-least-once, by ADR-0002. An event still in the
   channel when the process stops is lost.
 - **Ordering:** publication order inside one process, because one reader delivers one event after

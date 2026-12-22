@@ -41,6 +41,6 @@
 | T31 | Refuse a missing moment and a NUL character in the generator's sample | app | Eugene Potashkin | S | — | done | COMMIT |
 | T32 | Catch the close spellings of a retired term | tests | Eugene Potashkin | S | — | done | COMMIT |
 | T33 | Read script output without a pipe in the generator's verify scripts | infra | Eugene Potashkin | S | T30 | done | COMMIT |
-| T34 | Correct the documents and comments the second review names | docs | Eugene Potashkin | M | T30, T31, T32, T33 | todo | — |
+| T34 | Correct the documents and comments the second review names | docs | Eugene Potashkin | M | T30, T31, T32, T33 | done | COMMIT |
 
 **Total:** 34 tasks, ~16.5 person-days (S = a quarter day, M = half a day, L = one day).

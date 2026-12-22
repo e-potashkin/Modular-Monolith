@@ -187,8 +187,8 @@ every later stage. One surface does not cross the blast-radius gate, so it has n
 
 2. **Cross the boundary asynchronously with a module event on an in-memory channel and a hosted
    reader** (→ [ADR-0002](./adr/0002-deliver-module-events-through-an-in-memory-channel-and-a-hosted-reader.md)).
-   Publishing writes to a channel. One hosted reader opens a new scope for each event and calls
-   every registered handler. Nothing is stored, a failing reaction is logged and not retried, and
+   Publishing writes to a channel. One hosted reader calls every registered handler, each
+   in a new scope of its own. Nothing is stored, a failing reaction is logged and not retried, and
    the publishing request does not wait. Serves quality goals 1 and 3.
 
 3. **Reuse the kernel's `IEventBus` for module events, as plain records, and delete the
@@ -202,7 +202,7 @@ every later stage. One surface does not cross the blast-radius gate, so it has n
    The interceptor keeps its dispatch point after the commit. It now stops at the first failing
    handler, logs the event's type name and throws. One exception handler in the shared kernel's
    `Api` project answers every unhandled exception with a `ProblemDetails` body and no exception
-   text. The command handler holds no code for the case (AC-16). Serves quality goal 1.
+   text. The status is 500, except that a `BadHttpRequestException` keeps its own 4xx status. The command handler holds no code for the case (AC-16). Serves quality goal 1.
 
 5. **Delete the follow-up machinery from the kernel, the modules and the generator**
    (→ [ADR-0005](./adr/0005-delete-the-follow-up-machinery.md)). Boundary rule R7 goes with it.
@@ -435,7 +435,7 @@ sequenceDiagram
 
     Note over C,S: Precondition: the client presents no credentials and holds a name and a price
     C->>S: add a product with a name and a price
-    alt the name is blank or longer than 200 characters, or the price is negative
+    alt the name is blank, longer than 200 characters or carries a NUL character, or the price is missing or negative
         S-->>C: refusal naming the wrong field and what it must be
         Note over S,D: nothing is read and nothing is stored
     else the shape is valid
@@ -688,7 +688,8 @@ a replica's channel when that replica stops is lost (`spec.md` §3).
 - Logs — one error entry when a domain-event handler fails (the event's type name and the
   handler's type name), and one when a reaction to a module event fails (the same two names). No
   entry carries the event's content. The exception handler logs every unhandled exception in
-  full, which is where a missing authentication scheme is named.
+  full, which is where a missing authentication scheme is named. A request the server refuses to
+  read is the one exception: it logs one information entry with the status, and no error.
 - Traces — unchanged: exported over OTLP when the export endpoint is set. A reaction runs outside
   the request, so it starts its own trace.
 - Metrics and alerts — none are added. The skeleton serves no production traffic, and the spec
@@ -708,7 +709,7 @@ a replica's channel when that replica stops is lost (`spec.md` §3).
 | Logging | Structured, through Serilog. Identifiers, counts, error codes and type names only; never an error description, an event's content or a request payload. New entries: a failed domain-event handler and a failed reaction, each with the event's type name and the handler's type name | `AGENTS.md` (Observability), `.claude/rules/security.md`; ADR-0002, ADR-0004 |
 | Authentication | None is chosen. `ApiController` stays closed by default. Three recorded opt-outs carry `[AllowAnonymous]`: the Catalog example, the Orders example and the generator's sample | `.claude/rules/security.md`; ADR-0014 |
 | Authorization | None. Neither module reads a caller identity, and an order belongs to nobody | `spec.md` §6.1 |
-| Error handling | Handlers return `ErrorOr<T>`; `ApiController` maps the error type to a status code and puts `code` in `ProblemDetails`. Business rules never throw. New: any unhandled exception, including a failed domain-event dispatch, is answered by one handler with status 500, a fixed code and no exception text. That handler logs the exception in full on the server | `AGENTS.md` (Errors); ADR-0004 |
+| Error handling | Handlers return `ErrorOr<T>`; `ApiController` maps the error type to a status code and puts `code` in `ProblemDetails`. Business rules never throw. New: any unhandled exception, including a failed domain-event dispatch, is answered by one handler with status 500, a fixed code and no exception text. That handler logs the exception in full on the server. One exception: a `BadHttpRequestException`, such as a body over the size limit, keeps its own 4xx status with the same fixed text and code, and logs one information entry | `AGENTS.md` (Errors); ADR-0004 |
 | Validation | Shape and range in a FluentValidation validator; business rules in a transition method; the factory checks nothing. **Changed here:** the list query takes a validator for its page number and page size. The rule becomes "a query takes a validator only for the shape of its input, never for a business rule" (chosen in the `design` walk on 2026-12-22; kept inline because it is reversible in one change) | `.claude/rules/system-design.md` and `.claude/rules/csharp.md` (both rewritten); ADR-0008 |
 | ID strategy | GUID version 7 from `Guid.CreateVersion7()`, assigned in the application | `AGENTS.md` (IDs) |
 | Module-to-module calls | A service contract for a synchronous call, a module event for a reaction. Never another module's `Domain`, `Application`, `Infrastructure` or `Api`. Contract dependencies form no cycle | ADR-0001, ADR-0003, ADR-0013 |
@@ -781,12 +782,12 @@ Each top-3 goal from §1 expanded into a full scenario. Every number comes from 
 **Further scenarios from `spec.md` §6.**
 
 **QS-4. Latency (published; a miss does not fail the build)**
-- **When:** the integration suites run against a container-backed database, 20 warm-up requests
+- **When:** the host's test suite runs against a container-backed database, 20 warm-up requests
   and then 200 measured.
 - **Then:** p95 for placing an order ≤ 200 ms; p95 for reading one order or one product ≤ 100 ms;
   p95 for listing one page of 50 products from 10,000 ≤ 150 ms.
-- **How verify:** the Orders and the Catalog integration suites publish the figures; a person
-  reads them.
+- **How verify:** `tests/ModularMonolith.Host.Tests/ExampleModulesPerformanceTests.cs` publishes the
+  figures; a person reads them.
 
 **QS-5. Largest page**
 - **When:** a calling service asks for a page of 101 products.

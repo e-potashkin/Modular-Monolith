@@ -24,7 +24,8 @@ info:
     **Any operation can answer `500` with one fixed body** (ADR-0004). One handler answers every
     unhandled exception with a fixed code and no exception text. For a command, the change can
     already be stored when this answer arrives. The service does not deliver the failed work
-    again.
+    again. A request the server refuses to read keeps its own 4xx status with the same fixed text
+    and code. `413` is published for the two operations that take a body.
 
     **No operation is safe to retry by contract.** Placement carries no caller reference and no
     `Idempotency-Key` (ADR-0006, `spec.md` §3). Placing the same order twice creates two orders.
@@ -81,18 +82,43 @@ paths:
                 id: "0199a0d0-0000-7000-8000-000000000001"
         '400':
           description: |
-            The name is blank or longer than 200 characters, or the price is negative. Nothing was
-            stored. The body names each wrong field and what it must be (AC-02).
+            The name is blank, longer than 200 characters or carries a NUL character, or the price
+            is missing or negative. Nothing was stored. The body names each wrong field and what it
+            must be (AC-02).
+
+            `errors` is keyed by the failing property. A missing price never reaches the validator.
+            Model binding refuses it first, under the keys `$` and `request`, and the message under
+            `$` names the field. Both shapes are exampled.
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ValidationProblemDetails'
-              example:
-                title: "One or more validation errors occurred."
-                status: 400
-                errors:
-                  Name: ["A product name is 1 to 200 characters."]
-                  Price: ["A price must not be negative."]
+              examples:
+                shapeAndRange:
+                  summary: A blank name and a negative price (AC-02)
+                  value:
+                    title: "One or more validation errors occurred."
+                    status: 400
+                    errors:
+                      Name: ["A product name is 1 to 200 characters."]
+                      Price: ["A price must not be negative."]
+                nulCharacter:
+                  summary: A name that carries a NUL character (AC-02)
+                  value:
+                    title: "One or more validation errors occurred."
+                    status: 400
+                    errors:
+                      Name: ["A product name must not contain a NUL character."]
+                cannotBeBound:
+                  summary: A missing price, which model binding refuses before the validator runs (AC-02)
+                  value:
+                    title: "One or more validation errors occurred."
+                    status: 400
+                    errors:
+                      "$": ["JSON deserialization for type 'ModularMonolith.Contracts.Catalog.Requests.AddProductRequest' was missing required properties including: 'price'."]
+                      request: ["The request field is required."]
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
         '500':
           $ref: '#/components/responses/UnexpectedFailure'
 
@@ -287,13 +313,15 @@ paths:
                 id: "0199a0d0-1111-7000-8000-000000000001"
         '400':
           description: |
-            The order has no lines, more than 100 lines, a quantity below 1 or above 10,000, or
-            one product on two lines. Nothing was stored, and the Catalog was not asked. The body
-            names each wrong part and what it must be (AC-07).
+            The order has no lines, more than 100 lines, a null line, a line that names no product,
+            a quantity below 1 or above 10,000, or one product on two lines. Nothing was stored,
+            and the Catalog was not asked. The body names each wrong part and what it must be
+            (AC-07).
 
-            `errors` is keyed by the failing property path. A value that cannot be bound to its
-            field never reaches the validator. Model binding refuses it first and keys its entry
-            by JSON path. Both shapes are exampled.
+            `errors` is keyed by the failing property path. A missing product, or a value that
+            cannot be bound to its field, never reaches the validator. Model binding refuses it
+            first and keys its entry by JSON path, beside an entry under `request`. Both shapes are
+            exampled.
           content:
             application/problem+json:
               schema:
@@ -320,6 +348,13 @@ paths:
                     status: 400
                     errors:
                       Lines: ["An order needs at least one order line."]
+                nullLine:
+                  summary: A null line (AC-07)
+                  value:
+                    title: "One or more validation errors occurred."
+                    status: 400
+                    errors:
+                      "Lines[0]": ["An order line must not be null."]
                 cannotBeBound:
                   summary: A value that model binding refuses before the validator runs
                   value:
@@ -327,6 +362,7 @@ paths:
                     status: 400
                     errors:
                       "$.lines[0].productId": ["The JSON value could not be converted to System.Guid."]
+                      request: ["The request field is required."]
         '409':
           description: |
             One or more products cannot be ordered. Nothing was stored (AC-08).
@@ -349,6 +385,8 @@ paths:
                     reason: "discontinued"
                   - productId: "0199a0d0-0000-7000-8000-000000000009"
                     reason: "notHeld"
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
         '500':
           $ref: '#/components/responses/UnexpectedFailure'
 
@@ -487,6 +525,20 @@ components:
             title: "The order's current status does not allow this change."
             status: 409
             code: "Orders.StateTransitionNotAllowed"
+
+    RequestTooLarge:
+      description: |
+        The request body is over the server's size limit, so the server refused to read it
+        (ADR-0004). Nothing was stored. The text and the code are the fixed ones of an unexpected
+        failure.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            title: "An unexpected error occurred."
+            status: 413
+            code: "Server.UnexpectedFailure"
 
     UnexpectedFailure:
       description: |

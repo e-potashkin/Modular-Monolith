@@ -27,6 +27,10 @@ public interface IEventBus
 /// <summary>
 /// Reacts to a module event, in a scope of its own and outside the publisher's request. The shared
 /// kernel registers every implementation it finds in the module assemblies.
+/// <para>
+/// Only that assembly scan registers a handler. A handler added to the service collection by hand
+/// never runs, and nothing reports it. The scan skips an open generic handler.
+/// </para>
 /// </summary>
 /// <typeparam name="T">The module event handled.</typeparam>
 public interface IModuleEventHandler<in T>
