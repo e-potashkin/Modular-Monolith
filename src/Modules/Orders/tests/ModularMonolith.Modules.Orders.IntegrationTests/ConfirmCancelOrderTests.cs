@@ -110,7 +110,6 @@ public sealed class ConfirmCancelOrderTests
 
         foreach (var entry in harness.Logs.Entries)
         {
-            await Assert.That(entry.Everything.Contains("CALLER-REF-SENSITIVE", StringComparison.OrdinalIgnoreCase)).IsFalse();
             foreach (var line in SeedLines)
             {
                 await Assert.That(entry.Everything.Contains(line.ProductId.ToString(), StringComparison.OrdinalIgnoreCase)).IsFalse();

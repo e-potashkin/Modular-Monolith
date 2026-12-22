@@ -6,11 +6,28 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace ModularMonolith.Modules.Orders.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261130064027_CreateOrderLines : Migration
+public partial class _20261222063641_InitialCreate : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
+        migrationBuilder.EnsureSchema(
+            name: "orders");
+
+        migrationBuilder.CreateTable(
+            name: "orders",
+            schema: "orders",
+            columns: table => new
+            {
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
+                PlacedOn = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                Status = table.Column<int>(type: "integer", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_orders", x => x.Id);
+            });
+
         migrationBuilder.CreateTable(
             name: "order_lines",
             schema: "orders",
@@ -38,6 +55,10 @@ public partial class _20261130064027_CreateOrderLines : Migration
     {
         migrationBuilder.DropTable(
             name: "order_lines",
+            schema: "orders");
+
+        migrationBuilder.DropTable(
+            name: "orders",
             schema: "orders");
     }
 }

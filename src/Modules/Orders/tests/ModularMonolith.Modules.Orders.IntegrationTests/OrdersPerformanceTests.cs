@@ -32,8 +32,7 @@ public sealed class OrdersPerformanceTests
         await OrdersDatabase.ResetAsync(cancellationToken);
 
     /// <summary>
-    /// Placement latency: 20 warm-up requests, then 200 measured, each with a caller reference of
-    /// its own so every one exercises placement rather than the retry path.
+    /// Placement latency: 20 warm-up requests, then 200 measured, one placement each.
     /// </summary>
     /// <param name="cancellationToken">Observed throughout.</param>
     /// <returns>The running test.</returns>
@@ -207,10 +206,10 @@ public sealed class OrdersPerformanceTests
         return response.StatusCode;
     }
 
-    /// <summary>A placement with a reference nothing has used, so it is never the retry path.</summary>
+    /// <summary>A placement of one line.</summary>
     /// <returns>The request.</returns>
     private static PlaceOrderRequest NewOrder() =>
-        new($"PERF-{Guid.CreateVersion7():N}", [new OrderLineRequest(Guid.CreateVersion7(), 1)]);
+        new([new OrderLineRequest(Guid.CreateVersion7(), 1)]);
 
     /// <summary>The nearest-rank percentile of a sample set.</summary>
     /// <param name="samples">The measurements, in any order.</param>

@@ -183,7 +183,7 @@ public sealed class OrderLifecycleTests
     }
 
     private static Order PlacedOrder() =>
-        Order.Place("REF-000123", [new OrderLine(Guid.CreateVersion7(), 1)], PlacedOn).Value;
+        Order.Place([new OrderLine(Guid.CreateVersion7(), 1)], PlacedOn).Value;
 
     private static Order ConfirmedOrder()
     {

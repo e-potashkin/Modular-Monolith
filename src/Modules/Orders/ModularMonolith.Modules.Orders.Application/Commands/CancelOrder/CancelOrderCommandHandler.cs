@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Errors;
 
@@ -39,16 +38,7 @@ public sealed class CancelOrderCommandHandler(
 
         order.Cancel(timeProvider.GetUtcNow());
 
-        try
-        {
-            await unitOfWork.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            // Deliberately NOT retried (ADR-0003): the loser must be told to read the order again,
-            // because the winner's change may have made this move invalid.
-            return Refuse(order.Id, OrderErrors.OrderChangedConcurrently);
-        }
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success;
     }

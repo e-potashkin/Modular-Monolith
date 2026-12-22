@@ -68,16 +68,14 @@ public sealed partial class ContractFidelityTests
     {
         var validator = new PlaceOrderCommandValidator();
         var product = Guid.CreateVersion7();
-        var longReference = new string('r', Order.ReferenceMaxLength + 1);
 
         PlaceOrderCommand[] invalid =
         [
-            new(string.Empty, []),
-            new(longReference, [new OrderLine(product, 1)]),
-            new("ref", [new OrderLine(product, 0)]),
-            new("ref", [new OrderLine(product, 10_001)]),
-            new("ref", [.. Enumerable.Range(0, 101).Select(_ => new OrderLine(Guid.CreateVersion7(), 1))]),
-            new("ref", [new OrderLine(product, 1), new OrderLine(product, 2)]),
+            new([]),
+            new([new OrderLine(product, 0)]),
+            new([new OrderLine(product, 10_001)]),
+            new([.. Enumerable.Range(0, 101).Select(_ => new OrderLine(Guid.CreateVersion7(), 1))]),
+            new([new OrderLine(product, 1), new OrderLine(product, 2)]),
         ];
 
         return [.. invalid

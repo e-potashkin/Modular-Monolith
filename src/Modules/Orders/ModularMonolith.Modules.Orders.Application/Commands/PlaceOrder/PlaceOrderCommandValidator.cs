@@ -1,5 +1,4 @@
 using FluentValidation;
-using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Errors;
 
 namespace ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
@@ -22,12 +21,6 @@ public sealed class PlaceOrderCommandValidator : AbstractValidator<PlaceOrderCom
         // validator does not produce is a contract the service cannot honour. Where the catalog
         // already names the failure, the message is its description rather than a second copy of
         // the sentence, so that one code never carries two descriptions.
-        RuleFor(command => command.Reference)
-            .NotEmpty()
-            .WithMessage(OrderErrors.ReferenceRequired.Description)
-            .MaximumLength(Order.ReferenceMaxLength)
-            .WithMessage(OrderErrors.ReferenceTooLong.Description);
-
         RuleFor(command => command.Lines)
             .NotEmpty()
 

@@ -2,14 +2,12 @@ using System.Net;
 using System.Text.Json;
 using ErrorOr;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using MockQueryable;
 using ModularMonolith.Contracts.Orders.Requests;
 using ModularMonolith.Modules.Orders.Application.Queries.GetOrder;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using NSubstitute;
-using NSubstitute.ExceptionExtensions;
 
 namespace ModularMonolith.Modules.Orders.ApiTests;
 
@@ -34,47 +32,12 @@ public sealed class OrdersEndpointTests
     {
         await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
 
-        var response = await host.Client.PostAsJsonAsync("api/v1/orders", Request("ref-1", SeedLines));
+        var response = await host.Client.PostAsJsonAsync("api/v1/orders", Request(SeedLines));
         var body = await ReadAsync(response);
         var id = body.RootElement.GetProperty("id").GetGuid();
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Created);
         await Assert.That(response.Headers.Location!.ToString()).EndsWith($"api/v1/orders/{id}");
-    }
-
-    [Test]
-    public async Task A_matching_retry_answers_201_with_the_identifier_recorded_the_first_time()
-    {
-        await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
-        var first = Order.Place("ref-1", SeedLines, Moment).Value;
-
-        host.Repository.GetQueryable().Returns(_ => new[] { first }.BuildMock());
-
-        var response = await host.Client.PostAsJsonAsync("api/v1/orders", Request("ref-1", SeedLines));
-        var body = await ReadAsync(response);
-
-        // A different status would make every retry visible to the caller (AC-04).
-        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Created);
-        await Assert.That(body.RootElement.GetProperty("id").GetGuid()).IsEqualTo(first.Id);
-        await Assert.That(response.Headers.Location!.ToString()).EndsWith($"api/v1/orders/{first.Id}");
-        host.Repository.DidNotReceive().Add(Arg.Any<Order>());
-    }
-
-    [Test]
-    public async Task A_reused_reference_with_different_lines_answers_409_with_its_code()
-    {
-        await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
-        var first = Order.Place("ref-1", SeedLines, Moment).Value;
-
-        host.Repository.GetQueryable().Returns(_ => new[] { first }.BuildMock());
-
-        var response = await host.Client.PostAsJsonAsync(
-            "api/v1/orders",
-            Request("ref-1", [new OrderLine(SeedLines[0].ProductId, 99)]));
-        var body = await ReadAsync(response);
-
-        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
-        await Assert.That(body.RootElement.GetProperty("code").GetString()).IsEqualTo("Orders.ReferenceAlreadyUsed");
     }
 
     /// <summary>
@@ -89,8 +52,8 @@ public sealed class OrdersEndpointTests
     /// <param name="mustBe">What the answer must say that field has to be.</param>
     /// <returns>The running test.</returns>
     [Test]
-    [Arguments("""{"reference":"ref-1","lines":[{"productId":"not-a-guid","quantity":2}]}""", "productId", "Guid")]
-    [Arguments("""{"reference":"ref-1","lines":[{"productId":"0199a0d0-1111-7000-8000-000000000001","quantity":2.5}]}""", "quantity", "Int32")]
+    [Arguments("""{"lines":[{"productId":"not-a-guid","quantity":2}]}""", "productId", "Guid")]
+    [Arguments("""{"lines":[{"productId":"0199a0d0-1111-7000-8000-000000000001","quantity":2.5}]}""", "quantity", "Int32")]
     public async Task A_placement_whose_field_cannot_even_be_bound_answers_400_saying_which_field_and_what_it_must_be(
         string json,
         string field,
@@ -120,7 +83,7 @@ public sealed class OrdersEndpointTests
     {
         await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
 
-        var response = await host.Client.PostAsJsonAsync("api/v1/orders", Request("ref-1", []));
+        var response = await host.Client.PostAsJsonAsync("api/v1/orders", Request([]));
         var body = await ReadAsync(response);
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
@@ -134,7 +97,7 @@ public sealed class OrdersEndpointTests
     public async Task A_transition_answers_204_and_moves_the_order(string verb)
     {
         await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
-        var order = Order.Place("ref-1", SeedLines, Moment).Value;
+        var order = Order.Place(SeedLines, Moment).Value;
         host.Repository.GetByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
 
         var response = await host.Client.PostAsync($"api/v1/orders/{order.Id}/{verb}", content: null);
@@ -150,7 +113,7 @@ public sealed class OrdersEndpointTests
     public async Task A_transition_the_state_forbids_answers_409_with_its_code(string verb)
     {
         await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
-        var order = Order.Place("ref-1", SeedLines, Moment).Value;
+        var order = Order.Place(SeedLines, Moment).Value;
         order.Cancel(Moment);
         host.Repository.GetByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
 
@@ -159,23 +122,6 @@ public sealed class OrdersEndpointTests
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
         await Assert.That(body.RootElement.GetProperty("code").GetString()).IsEqualTo("Orders.StateTransitionNotAllowed");
-    }
-
-    [Test]
-    [Arguments("confirm")]
-    [Arguments("cancel")]
-    public async Task A_transition_that_lost_a_race_answers_409_with_its_code(string verb)
-    {
-        await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
-        var order = Order.Place("ref-1", SeedLines, Moment).Value;
-        host.Repository.GetByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
-        host.UnitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new DbUpdateConcurrencyException());
-
-        var response = await host.Client.PostAsync($"api/v1/orders/{order.Id}/{verb}", content: null);
-        var body = await ReadAsync(response);
-
-        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
-        await Assert.That(body.RootElement.GetProperty("code").GetString()).IsEqualTo("Orders.OrderChangedConcurrently");
     }
 
     [Test]
@@ -202,7 +148,7 @@ public sealed class OrdersEndpointTests
     {
         // The host registers no JsonStringEnumConverter, so a string here is the application layer's.
         await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
-        var order = Order.Place("ref-1", SeedLines, Moment).Value;
+        var order = Order.Place(SeedLines, Moment).Value;
         if (status == OrderStatusWire.Confirmed)
         {
             order.Confirm(Moment);
@@ -219,12 +165,10 @@ public sealed class OrdersEndpointTests
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
         await Assert.That(root.EnumerateObject().Select(p => p.Name).Order().ToArray())
-            .IsEquivalentTo(new[] { "followUpPending", "id", "lines", "placedOn", "reference", "status" });
+            .IsEquivalentTo(new[] { "id", "lines", "placedOn", "status" });
         await Assert.That(root.GetProperty("id").GetGuid()).IsEqualTo(order.Id);
-        await Assert.That(root.GetProperty("reference").GetString()).IsEqualTo("ref-1");
         await Assert.That(root.GetProperty("status").GetString()).IsEqualTo(status);
         await Assert.That(root.GetProperty("placedOn").GetDateTimeOffset()).IsEqualTo(Moment);
-        await Assert.That(root.GetProperty("followUpPending").GetBoolean()).IsFalse();
 
         var lines = root.GetProperty("lines").EnumerateArray().ToArray();
         await Assert.That(lines.Length).IsEqualTo(2);
@@ -248,7 +192,7 @@ public sealed class OrdersEndpointTests
         var request = new HttpRequestMessage(new HttpMethod(method), path);
         if (method == "POST" && path == "api/v1/orders")
         {
-            request.Content = JsonContent.Create(Request("ref-1", SeedLines));
+            request.Content = JsonContent.Create(Request(SeedLines));
         }
 
         var response = await host.Client.SendAsync(request);
@@ -301,7 +245,7 @@ public sealed class OrdersEndpointTests
         var request = new HttpRequestMessage(new HttpMethod(method), path);
         if (isPlace)
         {
-            request.Content = JsonContent.Create(Request("ref-1", SeedLines));
+            request.Content = JsonContent.Create(Request(SeedLines));
         }
 
         var response = await host.Client.SendAsync(request);
@@ -311,8 +255,8 @@ public sealed class OrdersEndpointTests
         await Assert.That(body.RootElement.GetProperty("code").GetString()).IsEqualTo("Test.Code");
     }
 
-    private static PlaceOrderRequest Request(string reference, IEnumerable<OrderLine> lines) =>
-        new(reference, [.. lines.Select(line => new OrderLineRequest(line.ProductId, line.Quantity))]);
+    private static PlaceOrderRequest Request(IEnumerable<OrderLine> lines) =>
+        new([.. lines.Select(line => new OrderLineRequest(line.ProductId, line.Quantity))]);
 
     // An empty body reads as {}, so a missing route fails on the status assertion and not inside the parser.
     private static async Task<JsonDocument> ReadAsync(HttpResponseMessage response)

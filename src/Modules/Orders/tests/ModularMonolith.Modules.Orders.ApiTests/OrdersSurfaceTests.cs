@@ -89,25 +89,24 @@ public sealed class OrdersSurfaceTests
     }
 
     [Test]
-    public async Task The_place_request_carries_a_reference_and_lines_and_no_placement_moment()
+    public async Task The_place_request_carries_lines_and_nothing_else()
     {
         var properties = typeof(PlaceOrderRequest).GetProperties().Select(p => p.Name).Order().ToArray();
 
-        await Assert.That(properties).IsEquivalentTo(new[] { "Lines", "Reference" });
+        await Assert.That(properties).IsEquivalentTo(new[] { "Lines" });
     }
 
     [Test]
-    public async Task The_read_response_record_carries_the_six_facts_with_the_status_as_a_string()
+    public async Task The_read_response_record_carries_the_four_facts_with_the_status_as_a_string()
     {
         var response = WireAssembly.GetType($"{WireNamespace}.Responses.OrderResponse");
 
         await Assert.That(response).IsNotNull();
         var properties = response!.GetProperties().ToDictionary(p => p.Name, p => p.PropertyType);
         await Assert.That(properties.Keys.Order().ToArray())
-            .IsEquivalentTo(new[] { "FollowUpPending", "Id", "Lines", "PlacedOn", "Reference", "Status" });
+            .IsEquivalentTo(new[] { "Id", "Lines", "PlacedOn", "Status" });
         await Assert.That(properties["Status"]).IsEqualTo(typeof(string));
         await Assert.That(properties["PlacedOn"]).IsEqualTo(typeof(DateTimeOffset));
-        await Assert.That(properties["FollowUpPending"]).IsEqualTo(typeof(bool));
     }
 
     [Test]

@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.SharedKernel.Application.Messaging;
 
@@ -11,8 +10,6 @@ namespace ModularMonolith.Modules.Orders.IntegrationTests;
 [NotInParallel(nameof(OrdersDatabase))]
 public sealed class PlaceOrderLoggingTests
 {
-    private const string SensitiveReference = "CALLER-REF-SENSITIVE-0001";
-
     private static readonly OrderLine First = new(Guid.Parse("33333333-cccc-4ccc-8ccc-000000000001"), 8731);
     private static readonly OrderLine Second = new(Guid.Parse("33333333-cccc-4ccc-8ccc-000000000002"), 4219);
 
@@ -21,39 +18,20 @@ public sealed class PlaceOrderLoggingTests
         await OrdersDatabase.ResetAsync(cancellationToken);
 
     [Test]
-    public async Task A_refusal_writes_one_warning_carrying_the_code_and_the_order_identifier(CancellationToken cancellationToken)
-    {
-        OrdersDatabase.SkipIfUnavailable();
-        await using var harness = PlaceOrderHarness.Create();
-        var first = await harness.PlaceAsync(SensitiveReference, [First, Second], cancellationToken);
-
-        await harness.PlaceAsync(SensitiveReference, [First], cancellationToken);
-
-        var warnings = harness.Logs.Entries
-            .Where(entry => entry.Level == LogLevel.Warning && entry.Category.Contains("PlaceOrderCommandHandler", StringComparison.Ordinal))
-            .ToList();
-        await Assert.That(warnings.Count).IsEqualTo(1);
-        await Assert.That(warnings[0].Everything).Contains("Orders.ReferenceAlreadyUsed");
-        await Assert.That(warnings[0].Everything).Contains(first.Value.ToString());
-    }
-
-    [Test]
-    public async Task No_log_entry_carries_the_caller_reference_or_the_line_contents(CancellationToken cancellationToken)
+    public async Task No_log_entry_carries_the_line_contents(CancellationToken cancellationToken)
     {
         OrdersDatabase.SkipIfUnavailable();
         await using var harness = PlaceOrderHarness.Create();
 
-        // Every path the handler has: a placement, a matching retry, a refusal, and a failing event handler.
-        await harness.PlaceAsync(SensitiveReference, [First, Second], cancellationToken);
-        await harness.PlaceAsync(SensitiveReference, [Second, First], cancellationToken);
-        await harness.PlaceAsync(SensitiveReference, [First], cancellationToken);
+        // Every path the handler has: a placement, a refusal, and a failing event handler.
+        await harness.PlaceAsync([First, Second], cancellationToken);
+        await harness.PlaceAsync([First, First], cancellationToken);
         harness.Probe.Failing = true;
         await Assert.That(async () => await harness.PlaceAsync(
-            "CALLER-REF-SENSITIVE-0002", [First, Second], cancellationToken)).Throws<DomainEventDispatchException>();
+            [First, Second], cancellationToken)).Throws<DomainEventDispatchException>();
 
         string[] sensitive =
         [
-            "CALLER-REF-SENSITIVE",
             First.ProductId.ToString(),
             Second.ProductId.ToString(),
         ];

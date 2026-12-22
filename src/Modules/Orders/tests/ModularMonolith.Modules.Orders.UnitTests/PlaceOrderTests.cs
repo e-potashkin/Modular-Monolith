@@ -21,42 +21,28 @@ public sealed class PlaceOrderTests
     {
         var (sender, repository, unitOfWork) = Build();
 
-        ErrorOr<Guid> result = await sender.Send(new PlaceOrderCommand("REF-000123", OneLine), cancellationToken);
+        ErrorOr<Guid> result = await sender.Send(new PlaceOrderCommand(OneLine), cancellationToken);
 
         await Assert.That(result.IsError).IsFalse();
         var stored = repository.Added.Single();
         await Assert.That(result.Value).IsEqualTo(stored.Id);
         await Assert.That(stored.Id.Version).IsEqualTo(7);
-        await Assert.That(stored.Reference).IsEqualTo("REF-000123");
         await Assert.That(stored.Lines).IsEquivalentTo(OneLine);
         await Assert.That(stored.PlacedOn).IsEqualTo(Now);
         await Assert.That(unitOfWork.Saves).IsEqualTo(1);
     }
 
     [Test]
-    [Arguments("")]
-    [Arguments("   ")]
-    public async Task Blank_reference_returns_a_validation_error_instead_of_throwing(string reference, CancellationToken cancellationToken)
+    public async Task An_invalid_command_returns_a_validation_error_and_stores_nothing(CancellationToken cancellationToken)
     {
         var (sender, repository, unitOfWork) = Build();
 
-        ErrorOr<Guid> result = await sender.Send(new PlaceOrderCommand(reference, OneLine), cancellationToken);
+        ErrorOr<Guid> result = await sender.Send(new PlaceOrderCommand([]), cancellationToken);
 
         await Assert.That(result.IsError).IsTrue();
         await Assert.That(result.FirstError.Type).IsEqualTo(ErrorType.Validation);
         await Assert.That(repository.Added.Count).IsEqualTo(0);
         await Assert.That(unitOfWork.Saves).IsEqualTo(0);
-    }
-
-    [Test]
-    public async Task Over_long_reference_returns_a_validation_error_instead_of_throwing(CancellationToken cancellationToken)
-    {
-        var (sender, _, _) = Build();
-
-        ErrorOr<Guid> result = await sender.Send(new PlaceOrderCommand(new string('x', 65), OneLine), cancellationToken);
-
-        await Assert.That(result.IsError).IsTrue();
-        await Assert.That(result.FirstError.Type).IsEqualTo(ErrorType.Validation);
     }
 
     private static (ISender Sender, FakeRepository Repository, FakeUnitOfWork UnitOfWork) Build()

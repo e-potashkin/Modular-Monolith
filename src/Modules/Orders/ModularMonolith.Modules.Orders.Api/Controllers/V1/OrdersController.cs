@@ -32,7 +32,7 @@ public sealed class OrdersController : ApiController
         CancellationToken cancellationToken)
     {
         var lines = request.Lines?.Select(line => new OrderLine(line.ProductId, line.Quantity)).ToArray() ?? [];
-        var result = await Sender.Send(new PlaceOrderCommand(request.Reference, lines), cancellationToken);
+        var result = await Sender.Send(new PlaceOrderCommand(lines), cancellationToken);
 
         return result.Match<ActionResult<PlaceOrderResponse>>(
             id => Created($"{Request.Path}/{id}", new PlaceOrderResponse(id)),
@@ -80,9 +80,7 @@ public sealed class OrdersController : ApiController
     private static OrderResponse ToResponse(OrderDetails order) =>
         new(
             order.Id,
-            order.Reference,
             order.Status,
             order.PlacedOn,
-            order.FollowUpPending,
             order.Lines.Select(line => new OrderLineResponse(line.ProductId, line.Quantity)).ToArray());
 }

@@ -14,39 +14,6 @@ public sealed class OrderTests
 {
     private static readonly DateTimeOffset PlacedOn = new(2026, 11, 27, 10, 15, 0, TimeSpan.Zero);
 
-    /// <summary>
-    /// The aggregate is the last word on whether an order is well formed, not the validator. A
-    /// handler is one caller; a domain-event handler, a future importer or a test is another, and
-    /// each would otherwise be free to build an order the module says cannot exist. These three
-    /// are invariants of an order rather than bounds on a request: an order is identified by its
-    /// reference, that reference fits the column the module gives it, and a line is for at least
-    /// one of something. The arbitrary request caps — 10,000 per line, 100 lines — stay in the
-    /// validator, which is what spec §5 means by bounds that are not business rules.
-    /// </summary>
-    /// <param name="blank">A reference carrying nothing that identifies the order.</param>
-    /// <returns>The running test.</returns>
-    [Test]
-    [Arguments("")]
-    [Arguments("   ")]
-    public async Task Place_refuses_a_reference_that_identifies_nothing(string blank)
-    {
-        ErrorOr<Order> result = Order.Place(blank, [new OrderLine(Guid.CreateVersion7(), 1)], PlacedOn);
-
-        await Assert.That(result.IsError).IsTrue();
-        await Assert.That(result.FirstError.Code).IsEqualTo(OrderErrors.ReferenceRequired.Code);
-    }
-
-    [Test]
-    public async Task Place_refuses_a_reference_longer_than_the_column_that_stores_it()
-    {
-        var tooLong = new string('x', Order.ReferenceMaxLength + 1);
-
-        ErrorOr<Order> result = Order.Place(tooLong, [new OrderLine(Guid.CreateVersion7(), 1)], PlacedOn);
-
-        await Assert.That(result.IsError).IsTrue();
-        await Assert.That(result.FirstError.Code).IsEqualTo(OrderErrors.ReferenceTooLong.Code);
-    }
-
     [Test]
     [Arguments(0)]
     [Arguments(-1)]
@@ -54,7 +21,7 @@ public sealed class OrderTests
     {
         var product = Guid.CreateVersion7();
 
-        ErrorOr<Order> result = Order.Place("REF-1", [new OrderLine(product, quantity)], PlacedOn);
+        ErrorOr<Order> result = Order.Place([new OrderLine(product, quantity)], PlacedOn);
 
         await Assert.That(result.IsError).IsTrue();
         await Assert.That(result.FirstError.Code).IsEqualTo(OrderErrors.QuantityNotPositive.Code);
@@ -70,7 +37,7 @@ public sealed class OrderTests
     [Test]
     public async Task Place_refuses_an_order_with_no_lines_from_the_catalog()
     {
-        ErrorOr<Order> result = Order.Place("REF-1", [], PlacedOn);
+        ErrorOr<Order> result = Order.Place([], PlacedOn);
 
         await Assert.That(result.IsError).IsTrue();
         await Assert.That(result.FirstError.Code).IsEqualTo(OrderErrors.NoLines.Code);
@@ -78,27 +45,25 @@ public sealed class OrderTests
     }
 
     [Test]
-    public async Task Place_records_the_order_as_placed_with_its_lines_reference_and_moment()
+    public async Task Place_records_the_order_as_placed_with_its_lines_and_moment()
     {
         var lines = new[] { new OrderLine(Guid.CreateVersion7(), 2), new OrderLine(Guid.CreateVersion7(), 5) };
 
-        ErrorOr<Order> result = Order.Place("REF-000123", lines, PlacedOn);
+        ErrorOr<Order> result = Order.Place(lines, PlacedOn);
 
         await Assert.That(result.IsError).IsFalse();
         var order = result.Value;
         await Assert.That(order.Status).IsEqualTo(OrderStatus.Placed);
-        await Assert.That(order.Reference).IsEqualTo("REF-000123");
         await Assert.That(order.PlacedOn).IsEqualTo(PlacedOn);
         await Assert.That(order.Id.Version).IsEqualTo(7);
         await Assert.That(order.Lines.Count).IsEqualTo(2);
         await Assert.That(order.Lines.SequenceEqual(lines)).IsTrue();
-        await Assert.That(order.FollowUpPending).IsFalse();
     }
 
     [Test]
     public async Task Place_raises_exactly_one_placed_event()
     {
-        var order = Order.Place("REF-000123", [new OrderLine(Guid.CreateVersion7(), 1)], PlacedOn).Value;
+        var order = Order.Place([new OrderLine(Guid.CreateVersion7(), 1)], PlacedOn).Value;
 
         await Assert.That(order.DomainEvents.Count).IsEqualTo(1);
         await Assert.That(order.DomainEvents.Single()).IsTypeOf<OrderPlaced>();
@@ -107,7 +72,7 @@ public sealed class OrderTests
     [Test]
     public async Task Place_with_no_lines_is_refused_with_a_validation_error_and_raises_no_event()
     {
-        ErrorOr<Order> result = Order.Place("REF-000123", [], PlacedOn);
+        ErrorOr<Order> result = Order.Place([], PlacedOn);
 
         await Assert.That(result.IsError).IsTrue();
         await Assert.That(result.FirstError.Type).IsEqualTo(ErrorType.Validation);
@@ -119,7 +84,7 @@ public sealed class OrderTests
         Exception? thrown = null;
         try
         {
-            _ = Order.Place("REF-000123", [], PlacedOn);
+            _ = Order.Place([], PlacedOn);
         }
         catch (Exception exception)
         {
@@ -133,7 +98,7 @@ public sealed class OrderTests
     public async Task The_placed_event_carries_the_identifier_the_moment_and_the_line_set()
     {
         var lines = new[] { new OrderLine(Guid.CreateVersion7(), 3), new OrderLine(Guid.CreateVersion7(), 4) };
-        var order = Order.Place("REF-000123", lines, PlacedOn).Value;
+        var order = Order.Place(lines, PlacedOn).Value;
 
         var placed = order.DomainEvents.OfType<OrderPlaced>().Single();
 
@@ -147,7 +112,7 @@ public sealed class OrderTests
     {
         // Not v7, not registered anywhere: the module neither validates nor looks them up.
         var unknown = Guid.Parse("00000000-0000-0000-0000-00000000dead");
-        var order = Order.Place("REF-000123", [new OrderLine(unknown, 1)], PlacedOn).Value;
+        var order = Order.Place([new OrderLine(unknown, 1)], PlacedOn).Value;
 
         await Assert.That(order.Lines.Single().ProductId).IsEqualTo(unknown);
         await Assert.That(order.Lines.Single().Quantity).IsEqualTo(1);
@@ -163,26 +128,6 @@ public sealed class OrderTests
         await Assert.That(new OrderLine(product, 2)).IsNotEqualTo(new OrderLine(Guid.CreateVersion7(), 2));
     }
 
-    [Test]
-    public async Task Follow_up_pending_moves_only_through_its_named_methods()
-    {
-        var order = Order.Place("REF-000123", [new OrderLine(Guid.CreateVersion7(), 1)], PlacedOn).Value;
-
-        order.MarkFollowUpPending();
-        await Assert.That(order.FollowUpPending).IsTrue();
-
-        order.ClearFollowUpPending();
-        await Assert.That(order.FollowUpPending).IsFalse();
-    }
-
-    [Test]
-    public async Task Follow_up_pending_has_no_public_setter()
-    {
-        var setter = typeof(Order).GetProperty(nameof(Order.FollowUpPending))?.SetMethod;
-
-        await Assert.That(setter is null || !setter.IsPublic).IsTrue();
-    }
-
     /// <summary>
     /// AC-02b at the factory, not only at the validator. `.claude/rules/system-design.md` puts a
     /// construction guard in the factory, and without it the only thing refusing a repeated product
@@ -196,7 +141,6 @@ public sealed class OrderTests
         var product = Guid.CreateVersion7();
 
         ErrorOr<Order> result = Order.Place(
-            "REF-000123",
             [new OrderLine(product, 2), new OrderLine(product, 5)],
             PlacedOn);
 
@@ -211,7 +155,6 @@ public sealed class OrderTests
     public async Task Place_with_two_different_products_is_allowed()
     {
         var result = Order.Place(
-            "REF-000123",
             [new OrderLine(Guid.CreateVersion7(), 2), new OrderLine(Guid.CreateVersion7(), 5)],
             PlacedOn);
 

@@ -9,8 +9,8 @@ files_hint: ["src/Modules/Orders/ModularMonolith.Modules.Orders.Domain", "src/Mo
 owner: "Eugene Potashkin"
 estimate: "L"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T10 — Remove the caller reference, the follow-up mark and the concurrency token from Orders
@@ -118,12 +118,12 @@ The two existing migrations and the snapshot are deleted, and one `InitialCreate
 
 ## Checklist
 
-- [ ] Remove `Reference`, `ReferenceMaxLength`, `FollowUpPending`, `HasSameLines`, the re-raise method and the reference checks from the aggregate; remove their errors and `OrderChangedConcurrently` — `src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/`
-- [ ] Remove the check-before-execute read, the unique-violation recovery and the reference from the placement command, validator and handler; remove the `DbUpdateConcurrencyException` catch from the confirm and cancel handlers — `src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/`
-- [ ] Remove the reference from the read model — `src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Queries/GetOrder/`, `shared/ModularMonolith.Contracts/Orders/`, `src/Modules/Orders/ModularMonolith.Modules.Orders.Api/Controllers/V1/OrdersController.cs`
-- [ ] Remove the reference mapping, its unique index and the `xmin` token — `src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/Persistence/OrderConfiguration.cs`
-- [ ] Delete the two migrations and the snapshot; run `dotnet ef migrations add InitialCreate --project src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure --startup-project src/Host/ModularMonolith.Host --context OrdersDbContext --output-dir Persistence/Migrations`
-- [ ] Delete `PlaceOrderRecoveryTests`, `RivalPlacement`, `ConcurrencyRaceKit`, `ConfirmCancelOrderConcurrencyTests` and `OrderRaceTests`; merge the two migration tests into one apply-and-revert test; repair the rest — `src/Modules/Orders/tests/ModularMonolith.Modules.Orders.*`
+- [x] Remove `Reference`, `ReferenceMaxLength`, `FollowUpPending`, `HasSameLines`, the re-raise method and the reference checks from the aggregate; remove their errors and `OrderChangedConcurrently` — `src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/`
+- [x] Remove the check-before-execute read, the unique-violation recovery and the reference from the placement command, validator and handler; remove the `DbUpdateConcurrencyException` catch from the confirm and cancel handlers — `src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/`
+- [x] Remove the reference from the read model — `src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Queries/GetOrder/`, `shared/ModularMonolith.Contracts/Orders/`, `src/Modules/Orders/ModularMonolith.Modules.Orders.Api/Controllers/V1/OrdersController.cs`
+- [x] Remove the reference mapping, its unique index and the `xmin` token — `src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/Persistence/OrderConfiguration.cs`
+- [x] Delete the two migrations and the snapshot; run `dotnet ef migrations add InitialCreate --project src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure --startup-project src/Host/ModularMonolith.Host --context OrdersDbContext --output-dir Persistence/Migrations`
+- [x] Delete `PlaceOrderRecoveryTests`, `RivalPlacement`, `ConcurrencyRaceKit`, `ConfirmCancelOrderConcurrencyTests` and `OrderRaceTests`; merge the two migration tests into one apply-and-revert test; repair the rest — `src/Modules/Orders/tests/ModularMonolith.Modules.Orders.*`
 
 ## Edge cases
 
@@ -137,10 +137,10 @@ The two existing migrations and the snapshot are deleted, and one `InitialCreate
 
 ## Definition of Done
 
-- [ ] `grep -rniE 'Reference|FollowUp|Reraise|xmin|DbUpdateConcurrency|ChangedConcurrently' src/Modules/Orders shared/ModularMonolith.Contracts/Orders` finds no retired use
-- [ ] `Persistence/Migrations` holds one migration and one snapshot, and neither maps `xmin`
-- [ ] the Orders migration test applies and reverts with 0 failures
-- [ ] a test proves placing the same order twice stores two orders
-- [ ] `dotnet test --solution ModularMonolith.slnx` passes
-- [ ] every Hard Rule inlined above still holds
-- [ ] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] `grep -rniE 'Reference|FollowUp|Reraise|xmin|DbUpdateConcurrency|ChangedConcurrently' src/Modules/Orders shared/ModularMonolith.Contracts/Orders` finds no retired use
+- [x] `Persistence/Migrations` holds one migration and one snapshot, and neither maps `xmin`
+- [x] the Orders migration test applies and reverts with 0 failures
+- [x] a test proves placing the same order twice stores two orders
+- [x] `dotnet test --solution ModularMonolith.slnx` passes
+- [x] every Hard Rule inlined above still holds
+- [x] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

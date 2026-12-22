@@ -16,7 +16,7 @@ partial class OrdersDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130064027_CreateOrderLines";
+    public override string LastMigrationId => "20261222063641_InitialCreate";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -33,30 +33,13 @@ partial class OrdersDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
-                b.Property<bool>("FollowUpPending")
-                    .HasColumnType("boolean");
-
                 b.Property<DateTimeOffset>("PlacedOn")
                     .HasColumnType("timestamp with time zone");
-
-                b.Property<string>("Reference")
-                    .IsRequired()
-                    .HasMaxLength(64)
-                    .HasColumnType("character varying(64)");
 
                 b.Property<int>("Status")
                     .HasColumnType("integer");
 
-                b.Property<uint>("xmin")
-                    .IsConcurrencyToken()
-                    .ValueGeneratedOnAddOrUpdate()
-                    .HasColumnType("xid")
-                    .HasColumnName("xmin");
-
                 b.HasKey("Id");
-
-                b.HasIndex("Reference")
-                    .IsUnique();
 
                 b.ToTable("orders", "orders");
             });

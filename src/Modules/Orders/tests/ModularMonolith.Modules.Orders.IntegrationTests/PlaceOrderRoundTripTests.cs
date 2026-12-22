@@ -7,13 +7,8 @@ using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
 /// <summary>
-/// T13, AC-01: the round-trip budget spec §6 sets for an order command, made measurable. The
-/// budget is two — the check-before-execute read and the write — and this suite fails the build
-/// on a third, which is the whole point of building the counter rather than publishing a figure.
-///
-/// §6 names the aspect "round trips" and describes its measurement as "statements"; sad.md §11
-/// settles it on round trips, and the batched insert is why the two differ once the lines live in
-/// a table of their own.
+/// The round-trip budget spec §6 sets for an order command, made measurable. It counts round trips
+/// and not statements: the batched insert carries every line in one command.
 /// </summary>
 [NotInParallel(nameof(OrdersDatabase))]
 public sealed class PlaceOrderRoundTripTests
@@ -23,22 +18,22 @@ public sealed class PlaceOrderRoundTripTests
         await OrdersDatabase.ResetAsync(cancellationToken);
 
     /// <summary>
-    /// A first placement: one read for the reference, one write for the order and its lines.
+    /// A placement: one write for the order and its lines.
     /// </summary>
     /// <param name="cancellationToken">Observed throughout.</param>
     /// <returns>The running test.</returns>
     [Test]
-    public async Task A_first_placement_makes_two_round_trips(CancellationToken cancellationToken)
+    public async Task A_placement_makes_one_round_trip(CancellationToken cancellationToken)
     {
         OrdersDatabase.SkipIfUnavailable();
         var counter = new RoundTripCounter();
         await using var harness = PlaceOrderHarness.Create(Counting(counter));
 
         counter.Reset();
-        var result = await harness.PlaceAsync("CALLER-REF-TRIPS-0001", TransitionTestKit.SeedLines, cancellationToken);
+        var result = await harness.PlaceAsync(TransitionTestKit.SeedLines, cancellationToken);
 
         await Assert.That(result.IsError).IsFalse();
-        await Assert.That(counter.RoundTrips).IsEqualTo(2);
+        await Assert.That(counter.RoundTrips).IsEqualTo(1);
     }
 
     /// <summary>
@@ -48,7 +43,7 @@ public sealed class PlaceOrderRoundTripTests
     /// <param name="cancellationToken">Observed throughout.</param>
     /// <returns>The running test.</returns>
     [Test]
-    public async Task A_placement_with_more_lines_still_makes_two_round_trips(CancellationToken cancellationToken)
+    public async Task A_placement_with_more_lines_still_makes_one_round_trip(CancellationToken cancellationToken)
     {
         OrdersDatabase.SkipIfUnavailable();
         var counter = new RoundTripCounter();
@@ -58,33 +53,9 @@ public sealed class PlaceOrderRoundTripTests
             .ToArray();
 
         counter.Reset();
-        var result = await harness.PlaceAsync("CALLER-REF-TRIPS-0002", lines, cancellationToken);
+        var result = await harness.PlaceAsync(lines, cancellationToken);
 
         await Assert.That(result.IsError).IsFalse();
-        await Assert.That(counter.RoundTrips).IsEqualTo(2);
-    }
-
-    /// <summary>
-    /// A retry that finds the order on its read needs no write, so it costs one round trip — the
-    /// cheap half of the budget, not a second spend of it.
-    /// </summary>
-    /// <param name="cancellationToken">Observed throughout.</param>
-    /// <returns>The running test.</returns>
-    [Test]
-    public async Task A_matching_retry_makes_one_round_trip(CancellationToken cancellationToken)
-    {
-        OrdersDatabase.SkipIfUnavailable();
-        const string reference = "CALLER-REF-TRIPS-0003";
-        var counter = new RoundTripCounter();
-        await using var harness = PlaceOrderHarness.Create(Counting(counter));
-
-        var first = await harness.PlaceAsync(reference, TransitionTestKit.SeedLines, cancellationToken);
-
-        counter.Reset();
-        var retry = await harness.PlaceAsync(reference, TransitionTestKit.SeedLines, cancellationToken);
-
-        await Assert.That(retry.IsError).IsFalse();
-        await Assert.That(retry.Value).IsEqualTo(first.Value);
         await Assert.That(counter.RoundTrips).IsEqualTo(1);
     }
 

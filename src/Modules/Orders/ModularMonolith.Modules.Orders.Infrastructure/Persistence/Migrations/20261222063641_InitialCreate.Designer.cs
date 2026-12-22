@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using ModularMonolith.Modules.Orders.Infrastructure;
 using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
@@ -13,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ModularMonolith.Modules.Orders.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(OrdersDbContext))]
-[Migration("20261130062549_InitialCreate")]
-partial class _20261130062549_InitialCreate
+[Migration("20261222063641_InitialCreate")]
+partial class _20261222063641_InitialCreate
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -32,32 +31,39 @@ partial class _20261130062549_InitialCreate
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
-                b.Property<bool>("FollowUpPending")
-                    .HasColumnType("boolean");
-
                 b.Property<DateTimeOffset>("PlacedOn")
                     .HasColumnType("timestamp with time zone");
-
-                b.Property<string>("Reference")
-                    .IsRequired()
-                    .HasMaxLength(64)
-                    .HasColumnType("character varying(64)");
 
                 b.Property<int>("Status")
                     .HasColumnType("integer");
 
-                b.Property<uint>("xmin")
-                    .IsConcurrencyToken()
-                    .ValueGeneratedOnAddOrUpdate()
-                    .HasColumnType("xid")
-                    .HasColumnName("xmin");
-
                 b.HasKey("Id");
 
-                b.HasIndex("Reference")
-                    .IsUnique();
-
                 b.ToTable("orders", "orders");
+            });
+
+        modelBuilder.Entity("ModularMonolith.Modules.Orders.Domain.Entities.Order", b =>
+            {
+                b.OwnsMany("ModularMonolith.Modules.Orders.Domain.Entities.OrderLine", "Lines", b1 =>
+                    {
+                        b1.Property<Guid>("OrderId")
+                            .HasColumnType("uuid");
+
+                        b1.Property<Guid>("ProductId")
+                            .HasColumnType("uuid");
+
+                        b1.Property<int>("Quantity")
+                            .HasColumnType("integer");
+
+                        b1.HasKey("OrderId", "ProductId");
+
+                        b1.ToTable("order_lines", "orders");
+
+                        b1.WithOwner()
+                            .HasForeignKey("OrderId");
+                    });
+
+                b.Navigation("Lines");
             });
 #pragma warning restore 612, 618
     }

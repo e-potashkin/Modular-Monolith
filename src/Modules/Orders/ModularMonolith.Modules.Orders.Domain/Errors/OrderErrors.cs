@@ -19,30 +19,10 @@ public static class OrderErrors
         code: "Orders.StateTransitionNotAllowed",
         description: "The order's current status does not allow this change.");
 
-    /// <summary>The caller's reference already names a different order.</summary>
-    public static Error ReferenceAlreadyUsed { get; } = Error.Conflict(
-        code: "Orders.ReferenceAlreadyUsed",
-        description: "This reference already names a different order.");
-
-    /// <summary>Another change to the order won while this one was in flight.</summary>
-    public static Error OrderChangedConcurrently { get; } = Error.Conflict(
-        code: "Orders.OrderChangedConcurrently",
-        description: "The order was changed by another request. Read it again and retry.");
-
     /// <summary>An order was placed with no lines. AC-03.</summary>
     public static Error NoLines { get; } = Error.Validation(
         code: "Orders.NoLines",
         description: "An order needs at least one order line.");
-
-    /// <summary>An order was placed with no reference to identify it by.</summary>
-    public static Error ReferenceRequired { get; } = Error.Validation(
-        code: "Orders.ReferenceRequired",
-        description: "A caller reference is required.");
-
-    /// <summary>The reference is longer than the column that stores it.</summary>
-    public static Error ReferenceTooLong { get; } = Error.Validation(
-        code: "Orders.ReferenceTooLong",
-        description: $"A caller reference is at most {Order.ReferenceMaxLength} characters.");
 
     /// <summary>A line was placed for no items. See <see cref="QuantityNotPositiveFor"/>.</summary>
     public static Error QuantityNotPositive { get; } = Error.Validation(

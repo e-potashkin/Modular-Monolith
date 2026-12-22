@@ -23,14 +23,12 @@ what a use case shares, `Infrastructure/Persistence/`, `Api/Controllers/V<n>/`. 
 case, named for the use case — so deleting a slice means deleting a folder. Detail and reasoning:
 [`.claude/rules/csharp.md`](../../../.claude/rules/csharp.md).
 
-## The five conventions worked through here
+## The conventions worked through here
 
 | Convention | Where |
 |---|---|
 | A guard predicate a handler asks, rather than a rule inlined in the handler | `Order.IsValidTransition`, called by `ConfirmOrderCommandHandler` and `CancelOrderCommandHandler` |
 | An aggregate owning a child collection | `Order.Lines`, mapped with `OwnsMany` in `OrderConfiguration` |
-| A retry-safe command | `PlaceOrderCommandHandler` — check before execute, with the unique caller reference as the backstop |
-| A transition safe when two callers race | the `xmin` concurrency token in `OrderConfiguration`, proved by `OrderRaceTests` |
 | A raised domain event reaching a handler | `DomainEventDispatchInterceptor` **in the shared kernel** — this module registers no handler for its own events, by decision, so the only place to see one arrive is there |
 
 ## Where tests live
@@ -67,14 +65,13 @@ dotnet run --project src/Host/ModularMonolith.Host -- migrate
 Migrations must be backward compatible: expand first, contract in a later release. See
 [`docs/adr/0006-migration-failure-policy.md`](../../../docs/adr/0006-migration-failure-policy.md).
 
-## Placing an order is retry-safe
+## Placing an order is not safe to retry
 
-Two identical placements create **one** order. `Reference` is a natural unique business key: it
-carries a unique index, and `PlaceOrderCommandHandler` checks for it before inserting, with the
-index as the backstop for the race between the check and the write. A repeat carrying the same
-lines returns the identifier recorded the first time and reports success; a repeat carrying
-*different* lines under a reference already used is refused, because a silently reused reference
-would destroy orders.
+The same placement sent twice stores two orders. The module carries no caller reference and no
+idempotency key, by decision: the example stays small.
+
+Two moves that race on one order can both be stored. The module maps no concurrency token, by
+decision as well.
 
 ## This module's domain events
 

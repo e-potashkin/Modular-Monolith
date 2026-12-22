@@ -27,14 +27,14 @@ internal sealed class PlaceOrderHarness : IAsyncDisposable
 
     private readonly ServiceProvider _provider;
 
-    private PlaceOrderHarness(ServiceProvider provider, FollowUpProbe probe, LogCapture logs)
+    private PlaceOrderHarness(ServiceProvider provider, PlacedProbe probe, LogCapture logs)
     {
         _provider = provider;
         Probe = probe;
         Logs = logs;
     }
 
-    public FollowUpProbe Probe { get; }
+    public PlacedProbe Probe { get; }
 
     public LogCapture Logs { get; }
 
@@ -47,7 +47,7 @@ internal sealed class PlaceOrderHarness : IAsyncDisposable
             })
             .Build();
 
-        var probe = new FollowUpProbe();
+        var probe = new PlacedProbe();
         var logs = new LogCapture();
 
         var services = new ServiceCollection()
@@ -74,13 +74,12 @@ internal sealed class PlaceOrderHarness : IAsyncDisposable
 
     /// <summary>One placement as one request: its own scope, through the mediator pipeline.</summary>
     public async Task<ErrorOr<Guid>> PlaceAsync(
-        string reference,
         IReadOnlyCollection<OrderLine> lines,
         CancellationToken cancellationToken)
     {
         await using var scope = _provider.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<ISender>()
-            .Send(new PlaceOrderCommand(reference, lines), cancellationToken);
+            .Send(new PlaceOrderCommand(lines), cancellationToken);
     }
 
     public AsyncServiceScope CreateScope() => _provider.CreateAsyncScope();
@@ -94,7 +93,7 @@ internal sealed class PlaceOrderHarness : IAsyncDisposable
 }
 
 /// <summary>What the registered <see cref="OrderPlaced"/> handler saw, and whether it should fail.</summary>
-internal sealed class FollowUpProbe
+internal sealed class PlacedProbe
 {
     private readonly List<Call> _calls = [];
 
@@ -112,7 +111,7 @@ internal sealed class FollowUpProbe
     internal sealed record Call(Guid OrderId, int LineCount, bool RowCommittedAndVisible);
 }
 
-internal sealed class RecordingOrderPlacedHandler(FollowUpProbe probe)
+internal sealed class RecordingOrderPlacedHandler(PlacedProbe probe)
     : INotificationHandler<DomainEventNotification<OrderPlaced>>
 {
     public async Task Handle(DomainEventNotification<OrderPlaced> notification, CancellationToken cancellationToken)
@@ -124,14 +123,14 @@ internal sealed class RecordingOrderPlacedHandler(FollowUpProbe probe)
             .AsNoTracking()
             .AnyAsync(order => order.Id == notification.DomainEvent.OrderId, cancellationToken);
 
-        probe.Record(new FollowUpProbe.Call(
+        probe.Record(new PlacedProbe.Call(
             notification.DomainEvent.OrderId,
             notification.DomainEvent.Lines.Count,
             visible));
 
         if (probe.Failing)
         {
-            throw new InvalidOperationException("The follow-up failed on purpose.");
+            throw new InvalidOperationException("The handler failed on purpose.");
         }
     }
 }

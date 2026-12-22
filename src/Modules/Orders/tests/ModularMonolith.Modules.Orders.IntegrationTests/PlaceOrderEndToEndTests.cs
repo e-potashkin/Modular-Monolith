@@ -37,7 +37,7 @@ public sealed class PlaceOrderEndToEndTests
 
         var response = await host.Client.PostAsJsonAsync(
             "api/v1/orders",
-            new PlaceOrderRequest("REF-000123", [new OrderLineRequest(Guid.CreateVersion7(), 1)]),
+            new PlaceOrderRequest([new OrderLineRequest(Guid.CreateVersion7(), 1)]),
             cancellationToken);
         var body = await response.Content.ReadFromJsonAsync<PlaceOrderResponse>(cancellationToken);
 
@@ -49,6 +49,5 @@ public sealed class PlaceOrderEndToEndTests
         var stored = await reading.Set<Order>().SingleAsync(cancellationToken);
 
         await Assert.That(stored.Id).IsEqualTo(body!.Id);
-        await Assert.That(stored.Reference).IsEqualTo("REF-000123");
     }
 }

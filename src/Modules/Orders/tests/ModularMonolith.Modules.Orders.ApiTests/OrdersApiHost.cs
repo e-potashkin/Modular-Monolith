@@ -59,7 +59,7 @@ internal sealed class OrdersApiHost : IAsyncDisposable
 
         var repository = Substitute.For<IRepository<Order>>();
 
-        // The placement handler checks for the reference first, and no order holds it.
+        // No order is stored until a test says so.
         repository.GetQueryable().Returns(_ => Array.Empty<Order>().BuildMock());
 
         builder.Services.AddSharedApplication(typeof(PlaceOrderCommand).Assembly);

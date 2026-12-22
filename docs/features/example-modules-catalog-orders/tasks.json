@@ -228,7 +228,7 @@
         "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t10-orders-remove-reference-mark-token.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T11",

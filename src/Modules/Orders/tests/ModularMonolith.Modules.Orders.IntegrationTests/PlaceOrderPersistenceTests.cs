@@ -7,8 +7,7 @@ namespace ModularMonolith.Modules.Orders.IntegrationTests;
 /// <summary>
 /// The example operation against a real server, on the module's own schema. The assertions read
 /// the row back from the database: a mapping error or a constraint violation surfaces here and
-/// nowhere else. The schema comes from the module's migrations once it has any, and from the
-/// model until then.
+/// nowhere else.
 /// </summary>
 // One container and one schema are shared, and each test empties that schema before it runs, so
 // two tests in flight would truncate each other's rows. TUnit runs tests in parallel by default.
@@ -30,14 +29,13 @@ public sealed class PlaceOrderPersistenceTests
         var placedOn = PlaceOrderHarness.Now;
         var line = new OrderLine(Guid.CreateVersion7(), 3);
 
-        var result = await harness.PlaceAsync("reference-1", [line], cancellationToken);
+        var result = await harness.PlaceAsync([line], cancellationToken);
 
         await using var reading = OrdersDatabase.NewContext();
         var stored = await reading.Set<Order>().SingleAsync();
 
         await Assert.That(result.IsError).IsFalse();
         await Assert.That(stored.Id).IsEqualTo(result.Value);
-        await Assert.That(stored.Reference).IsEqualTo("reference-1");
         await Assert.That(stored.PlacedOn.ToUnixTimeMilliseconds()).IsEqualTo(placedOn.ToUnixTimeMilliseconds());
     }
 
@@ -47,16 +45,6 @@ public sealed class PlaceOrderPersistenceTests
         OrdersDatabase.SkipIfUnavailable();
 
         await using var context = OrdersDatabase.NewContext();
-
-        // A generated module has no migration yet, so there is no history table to find. This
-        // test starts proving ADR-0004 the moment the author creates their first one — it is
-        // skipped rather than deleted, so the rule is waiting for the schema rather than absent.
-        if (!context.Database.GetMigrations().Any())
-        {
-            Skip.Test(
-                "This module has no migration yet. Create its first one and this test proves the "
-                + "history table lands in the module's own schema.");
-        }
 
         var applied = await context.Database.GetAppliedMigrationsAsync(cancellationToken);
         var historySchema = await context.Database
