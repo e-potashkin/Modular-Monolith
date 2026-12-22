@@ -37,6 +37,7 @@ handler saves ─▶ commit ─▶ domain event ─▶ domain-event handler ─�
 - **Domain events** are past tense. `DomainEventDispatchInterceptor` in the shared kernel snapshots the raised events before the save and publishes them once it has committed. Know these behaviours before you rely on it:
   - **It stops at the first handler that fails, and the request fails.** The save throws `DomainEventDispatchException`, and the host answers 500 with one fixed body. Later handlers and later events do not run.
   - **A request can report failure although its change is stored.** The commit comes first. The events are gone, and nothing delivers them again.
+  - **It ignores the caller's cancellation.** The change is stored, so a caller that hangs up does not cancel the handlers.
   - **It clears each aggregate's events before publishing.** An event a handler raises in turn waits for the next save.
   - **It defers while an explicit transaction is open.** The first save outside a transaction delivers the events. If nothing saves again, they are never delivered.
 - **Module events** are plain records in the publisher's `Contracts` project: primitives only, no marker interface. A handler implements `IModuleEventHandler<T>` in the `Events/` folder of its Application project, and the shared kernel registers it.

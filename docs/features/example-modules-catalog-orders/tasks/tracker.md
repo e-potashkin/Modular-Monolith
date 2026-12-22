@@ -28,7 +28,7 @@
 | T18 | Rewrite AGENTS.md and the rule files to describe the two modules | docs | Eugene Potashkin | M | T9, T13, T15 | done | COMMIT |
 | T19 | Write the Catalog and Orders READMEs and mark the old spec superseded | docs | Eugene Potashkin | S | T9, T13 | done | COMMIT |
 | T20 | Fail the build when a retired term reappears | tests | Eugene Potashkin | S | T13, T15, T18, T19 | done | COMMIT |
-| T21 | Dispatch domain events after the commit even when the caller has gone | infra | Eugene Potashkin | M | — | todo | — |
+| T21 | Dispatch domain events after the commit even when the caller has gone | infra | Eugene Potashkin | M | — | done | COMMIT |
 | T22 | Run each module-event handler in a scope of its own | infra | Eugene Potashkin | M | — | todo | — |
 | T23 | Keep the 4xx status of a request the server refuses to read | ports | Eugene Potashkin | S | — | todo | — |
 | T24 | Answer 400 to a missing price, a missing product, a null line and a NUL character | app | Eugene Potashkin | M | — | todo | — |

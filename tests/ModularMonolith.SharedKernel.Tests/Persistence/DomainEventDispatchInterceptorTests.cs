@@ -114,6 +114,18 @@ public sealed class RecordingPolishHandler(List<string> log) : IDomainEventHandl
     }
 }
 
+/// <summary>Records whether the token it was given is cancelled. Null means that it never ran.</summary>
+public sealed class TokenRecordingHandler : IDomainEventHandler<GadgetStamped>
+{
+    public bool? WasCancelled { get; private set; }
+
+    public Task Handle(DomainEventNotification<GadgetStamped> notification, CancellationToken cancellationToken)
+    {
+        WasCancelled = cancellationToken.IsCancellationRequested;
+        return Task.CompletedTask;
+    }
+}
+
 /// <summary>
 /// The interceptor collects raised events on saving and hands them to handlers on saved, which
 /// EF Core raises after the commit. The interceptor is driven directly with hand-built event data:
@@ -135,6 +147,27 @@ public sealed class DomainEventDispatchInterceptorTests
 
         await Assert.That(log).IsEquivalentTo(["only"]);
         await Assert.That(gadget.DomainEvents).IsEmpty();
+    }
+
+    /// <summary>
+    /// The change is stored by then, so a caller that hangs up must not take the event with it:
+    /// nothing delivers it again.
+    /// </summary>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task A_caller_that_is_gone_after_the_commit_does_not_cancel_the_handlers()
+    {
+        var handler = new TokenRecordingHandler();
+        var rig = new Rig([], services =>
+            services.AddSingleton<INotificationHandler<DomainEventNotification<GadgetStamped>>>(handler));
+        rig.Track(g => g.Stamp());
+        using var request = new CancellationTokenSource();
+
+        await rig.SavingAsync();
+        await request.CancelAsync();
+        await rig.SavedAsync(request.Token);
+
+        await Assert.That(handler.WasCancelled).IsFalse();
     }
 
     [Test]
@@ -408,11 +441,11 @@ public sealed class DomainEventDispatchInterceptorTests
                 default,
                 CancellationToken.None);
 
-        public async Task SavedAsync() =>
+        public async Task SavedAsync(CancellationToken cancellationToken = default) =>
             await _interceptor.SavedChangesAsync(
                 new SaveChangesCompletedEventData(null!, (_, _) => string.Empty, Context, 1),
                 1,
-                CancellationToken.None);
+                cancellationToken);
 
         public async Task FailedAsync() =>
             await _interceptor.SaveChangesFailedAsync(

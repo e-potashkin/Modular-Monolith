@@ -10,7 +10,7 @@ namespace ModularMonolith.Modules.Catalog.Application.Commands.DiscontinueProduc
 /// </summary>
 /// <param name="eventBus">Carries the module event to its handlers, outside this request.</param>
 public sealed class PublishProductDiscontinuedHandler(IEventBus eventBus)
-    : INotificationHandler<DomainEventNotification<ProductDiscontinued>>
+    : IDomainEventHandler<ProductDiscontinued>
 {
     /// <inheritdoc />
     public Task Handle(DomainEventNotification<ProductDiscontinued> notification, CancellationToken cancellationToken)

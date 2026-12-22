@@ -53,7 +53,9 @@ public sealed class DomainEventDispatchInterceptor(
         int result,
         CancellationToken cancellationToken = default)
     {
-        await DispatchAsync(eventData, cancellationToken).ConfigureAwait(false);
+        // Not the request's token. The change is already stored and nothing delivers its events
+        // again, so a caller that hangs up now must not take them with it.
+        await DispatchAsync(eventData, CancellationToken.None).ConfigureAwait(false);
         return await base.SavedChangesAsync(eventData, result, cancellationToken).ConfigureAwait(false);
     }
 

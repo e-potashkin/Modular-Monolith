@@ -476,7 +476,7 @@
         "src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/Commands/DiscontinueProduct/PublishProductDiscontinuedHandler.cs"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t21-dispatch-outlives-the-caller.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T22",

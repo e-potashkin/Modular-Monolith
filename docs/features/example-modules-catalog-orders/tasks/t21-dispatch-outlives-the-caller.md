@@ -9,8 +9,8 @@ files_hint: ["src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Persi
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T21 — Dispatch domain events after the commit even when the caller has gone
@@ -88,5 +88,5 @@ No DB changes.
 
 ## Definition of Done
 
-- [ ] A test cancels the token between the save and the dispatch and the handler still runs with a token that is not cancelled; the Catalog's handler implements IDomainEventHandler.
-- [ ] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] A test cancels the token between the save and the dispatch and the handler still runs with a token that is not cancelled; the Catalog's handler implements IDomainEventHandler.
+- [x] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
