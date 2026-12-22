@@ -632,6 +632,108 @@
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t29-correct-the-documents-the-code-outgrew.md",
       "status": "done"
+    },
+    {
+      "id": "T30",
+      "title": "Run the tests when a build input is renamed to a prose path",
+      "layer": "infra",
+      "deps": [],
+      "acs": [
+        "AC-15",
+        "AC-16b"
+      ],
+      "dod": "The changed-path list holds the old and the new path of a rename, and verify-change-classifier.sh runs the workflow's own command over a renamed AGENTS.md to prove it.",
+      "files_hint": [
+        ".github/workflows/ci.yml",
+        ".template/module/verify/verify-change-classifier.sh"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t30-count-both-paths-of-a-rename.md",
+      "status": "todo"
+    },
+    {
+      "id": "T31",
+      "title": "Refuse a missing moment and a NUL character in the generator's sample",
+      "layer": "app",
+      "deps": [],
+      "acs": [
+        "AC-18"
+      ],
+      "dod": "In a generated module, a request without placedOn and a name with a NUL character each answer 400, and a test covers each.",
+      "files_hint": [
+        ".template/module/content/shared/ModularMonolith.Contracts/ModuleName/Requests/PlaceEntityNameRequest.cs",
+        ".template/module/content/src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Application/Commands/PlaceEntityName/PlaceEntityNameCommandValidator.cs",
+        ".template/module/content/src/Modules/ModuleName/tests/ModularMonolith.Modules.ModuleName.UnitTests/PlaceEntityNameCommandValidatorTests.cs",
+        ".template/module/content/src/Modules/ModuleName/tests/ModularMonolith.Modules.ModuleName.ApiTests/ModuleNameControllerTests.cs"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t31-sample-refuses-malformed-input.md",
+      "status": "todo"
+    },
+    {
+      "id": "T32",
+      "title": "Catch the close spellings of a retired term",
+      "layer": "tests",
+      "deps": [],
+      "acs": [
+        "AC-16b"
+      ],
+      "dod": "The search fails on each spelling the review names and passes on the repository.",
+      "files_hint": [
+        "tests/ModularMonolith.ArchitectureTests/RetiredTerms.cs",
+        "tests/ModularMonolith.ArchitectureTests/RetiredTermsTests.cs"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t32-catch-close-spellings-of-a-retired-term.md",
+      "status": "todo"
+    },
+    {
+      "id": "T33",
+      "title": "Read script output without a pipe in the generator's verify scripts",
+      "layer": "infra",
+      "deps": [
+        "T30"
+      ],
+      "acs": [],
+      "dod": "No verify script pipes into grep -q, and all eight scripts pass.",
+      "files_hint": [
+        ".template/module/verify/verify-wrapper-rollback.sh",
+        ".template/module/verify/verify-wrapper.sh",
+        ".template/module/verify/verify-solution-filter.sh",
+        ".template/module/verify/verify-ci-job.sh",
+        ".template/module/verify/verify-migration.sh",
+        ".template/module/verify/verify-change-classifier.sh",
+        ".template/module/verify/verify-template-engine.sh"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t33-make-the-verify-scripts-deterministic.md",
+      "status": "todo"
+    },
+    {
+      "id": "T34",
+      "title": "Correct the documents and comments the second review names",
+      "layer": "docs",
+      "deps": [
+        "T30",
+        "T31",
+        "T32",
+        "T33"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-07",
+        "AC-13b",
+        "AC-14",
+        "AC-16"
+      ],
+      "dod": "Each statement the review names matches the code, and a search of the repository finds no second copy of it outside the frozen task files.",
+      "files_hint": [
+        "docs/features/example-modules-catalog-orders/spec.md",
+        "docs/features/example-modules-catalog-orders/sad.md",
+        "docs/features/example-modules-catalog-orders/contracts/openapi.yaml",
+        "docs/features/example-modules-catalog-orders/contracts/events.md",
+        "README.md",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests/OrdersSurfaceTests.cs",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Application/Messaging/ModuleEvents.cs"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t34-correct-what-the-second-review-found.md",
+      "status": "todo"
     }
   ]
 }

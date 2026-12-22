@@ -136,8 +136,14 @@ See [tracker.md](./tracker.md) for status. Machine contract: [tasks.json](../tas
 | T27 | [Pin the price snapshot across the modules and the Catalog's published contract](./t27-catalog-price-and-contract-tests.md) | tests | T24 | A host test reads each line's real Catalog price and reads it again after the product row changes; Catalog tests pin the JSON field names and compare the published strings with openapi.yaml. |
 | T28 | [Catch every spelling of a retired term and correct the kernel example](./t28-widen-the-retired-terms-search.md) | tests | — | The search fails on each spelling the review names and passes on the repository; the IFeatureGatedRequest example shows no caller reference. |
 | T29 | [Correct the documents and comments the code outgrew](./t29-correct-the-documents-the-code-outgrew.md) | docs | T21, T22, T23, T24, T25, T26, T27, T28 | Each statement the review names matches the code, and a search of the repository finds no second copy of it. |
+| T30 | [Run the tests when a build input is renamed to a prose path](./t30-count-both-paths-of-a-rename.md) | infra | — | The changed-path list holds the old and the new path of a rename, and verify-change-classifier.sh runs the workflow's own command over a renamed AGENTS.md to prove it. |
+| T31 | [Refuse a missing moment and a NUL character in the generator's sample](./t31-sample-refuses-malformed-input.md) | app | — | In a generated module, a request without placedOn and a name with a NUL character each answer 400, and a test covers each. |
+| T32 | [Catch the close spellings of a retired term](./t32-catch-close-spellings-of-a-retired-term.md) | tests | — | The search fails on each spelling the review names and passes on the repository. |
+| T33 | [Read script output without a pipe in the generator's verify scripts](./t33-make-the-verify-scripts-deterministic.md) | infra | T30 | No verify script pipes into grep -q, and all eight scripts pass. |
+| T34 | [Correct the documents and comments the second review names](./t34-correct-what-the-second-review-found.md) | docs | T30, T31, T32, T33 | Each statement the review names matches the code, and a search of the repository finds no second copy of it outside the frozen task files. |
 
 T21 to T29 resolve the findings of [the review of 2026-12-22](../_review/review-2026-12-22.md).
+T30 to T34 resolve the findings of [the second review](../_review/review-2026-12-22-2.md).
 
 ## Decisions this breakdown made
 
