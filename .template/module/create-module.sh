@@ -112,7 +112,7 @@ check_collisions() { # exit 3, writes nothing; each message names exactly one si
   if [ -f "$SLNX" ] && grep -Eq "<Project[[:space:]]+Path=\"src/Modules/$NAME/" "$SLNX"; then
     die 3 "collision: the solution file already lists projects under src/Modules/$NAME/. Nothing was written."
   fi
-  if [ -f "$HOST_CSPROJ" ] && grep -E '<ProjectReference' "$HOST_CSPROJ" | grep -Eq "Modules[\\/]$NAME[\\/]"; then
+  if [ -f "$HOST_CSPROJ" ] && grep -Eq "<ProjectReference.*Modules[\\/]$NAME[\\/]" "$HOST_CSPROJ"; then
     die 3 "collision: the host project already references src/Modules/$NAME/. Nothing was written."
   fi
 }
@@ -226,8 +226,8 @@ verify_solution() { # prints the first project the solution does not list
 verify_host() {
   local l
   for l in "${LAYERS[@]}"; do
-    grep -E '<ProjectReference' "$HOST_CSPROJ" \
-      | grep -Eq "Modules[\\\\/]$NAME[\\\\/]ModularMonolith.Modules.$NAME.$l[\\\\/]ModularMonolith.Modules.$NAME.$l.csproj" || return 1
+    grep -Eq "<ProjectReference.*Modules[\\\\/]$NAME[\\\\/]ModularMonolith.Modules.$NAME.$l[\\\\/]ModularMonolith.Modules.$NAME.$l.csproj" "$HOST_CSPROJ" \
+      || return 1
   done
 }
 

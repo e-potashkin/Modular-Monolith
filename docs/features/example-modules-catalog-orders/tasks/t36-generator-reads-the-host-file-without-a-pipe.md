@@ -9,8 +9,8 @@ files_hint: [".template/module/create-module.sh"]
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T36 — Read the host file without a pipe in the generator
@@ -38,5 +38,5 @@ None. The finding touches no acceptance criterion.
 
 ## Definition of Done
 
-- [ ] create-module.sh pipes nothing into grep -q, still refuses a module that only the host file names, and all eight verify scripts pass.
-- [ ] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] create-module.sh pipes nothing into grep -q, still refuses a module that only the host file names, and all eight verify scripts pass.
+- [x] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

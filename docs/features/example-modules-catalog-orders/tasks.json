@@ -771,7 +771,7 @@
         ".template/module/create-module.sh"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t36-generator-reads-the-host-file-without-a-pipe.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T37",

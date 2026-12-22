@@ -106,6 +106,12 @@ grep -q 'Modules.*Orders' "$HOSTCSPROJ" || fail "test setup: host dependency not
 expect_refusal "host declares the dependency" 3 'host' Orders
 contains 'folder|solution' && fail "host collision message also names another site: $OUT"
 
+# The same collision with more references after it than a pipe holds. A check that pipes one grep
+# into another loses the match here: the reader stops at it, and pipefail reports the cut-off writer.
+awk '{print} /Modules.*Orders/ {for (i = 0; i < 2000; i++) print "    <ProjectReference Include=\"..\\..\\Padding\\Padding" i "\\Padding" i ".csproj\" />"}' \
+  "$HOSTCSPROJ" >"$W/host.tmp" && mv "$W/host.tmp" "$HOSTCSPROJ"
+expect_refusal "a long host file declares the dependency" 3 'host' Orders
+
 step "Case-only differences from an existing module"
 fresh; mkdir -p "$W/src/Modules/OrderItems/ModularMonolith.Modules.OrderItems.Api"
 expect_refusal "Orderitems vs OrderItems (passes the grammar)" 2 'case|capitali[sz]ation' Orderitems
