@@ -8,7 +8,7 @@
 
 | # | Task | Layer | Owner | Estimate | Blocked by | Status | Step |
 |---|---|---|---|---|---|---|---|
-| T1 | Deliver module events through an in-memory event bus with a hosted reader | infra | Eugene Potashkin | M | — | todo | — |
+| T1 | Deliver module events through an in-memory event bus with a hosted reader | infra | Eugene Potashkin | M | — | done | COMMIT |
 | T2 | Answer every unhandled exception with one fixed 500 body | ports | Eugene Potashkin | M | — | todo | — |
 | T3 | Stop domain-event dispatch at the first failure and delete the follow-up machinery from the kernel | infra | Eugene Potashkin | L | — | todo | — |
 | T4 | Scaffold the Catalog module and model the Product aggregate | domain | Eugene Potashkin | L | T3 | todo | — |

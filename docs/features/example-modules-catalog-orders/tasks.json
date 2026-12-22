@@ -18,7 +18,7 @@
         "tests/ModularMonolith.SharedKernel.Tests/Messaging"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t1-in-memory-event-bus.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T2",

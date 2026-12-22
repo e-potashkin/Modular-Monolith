@@ -9,8 +9,8 @@ files_hint: ["src/SharedKernel/ModularMonolith.SharedKernel.Application/Messagin
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T1 — Deliver module events through an in-memory event bus with a hosted reader
@@ -90,13 +90,13 @@ Internal — no API surface.
 
 ## Checklist
 
-- [ ] Change `IEventBus.PublishAsync<T>` to accept any class `T` and delete `IIntegrationEvent` — `src/SharedKernel/ModularMonolith.SharedKernel.Application/Messaging/IntegrationEvents.cs` (rename the file to match its content)
-- [ ] Add `IModuleEventHandler<T>` with one method `HandleAsync(T moduleEvent, CancellationToken)` — `src/SharedKernel/ModularMonolith.SharedKernel.Application/Messaging/`
-- [ ] Add the in-memory bus: an unbounded channel with one reader; `PublishAsync` writes and returns — `src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Messaging/`
-- [ ] Add the hosted reader: for each event open a new scope, resolve every `IModuleEventHandler<T>` for the event's runtime type, call each one — `src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Messaging/`
-- [ ] Catch a handler failure in the reader. Log the event's type name and the handler's type name with a source-generated log message. Continue with the next handler and the next event
-- [ ] Register the bus as a singleton, the reader as a hosted service, and every `IModuleEventHandler<>` found in the module assemblies — `src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/DependencyInjection.cs`, or the place where the kernel registers mediator handlers from module assemblies
-- [ ] Write the tests — `tests/ModularMonolith.SharedKernel.Tests/Messaging/`
+- [x] Change `IEventBus.PublishAsync<T>` to accept any class `T` and delete `IIntegrationEvent` — `src/SharedKernel/ModularMonolith.SharedKernel.Application/Messaging/IntegrationEvents.cs` (rename the file to match its content)
+- [x] Add `IModuleEventHandler<T>` with one method `HandleAsync(T moduleEvent, CancellationToken)` — `src/SharedKernel/ModularMonolith.SharedKernel.Application/Messaging/`
+- [x] Add the in-memory bus: an unbounded channel with one reader; `PublishAsync` writes and returns — `src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Messaging/`
+- [x] Add the hosted reader: for each event open a new scope, resolve every `IModuleEventHandler<T>` for the event's runtime type, call each one — `src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Messaging/`
+- [x] Catch a handler failure in the reader. Log the event's type name and the handler's type name with a source-generated log message. Continue with the next handler and the next event
+- [x] Register the bus as a singleton, the reader as a hosted service, and every `IModuleEventHandler<>` found in the module assemblies — `src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/DependencyInjection.cs`, or the place where the kernel registers mediator handlers from module assemblies
+- [x] Write the tests — `tests/ModularMonolith.SharedKernel.Tests/Messaging/`
 
 ## Edge cases
 
@@ -110,9 +110,9 @@ Internal — no API surface.
 
 ## Definition of Done
 
-- [ ] a test publishes an event and a handler receives it within 5 s
-- [ ] a test proves `PublishAsync` returns while a handler is still blocked
-- [ ] a test proves a throwing handler does not stop the next handler or the next event, and the log entry holds the two type names and no event content
-- [ ] no source file under `src/` mentions `IIntegrationEvent`
-- [ ] every Hard Rule inlined above still holds
-- [ ] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] a test publishes an event and a handler receives it within 5 s
+- [x] a test proves `PublishAsync` returns while a handler is still blocked
+- [x] a test proves a throwing handler does not stop the next handler or the next event, and the log entry holds the two type names and no event content
+- [x] no source file under `src/` mentions `IIntegrationEvent`
+- [x] every Hard Rule inlined above still holds
+- [x] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
