@@ -1,3 +1,4 @@
+using ModularMonolith.Modules.ModuleName.Application.Common;
 using ModularMonolith.Modules.ModuleName.Domain.Entities;
 using ModularMonolith.Modules.ModuleName.Infrastructure.Persistence;
 using ModularMonolith.SharedKernel.Application.Persistence;

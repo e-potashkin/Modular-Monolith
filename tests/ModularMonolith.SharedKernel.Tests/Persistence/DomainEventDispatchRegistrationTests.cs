@@ -23,6 +23,7 @@ public sealed class DomainEventDispatchRegistrationTests
             .Build();
 
         return new ServiceCollection()
+            .AddLogging()
             .AddSingleton<IConfiguration>(configuration)
             .AddModuleDataAccess<RegisteredContext>("registered")
             .BuildServiceProvider();
@@ -41,20 +42,5 @@ public sealed class DomainEventDispatchRegistrationTests
         await Assert.That(interceptors.OfType<DomainEventDispatchInterceptor>().Count()).IsEqualTo(1);
         await Assert.That(interceptors.OfType<DomainEventDispatchInterceptor>().Single())
             .IsSameReferenceAs(scope.ServiceProvider.GetRequiredService<DomainEventDispatchInterceptor>());
-    }
-
-    [Test]
-    public async Task The_result_is_scoped_so_two_scopes_do_not_share_failures()
-    {
-        await using var provider = Build();
-        await using var first = provider.CreateAsyncScope();
-        await using var second = provider.CreateAsyncScope();
-
-        var a = first.ServiceProvider.GetRequiredService<DomainEventDispatchResult>();
-        var again = first.ServiceProvider.GetRequiredService<DomainEventDispatchResult>();
-        var b = second.ServiceProvider.GetRequiredService<DomainEventDispatchResult>();
-
-        await Assert.That(a).IsSameReferenceAs(again);
-        await Assert.That(a).IsNotSameReferenceAs(b);
     }
 }

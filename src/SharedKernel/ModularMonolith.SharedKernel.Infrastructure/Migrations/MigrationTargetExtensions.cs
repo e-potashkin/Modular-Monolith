@@ -14,7 +14,7 @@ public static class MigrationTargetExtensions
         /// </summary>
         /// <typeparam name="TContext">The context to migrate.</typeparam>
         /// <param name="name">The target's name, normally the module's name.</param>
-        /// <param name="order">Ascending; the core schema is 0, modules are 1 or more.</param>
+        /// <param name="order">Ascending. Targets that share an order are applied by name.</param>
         /// <returns>The same service collection, for chaining.</returns>
         public IServiceCollection AddMigrationTarget<TContext>(string name, int order)
             where TContext : DbContext

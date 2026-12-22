@@ -17,6 +17,11 @@
     <ProjectReference Include="..\..\Modules\Orders\ModularMonolith.Modules.Orders.Infrastructure\ModularMonolith.Modules.Orders.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Orders\ModularMonolith.Modules.Orders.Api\ModularMonolith.Modules.Orders.Api.csproj" />
     <ProjectReference Include="..\..\Modules\Orders\ModularMonolith.Modules.Orders.Contracts\ModularMonolith.Modules.Orders.Contracts.csproj" />
+    <ProjectReference Include="..\..\Modules\Catalog\ModularMonolith.Modules.Catalog.Domain\ModularMonolith.Modules.Catalog.Domain.csproj" />
+    <ProjectReference Include="..\..\Modules\Catalog\ModularMonolith.Modules.Catalog.Application\ModularMonolith.Modules.Catalog.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\Catalog\ModularMonolith.Modules.Catalog.Infrastructure\ModularMonolith.Modules.Catalog.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Catalog\ModularMonolith.Modules.Catalog.Api\ModularMonolith.Modules.Catalog.Api.csproj" />
+    <ProjectReference Include="..\..\Modules\Catalog\ModularMonolith.Modules.Catalog.Contracts\ModularMonolith.Modules.Catalog.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

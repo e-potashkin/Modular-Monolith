@@ -45,9 +45,11 @@ public interface IRepository<TAggregate>
 
 /// <summary>
 /// Commits a module's pending changes as one transaction and dispatches the domain events the
-/// saved aggregates raised.
+/// saved aggregates raised. Each module declares its own <c>IUnitOfWork</c> that inherits from
+/// this one, and registers that. The container keeps the last registration of a service, so two
+/// modules that registered this interface would both save the same module's context.
 /// </summary>
-public interface IUnitOfWork
+public interface IBaseUnitOfWork
 {
     /// <summary>Commits the pending changes and dispatches the raised domain events.</summary>
     /// <param name="cancellationToken">Observed while committing.</param>

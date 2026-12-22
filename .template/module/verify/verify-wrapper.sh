@@ -25,12 +25,6 @@ trap cleanup EXIT
 [ -f "$TEMPLATE/create-module.sh" ] || fail "$TEMPLATE/create-module.sh does not exist"
 command -v dotnet >/dev/null || fail "dotnet not found"
 
-# The reserved names are read from the repo: every const string in the Schemas class, lower-cased.
-SCHEMAS_CS="$(find "$REPO/src/SharedKernel" -name Schemas.cs -print -quit)"
-[ -n "$SCHEMAS_CS" ] || fail "Schemas.cs not found under src/SharedKernel"
-RESERVED="$(sed -nE 's/.*const string [A-Za-z]+ = "([^"]+)".*/\1/p' "$SCHEMAS_CS")"
-[ -n "$RESERVED" ] || fail "no reserved schema names found in $SCHEMAS_CS"
-
 step "Build the scratch copy of the repository"
 BASE="$SCRATCH/base"
 mkdir -p "$BASE/src"
@@ -53,7 +47,7 @@ run() { # args...  -> sets OUT and CODE, never aborts
   OUT="$(cd "$W" && bash .template/module/create-module.sh "$@" 2>&1)"; CODE=$?
   set -e
 }
-contains() { printf '%s' "$OUT" | grep -Eiq -- "$1"; }
+contains() { grep -Eiq -- "$1" <<<"$OUT"; }
 
 expect_refusal() { # label expected_code message_regex [args...]
   local label="$1" code="$2" rx="$3"; shift 3
@@ -78,10 +72,6 @@ expect_refusal "space"                 2 'capitalised' "My Module"
 expect_refusal "newline in the name"   2 'capitalised' "$(printf 'Orders\nEvil')"
 expect_refusal "regex metacharacters"  2 'capitalised' 'Orders.*'
 expect_refusal "leading newline"       2 'capitalised' "$(printf '\nOrders')"
-for r in $RESERVED; do
-  cap="$(printf '%s' "${r:0:1}" | tr '[:lower:]' '[:upper:]')${r:1}"
-  expect_refusal "reserved name $cap"  2 'reserved' "$cap"
-done
 
 step "Exit 3: collisions, each site on its own"
 API="ModularMonolith.Modules.Orders.Api"
@@ -105,6 +95,12 @@ grep -q 'Modules.*Orders' "$HOSTCSPROJ" || fail "test setup: host dependency not
 [ ! -e "$W/src/Modules/Orders" ] || fail "test setup: folder must not exist"
 expect_refusal "host declares the dependency" 3 'host' Orders
 contains 'folder|solution' && fail "host collision message also names another site: $OUT"
+
+# The same collision with more references after it than a pipe holds. A check that pipes one grep
+# into another loses the match here: the reader stops at it, and pipefail reports the cut-off writer.
+awk '{print} /Modules.*Orders/ {for (i = 0; i < 2000; i++) print "    <ProjectReference Include=\"..\\..\\Padding\\Padding" i "\\Padding" i ".csproj\" />"}' \
+  "$HOSTCSPROJ" >"$W/host.tmp" && mv "$W/host.tmp" "$HOSTCSPROJ"
+expect_refusal "a long host file declares the dependency" 3 'host' Orders
 
 step "Case-only differences from an existing module"
 fresh; mkdir -p "$W/src/Modules/OrderItems/ModularMonolith.Modules.OrderItems.Api"

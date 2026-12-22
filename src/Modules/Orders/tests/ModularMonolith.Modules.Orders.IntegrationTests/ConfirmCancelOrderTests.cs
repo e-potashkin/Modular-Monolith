@@ -1,16 +1,15 @@
-using ErrorOr;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Errors;
 using ModularMonolith.Modules.Orders.Domain.Events;
+using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 using ModularMonolith.SharedKernel.Application.Messaging;
+using ModularMonolith.SharedKernel.TestUtilities;
 using static ModularMonolith.Modules.Orders.IntegrationTests.TransitionTestKit;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
 /// <summary>
-/// T9: confirming and cancelling through the real pipeline, dispatcher and PostgreSQL. Every
+/// Confirming and cancelling through the real pipeline, dispatcher and PostgreSQL. Every
 /// assertion on the order reads it back through a context of its own.
 /// </summary>
 [NotInParallel(nameof(OrdersDatabase))]
@@ -82,48 +81,29 @@ public sealed class ConfirmCancelOrderTests
         await Assert.That((await PlaceOrderHarness.StoredAsync(cancellationToken)).Count).IsEqualTo(0);
     }
 
+    /// <summary>Spec §6: at most two round trips, one read and one write.</summary>
+    /// <param name="confirm">Confirm when true, cancel when false.</param>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The running test.</returns>
     [Test]
     [Arguments(true)]
     [Arguments(false)]
-    public async Task A_refusal_writes_one_warning_with_the_code_and_the_identifier_and_no_caller_input(
-        bool confirm,
-        CancellationToken cancellationToken)
+    public async Task A_move_reads_once_and_writes_once(bool confirm, CancellationToken cancellationToken)
     {
         OrdersDatabase.SkipIfUnavailable();
-        await using var harness = PlaceOrderHarness.Create();
-        var confirmed = await SeedAsync(OrderStatus.Confirmed, cancellationToken);
-        var unknown = Guid.CreateVersion7();
+        var counter = new RoundTripCounter();
+        await using var harness = PlaceOrderHarness.Create(CountingOptions<OrdersDbContext>.Register(counter));
+        var id = await SeedAsync(OrderStatus.Placed, cancellationToken);
 
-        await SendAsync(harness, confirm, confirmed, cancellationToken);
-        await SendAsync(harness, confirm, unknown, cancellationToken);
+        await SendAsync(harness, confirm, id, cancellationToken);
 
-        var handlerName = confirm ? "ConfirmOrderCommandHandler" : "CancelOrderCommandHandler";
-        var warnings = harness.Logs.Entries
-            .Where(entry => entry.Level == LogLevel.Warning && entry.Category.Contains(handlerName, StringComparison.Ordinal))
-            .ToList();
-
-        // One per refusal: the refused transition, then the unknown identifier.
-        await Assert.That(warnings.Count).IsEqualTo(2);
-        await Assert.That(warnings[0].Everything).Contains("Orders.StateTransitionNotAllowed");
-        await Assert.That(warnings[0].Everything).Contains(confirmed.ToString());
-        await Assert.That(warnings[1].Everything).Contains("Orders.OrderNotFound");
-        await Assert.That(warnings[1].Everything).Contains(unknown.ToString());
-
-        foreach (var entry in harness.Logs.Entries)
-        {
-            await Assert.That(entry.Everything.Contains("CALLER-REF-SENSITIVE", StringComparison.OrdinalIgnoreCase)).IsFalse();
-            foreach (var line in SeedLines)
-            {
-                await Assert.That(entry.Everything.Contains(line.ProductId.ToString(), StringComparison.OrdinalIgnoreCase)).IsFalse();
-            }
-        }
+        await Assert.That(counter.RoundTrips).IsEqualTo(2);
     }
 
     /// <summary>
-    /// AC-13: a handler that fails after the commit makes the action the caller asked for report
-    /// failure. The move itself stays stored, because the commit happened before the handler ran.
-    /// The code is the transition path's own: unlike a placement, the caller cannot retry the move
-    /// to re-run the work, because AC-06 refuses a repeated transition.
+    /// AC-16: a handler that fails after the commit fails the request. The move stays stored,
+    /// because the commit happened before the handler ran, and the command handler holds no code
+    /// for the case.
     /// </summary>
     /// <param name="confirm">Confirm when true, cancel when false — the rule is the same for both.</param>
     /// <param name="cancellationToken">Observed throughout.</param>
@@ -131,35 +111,26 @@ public sealed class ConfirmCancelOrderTests
     [Test]
     [Arguments(true)]
     [Arguments(false)]
-    public async Task A_transition_whose_follow_up_fails_reports_failure_and_leaves_the_move_stored(
+    public async Task A_transition_whose_event_handler_fails_fails_the_request_and_leaves_the_move_stored(
         bool confirm,
         CancellationToken cancellationToken)
     {
         OrdersDatabase.SkipIfUnavailable();
-        var probe = new TransitionFollowUpProbe { Failing = true };
-        await using var harness = PlaceOrderHarness.Create(WithTransitionFollowUp(probe));
+        var probe = new TransitionProbe { Failing = true };
+        await using var harness = PlaceOrderHarness.Create(WithTransitionHandler(probe));
         var id = await SeedAsync(OrderStatus.Placed, cancellationToken);
 
-        var result = await SendAsync(harness, confirm, id, cancellationToken);
+        await Assert.That(async () => await SendAsync(harness, confirm, id, cancellationToken))
+            .Throws<DomainEventDispatchException>();
 
         await Assert.That(probe.Deliveries).IsEqualTo(1);
-        await Assert.That(result.IsError).IsTrue();
-        await Assert.That(result.FirstError.Code).IsEqualTo(OrderErrors.TransitionFollowUpIncomplete.Code);
-        await Assert.That(result.FirstError.Type).IsEqualTo(ErrorType.Failure);
-        await Assert.That(result.FirstError.Metadata!["orderId"]).IsEqualTo(id);
         await Assert.That(await StoredStatusAsync(id, cancellationToken))
             .IsEqualTo(confirm ? OrderStatus.Confirmed : OrderStatus.Cancelled);
-
-        // The unfinished-follow-up mark belongs to the placement path alone — sad.md states it and
-        // AC-13b is written for a placement. The transition reports its failed follow-up and marks
-        // nothing, because the caller cannot retry the move to re-run the work. Nothing else
-        // checks that rule, so a change that started marking here would otherwise go green.
-        await Assert.That(await StoredFollowUpPendingAsync(id, cancellationToken)).IsFalse();
     }
 
     /// <summary>
     /// The mirror of the test above: a handler that succeeds leaves the answer a success, so only a
-    /// failure flips it. Without this, a handler that always reported failure would pass.
+    /// failure flips it.
     /// </summary>
     /// <param name="confirm">Confirm when true, cancel when false.</param>
     /// <param name="cancellationToken">Observed throughout.</param>
@@ -167,13 +138,13 @@ public sealed class ConfirmCancelOrderTests
     [Test]
     [Arguments(true)]
     [Arguments(false)]
-    public async Task A_transition_whose_follow_up_succeeds_still_reports_success(
+    public async Task A_transition_whose_event_handler_succeeds_reports_success(
         bool confirm,
         CancellationToken cancellationToken)
     {
         OrdersDatabase.SkipIfUnavailable();
-        var probe = new TransitionFollowUpProbe { Failing = false };
-        await using var harness = PlaceOrderHarness.Create(WithTransitionFollowUp(probe));
+        var probe = new TransitionProbe { Failing = false };
+        await using var harness = PlaceOrderHarness.Create(WithTransitionHandler(probe));
         var id = await SeedAsync(OrderStatus.Placed, cancellationToken);
 
         var result = await SendAsync(harness, confirm, id, cancellationToken);

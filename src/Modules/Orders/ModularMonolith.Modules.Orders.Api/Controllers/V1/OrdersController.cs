@@ -5,7 +5,6 @@ using ModularMonolith.Modules.Orders.Application.Commands.CancelOrder;
 using ModularMonolith.Modules.Orders.Application.Commands.ConfirmOrder;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 using ModularMonolith.Modules.Orders.Application.Queries.GetOrder;
-using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.SharedKernel.Api.Controllers;
 
 namespace ModularMonolith.Modules.Orders.Api.Controllers.V1;
@@ -31,8 +30,11 @@ public sealed class OrdersController : ApiController
         PlaceOrderRequest request,
         CancellationToken cancellationToken)
     {
-        var lines = request.Lines?.Select(line => new OrderLine(line.ProductId, line.Quantity)).ToArray() ?? [];
-        var result = await Sender.Send(new PlaceOrderCommand(request.Reference, lines), cancellationToken);
+        // JSON can carry a null line. It goes on as null, so the validator can say which line it is.
+        var lines = request.Lines?
+            .Select(line => line is null ? null! : new PlaceOrderLine(line.ProductId, line.Quantity))
+            .ToArray() ?? [];
+        var result = await Sender.Send(new PlaceOrderCommand(lines), cancellationToken);
 
         return result.Match<ActionResult<PlaceOrderResponse>>(
             id => Created($"{Request.Path}/{id}", new PlaceOrderResponse(id)),
@@ -80,9 +82,7 @@ public sealed class OrdersController : ApiController
     private static OrderResponse ToResponse(OrderDetails order) =>
         new(
             order.Id,
-            order.Reference,
             order.Status,
             order.PlacedOn,
-            order.FollowUpPending,
-            order.Lines.Select(line => new OrderLineResponse(line.ProductId, line.Quantity)).ToArray());
+            order.Lines.Select(line => new OrderLineResponse(line.ProductId, line.Quantity, line.Price)).ToArray());
 }

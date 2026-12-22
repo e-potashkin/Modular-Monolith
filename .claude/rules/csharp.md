@@ -9,7 +9,7 @@ paths:
 
 **Never:**
 - Register the mediator in a module. It is registered once at host level, with its pipeline behaviours.
-- Write a validator for a query. Validators are for commands.
+- Put a business rule in a query's validator. A query takes a validator only for the shape of its input.
 - Reference another module's `Domain`, `Application`, `Infrastructure` or `Api`. Only its `Contracts`.
 - Re-register shared infrastructure in a module — persistence, caching, messaging, the mediator.
 - Map a status code inside a module. `ApiController` turns an `Error` into a response in one place.
@@ -57,9 +57,12 @@ next without looking. The folder path is the namespace: a use case in `Commands/
   Events/          the domain events it raises
   Errors/          the module's error catalog, one static class
 <Module>.Application/
-  Commands/<UseCase>/   the command, its handler, its log messages, its validator
-  Queries/<UseCase>/    the query, its handler, the DTOs that query returns
-  Common/               what more than one use case shares
+  Commands/<UseCase>/   the command, its handler, its validator, and the domain-event handler that
+                        finishes the use case
+  Queries/<UseCase>/    the query, its handler, its validator, the DTOs that query returns
+  Common/               what more than one use case shares, and the module's `IUnitOfWork`
+  Services/             what implements the module's `Contracts` interfaces
+  Events/               the handlers of other modules' module events
 <Module>.Infrastructure/
   Persistence/     the context, its configurations, its migrations
 <Module>.Api/
@@ -70,13 +73,13 @@ next without looking. The folder path is the namespace: a use case in `Commands/
   acts on, as the command or query is named. Everything that use case needs sits in it, so a slice
   is deleted by deleting a folder.
 - **The error catalog is Domain, not Application.** The codes name business outcomes, and the
-  aggregate's own guards are what produce most of them. A handler returns a catalog value rather
+  aggregate's own transition methods are what produce most of them. A handler returns a catalog value rather
   than building an `Error` at the call site, so one code never carries two descriptions.
   **One sanctioned exception:** an error whose description must name the offending value, where a
   validator produces it. `ValidationBehavior` rebuilds a validator failure as
   `Error.Validation(propertyName, message)` and keeps no metadata, so the description is the only
-  channel that reaches the caller. `OrderErrors.DuplicateProductFor` is the worked example, and
-  its doc comment says why it differs from every other `…For` helper in that catalog.
+  channel that reaches the caller. `PlaceOrderCommandValidator` is the worked example: it names each
+  product that is on more than one line.
 - **A query returns its own DTOs**, declared beside it. Never the wire contract's types: those live
   in `shared/ModularMonolith.Contracts/<Module>/` and the presentation layer maps to them.
 - **Add a folder when it holds something**, not in advance. A module grows `Services/`,
@@ -89,7 +92,7 @@ next without looking. The folder path is the namespace: a use case in `Commands/
 | Type | Base | Purpose |
 |---|---|---|
 | Command | `ICommand` / `ICommand<T>` | Write operations; validator where the shape needs one |
-| Query | `IQuery<T>` | Read operations; never a validator |
+| Query | `IQuery<T>` | Read operations; validator only for the shape of the input |
 | Handler | `ICommandHandler<…>` / `IQueryHandler<…>` | Returns `ErrorOr<T>` |
 | Controller | `ApiController` | Carries `[Authorize]`; maps no status code itself |
 | Entity | `Entity` / `AggregateRoot` | GUID v7 identity, private setters, domain events |

@@ -72,12 +72,16 @@ expect true false \
   docs/features/orders-write-side/contracts/openapi.yaml \
   docs/features/orders-write-side/spec.md
 
+step "AGENTS.md and the rule files are build inputs, because the architecture suite reads them"
+expect true false AGENTS.md
+expect true false .claude/rules/testing.md
+expect true false .claude/rules/system-design.md README.md
+
 step "Prose and editor settings reach no build"
+expect false false .claude/settings.json
 expect false false README.md
 expect false false .gitignore
-expect false false AGENTS.md
 expect false false docs/architecture-map.md
-expect false false .claude/rules/testing.md
 expect false false docs/adr/0001-one-deployable-several-modules.md .vscode/settings.json
 expect false false docs/features/orders-write-side/spec.md
 expect false false docs/features/orders-write-side/sad.md
@@ -92,14 +96,35 @@ expect true true some/new/top-level/thing.cs
 expect true true NuGet.config
 expect true true ModularMonolith.slnx
 
+step "A rename counts under its old path too, so moving a build input into docs/ runs the tests"
+# The workflow's own command runs here, not a copy of it: the flag that lists both paths is what
+# this step checks.
+LIST_CMD="$(sed -n 's/^ *\(git diff --name-only .*\) > changed\.txt$/\1/p' "$REPO/.github/workflows/ci.yml")"
+[ -n "$LIST_CMD" ] || fail "test setup: ci.yml no longer lists the changed paths with git diff --name-only"
+SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/verify-change-classifier.XXXXXX")"
+trap 'rm -rf "$SCRATCH"' EXIT
+scratch_git() { git -C "$SCRATCH" -c user.name=verify -c user.email=verify@example.invalid -c commit.gpgsign=false "$@"; }
+scratch_git init -q
+scratch_git config diff.renames true
+mkdir "$SCRATCH/docs"
+cp "$REPO/AGENTS.md" "$SCRATCH/AGENTS.md"
+scratch_git add -A && scratch_git commit -qm base
+scratch_git mv AGENTS.md docs/AGENTS.md && scratch_git commit -qm rename
+renamed="$(cd "$SCRATCH" && BASE_SHA=HEAD~1 HEAD_SHA=HEAD bash -c "$LIST_CMD")"
+out="$(bash "$SCRIPT" <<<"$renamed")"
+[ "$(sed -n 's/^code=//p' <<<"$out")" = true ] || fail "a renamed AGENTS.md skips the test job. Listed paths: $renamed"
+echo "    ok: both paths of the rename are listed"
+
 step "No changed paths at all runs everything"
 expect true true ""
-printf '' | bash "$SCRIPT" | grep -q '^code=true$' || fail "empty stdin did not run everything"
-printf '' | bash "$SCRIPT" | grep -q '^generator=true$' || fail "empty stdin did not run the generator checks"
+out="$(printf '' | bash "$SCRIPT")"
+grep -q '^code=true$' <<<"$out" || fail "empty stdin did not run everything"
+grep -q '^generator=true$' <<<"$out" || fail "empty stdin did not run the generator checks"
 echo "    ok: an unresolved set runs everything"
 
 step "Paths arrive on stdin as well as in arguments"
-printf 'src/Modules/Orders/Order.cs\n' | bash "$SCRIPT" | grep -q '^generator=false$' \
+out="$(printf 'src/Modules/Orders/Order.cs\n' | bash "$SCRIPT")"
+grep -q '^generator=false$' <<<"$out" \
   || fail "stdin form did not classify a module-only change"
 echo "    ok: stdin form agrees with the argument form"
 

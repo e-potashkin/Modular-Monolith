@@ -1,6 +1,4 @@
 using FluentValidation;
-using ModularMonolith.Modules.Orders.Domain.Entities;
-using ModularMonolith.Modules.Orders.Domain.Errors;
 
 namespace ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 
@@ -17,28 +15,16 @@ public sealed class PlaceOrderCommandValidator : AbstractValidator<PlaceOrderCom
     /// <summary>Declares the rules.</summary>
     public PlaceOrderCommandValidator()
     {
-        // Each rule carries its own message, because each is a separate failure the caller can
-        // meet on its own — and the contract publishes what the caller receives, so a message the
-        // validator does not produce is a contract the service cannot honour. Where the catalog
-        // already names the failure, the message is its description rather than a second copy of
-        // the sentence, so that one code never carries two descriptions.
-        RuleFor(command => command.Reference)
-            .NotEmpty()
-            .WithMessage(OrderErrors.ReferenceRequired.Description)
-            .MaximumLength(Order.ReferenceMaxLength)
-            .WithMessage(OrderErrors.ReferenceTooLong.Description);
-
+        // Each rule carries its own message, because the contract publishes what the caller receives.
         RuleFor(command => command.Lines)
             .NotEmpty()
-
-            // AC-03 names this message and the contract publishes it as its worked example. Without
-            // it the caller gets FluentValidation's default, and the `WithMessage` below binds to
-            // the `Must` that precedes it, never to this rule.
-            .WithMessage(OrderErrors.NoLines.Description)
+            .WithMessage("An order needs at least one order line.")
             .Must(lines => lines is null || lines.Count <= MaxLines)
             .WithMessage($"An order carries at most {MaxLines} order lines.");
 
         RuleForEach(command => command.Lines)
+            .NotNull()
+            .WithMessage("An order line must not be null.")
             .ChildRules(line => line.RuleFor(l => l.Quantity)
                 .InclusiveBetween(MinQuantity, MaxQuantity)
                 .WithMessage($"A quantity must be a whole number between {MinQuantity} and {MaxQuantity}."));
@@ -52,16 +38,15 @@ public sealed class PlaceOrderCommandValidator : AbstractValidator<PlaceOrderCom
                 }
 
                 var repeated = lines
+                    .Where(line => line is not null)
                     .GroupBy(line => line.ProductId)
                     .Where(group => group.Count() > 1)
                     .Select(group => group.Key);
 
                 foreach (var productId in repeated)
                 {
-                    // The catalog's wording, not one of this validator's own. The validator answers
-                    // before the handler, so this is the only sentence a caller ever reads for
-                    // AC-02b — and it is the sentence `openapi.yaml` publishes.
-                    context.AddFailure(OrderErrors.DuplicateProductFor(productId).Description);
+                    // The message names the product: the validation behaviour keeps no other detail.
+                    context.AddFailure($"The product {productId} is named on more than one line.");
                 }
             });
     }

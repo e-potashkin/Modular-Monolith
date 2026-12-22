@@ -14,7 +14,7 @@ public static class InfrastructureHealthChecks
     extension(IServiceCollection services)
     {
         /// <summary>
-        /// Adds the checks for PostgreSQL, RabbitMQ, Redis, MongoDB and blob storage. A dependency
+        /// Adds the checks for PostgreSQL, Redis, MongoDB and blob storage. A dependency
         /// with no connection string configured is skipped rather than reported unhealthy, so a
         /// service that does not use one of them still starts.
         /// </summary>
@@ -31,17 +31,6 @@ public static class InfrastructureHealthChecks
             if (configuration.GetConnectionString(ModuleDataAccess.ConnectionName) is { Length: > 0 } postgres)
             {
                 builder.AddNpgSql(postgres, name: "postgres", tags: tags);
-            }
-
-            if (configuration.GetConnectionString("RabbitMq") is { Length: > 0 } rabbit)
-            {
-                builder.AddRabbitMQ(
-                    _ => new RabbitMQ.Client.ConnectionFactory { Uri = new Uri(rabbit) }
-                        .CreateConnectionAsync()
-                        .GetAwaiter()
-                        .GetResult(),
-                    name: "rabbitmq",
-                    tags: tags);
             }
 
             if (configuration.GetConnectionString("Redis") is { Length: > 0 } redis)

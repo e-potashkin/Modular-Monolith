@@ -10,8 +10,8 @@ namespace ModularMonolith.Modules.Orders.ApiTests;
 
 /// <summary>
 /// The shape of the module's HTTP surface: which controllers exist, what opts out of the closed
-/// default and by what decision, where identifiers travel, and the wire records. AC-10 is a
-/// decision about the Orders controller and nothing else, so the tests pin its extent.
+/// default and by what decision, where identifiers travel, and the wire records. AC-14
+/// opens both example modules and nothing else, and these tests pin the Orders half.
 /// </summary>
 public sealed class OrdersSurfaceTests
 {
@@ -89,37 +89,37 @@ public sealed class OrdersSurfaceTests
     }
 
     [Test]
-    public async Task The_place_request_carries_a_reference_and_lines_and_no_placement_moment()
+    public async Task The_place_request_carries_lines_and_nothing_else()
     {
         var properties = typeof(PlaceOrderRequest).GetProperties().Select(p => p.Name).Order().ToArray();
 
-        await Assert.That(properties).IsEquivalentTo(new[] { "Lines", "Reference" });
+        await Assert.That(properties).IsEquivalentTo(new[] { "Lines" });
     }
 
     [Test]
-    public async Task The_read_response_record_carries_the_six_facts_with_the_status_as_a_string()
+    public async Task The_read_response_record_carries_the_four_facts_with_the_status_as_a_string()
     {
         var response = WireAssembly.GetType($"{WireNamespace}.Responses.OrderResponse");
 
         await Assert.That(response).IsNotNull();
         var properties = response!.GetProperties().ToDictionary(p => p.Name, p => p.PropertyType);
         await Assert.That(properties.Keys.Order().ToArray())
-            .IsEquivalentTo(new[] { "FollowUpPending", "Id", "Lines", "PlacedOn", "Reference", "Status" });
+            .IsEquivalentTo(new[] { "Id", "Lines", "PlacedOn", "Status" });
         await Assert.That(properties["Status"]).IsEqualTo(typeof(string));
         await Assert.That(properties["PlacedOn"]).IsEqualTo(typeof(DateTimeOffset));
-        await Assert.That(properties["FollowUpPending"]).IsEqualTo(typeof(bool));
     }
 
     [Test]
-    public async Task The_read_response_line_record_carries_a_product_and_a_quantity()
+    public async Task The_read_response_line_record_carries_a_product_a_quantity_and_a_price()
     {
         var line = WireAssembly.GetType($"{WireNamespace}.Responses.OrderLineResponse");
 
         await Assert.That(line).IsNotNull();
         var properties = line!.GetProperties().ToDictionary(p => p.Name, p => p.PropertyType);
-        await Assert.That(properties.Keys.Order().ToArray()).IsEquivalentTo(new[] { "ProductId", "Quantity" });
+        await Assert.That(properties.Keys.Order().ToArray()).IsEquivalentTo(new[] { "Price", "ProductId", "Quantity" });
         await Assert.That(properties["ProductId"]).IsEqualTo(typeof(Guid));
         await Assert.That(properties["Quantity"]).IsEqualTo(typeof(int));
+        await Assert.That(properties["Price"]).IsEqualTo(typeof(decimal));
     }
 
     private static IEnumerable<MethodInfo> Actions() =>

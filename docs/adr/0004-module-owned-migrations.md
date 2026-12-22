@@ -2,7 +2,7 @@
 status: Accepted
 owner: "Eugene Potashkin"
 reviewers: []
-updated_at: "2026-11-27"
+updated_at: "2026-12-22"
 feature_size: "XL"
 ticket: ""
 ---
@@ -12,6 +12,8 @@ ticket: ""
 - **Status:** Accepted
 - **Date:** 2026-11-27
 - **Deciders:** Eugene Potashkin
+- **Amended:** 2026-12-22. The `core` schema is gone, because it held no table. A database now has
+  one schema per module and nothing else. The rest of this record still holds.
 
 ## Context
 

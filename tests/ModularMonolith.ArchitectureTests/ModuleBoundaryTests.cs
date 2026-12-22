@@ -1,9 +1,6 @@
 using System.Reflection;
 using System.Xml.Linq;
-using ErrorOr;
 using ModularMonolith.SharedKernel.Api.Modules;
-using ModularMonolith.SharedKernel.Application.Messaging;
-using ModularMonolith.SharedKernel.Application.Persistence;
 using ModularMonolith.SharedKernel.Domain.Abstractions;
 
 namespace ModularMonolith.ArchitectureTests;
@@ -58,110 +55,6 @@ public sealed class ModuleBoundaryTests
             .ToArray();
 
         var violations = ModuleBoundaryRules.CheckWiring(onDisk, declared);
-
-        await Assert.That(violations).IsEmpty().Because(string.Join("; ", violations));
-    }
-
-    // ---- R7 follow-up reporting ----
-    [Test]
-    public async Task FollowUpReporting_flags_a_handler_that_saves_and_never_reads_the_result()
-    {
-        var handlers = new Dictionary<string, IReadOnlyCollection<string>>
-        {
-            ["PlaceEntityNameCommandHandler"] = ["IRepository`1", "IUnitOfWork"],
-        };
-
-        var violations = ModuleBoundaryRules.CheckFollowUpReporting("Billing", handlers);
-
-        await Assert.That(violations).Count().IsEqualTo(1);
-        await Assert.That(violations[0]).Contains("PlaceEntityNameCommandHandler");
-        await Assert.That(violations[0]).Contains("Billing");
-        await Assert.That(violations[0]).Contains(ModuleBoundaryRules.FollowUpReportingRule);
-    }
-
-    [Test]
-    public async Task FollowUpReporting_accepts_a_handler_that_reads_the_result()
-    {
-        var handlers = new Dictionary<string, IReadOnlyCollection<string>>
-        {
-            ["PlaceOrderCommandHandler"] = ["IRepository`1", "IUnitOfWork", "IDomainEventDispatchResult"],
-        };
-
-        await Assert.That(ModuleBoundaryRules.CheckFollowUpReporting("Orders", handlers)).IsEmpty();
-    }
-
-    [Test]
-    public async Task FollowUpReporting_ignores_a_handler_that_saves_nothing()
-    {
-        var handlers = new Dictionary<string, IReadOnlyCollection<string>>
-        {
-            ["GetOrderQueryHandler"] = ["IRepository`1"],
-        };
-
-        await Assert.That(ModuleBoundaryRules.CheckFollowUpReporting("Orders", handlers)).IsEmpty();
-    }
-
-    [Test]
-    public async Task FollowUpReporting_flags_a_handler_that_saves_through_a_scope_it_creates()
-    {
-        // Taking IUnitOfWork is not the only way to save: PlaceOrderCommandHandler resolves one
-        // from a scope it creates. A handler that does only that must not escape the rule.
-        var handlers = new Dictionary<string, IReadOnlyCollection<string>>
-        {
-            ["PlaceThingCommandHandler"] = ["IRepository`1", "IServiceScopeFactory"],
-        };
-
-        var violations = ModuleBoundaryRules.CheckFollowUpReporting("Billing", handlers);
-
-        await Assert.That(violations).Count().IsEqualTo(1);
-        await Assert.That(violations[0]).Contains("PlaceThingCommandHandler");
-    }
-
-    [Test]
-    public async Task FollowUpReporting_flags_a_handler_that_saves_through_a_context_directly()
-    {
-        var handlers = new Dictionary<string, IReadOnlyCollection<string>>
-        {
-            ["PlaceThingCommandHandler"] = ["BillingDbContext"],
-        };
-
-        await Assert.That(ModuleBoundaryRules.CheckFollowUpReporting("Billing", handlers)).Count().IsEqualTo(1);
-    }
-
-    [Test]
-    public async Task CommandHandlerDependencies_finds_a_handler_by_its_interface_not_its_name()
-    {
-        // The repository enforces no naming convention for a handler type, so a rule keyed on a
-        // name suffix is one rename away from passing vacuously. This fixture is named nothing
-        // like "CommandHandler" and must still be found. It lives in this assembly, so the
-        // fixture needs no module present — the CI job that blanks the modules still runs it.
-        var found = ModuleBoundaryRules.CommandHandlerDependencies(typeof(ModuleBoundaryTests).Assembly);
-
-        var key = found.Keys.SingleOrDefault(name => name.EndsWith(nameof(PlaceSomething), StringComparison.Ordinal));
-
-        await Assert.That(key).IsNotNull();
-
-        // Keyed by full name, so two handlers sharing a simple name are both reported rather
-        // than making the dictionary throw.
-        await Assert.That(key!.Contains('.', StringComparison.Ordinal)).IsTrue();
-        await Assert.That(found[key]).Contains("IUnitOfWork");
-    }
-
-    [Test]
-    public async Task FollowUpReporting_holds_for_every_module_present()
-    {
-        var inspected = ModuleApplicationAssemblies()
-            .Select(pair => (pair.Module, Handlers: ModuleBoundaryRules.CommandHandlerDependencies(pair.Assembly)))
-            .ToArray();
-
-        // The floor: with no module present, or with discovery broken, the sweep below would pass
-        // by inspecting nothing. The other rules scan the filesystem; this one scans assemblies.
-        await Assert.That(inspected.Sum(pair => pair.Handlers.Count)).IsGreaterThan(0)
-            .Because("R7 inspected no command handler at all, so it cannot have enforced anything.");
-
-        var violations = inspected
-            .SelectMany(pair => ModuleBoundaryRules.CheckFollowUpReporting(pair.Module, pair.Handlers))
-            .ToArray();
 
         await Assert.That(violations).IsEmpty().Because(string.Join("; ", violations));
     }
@@ -339,19 +232,96 @@ public sealed class ModuleBoundaryTests
         await Assert.That(violations).IsEmpty().Because(string.Join("; ", violations));
     }
 
-    // ---- helpers ----
-    private static IReadOnlyList<Assembly> DiscoveredModuleAssemblies() => ModuleDiscovery.DiscoverAssemblies();
+    [Test]
+    [Arguments("Domain")]
+    [Arguments("Application")]
+    [Arguments("Infrastructure")]
+    [Arguments("Api")]
+    public async Task Isolation_flags_orders_reaching_past_the_catalogs_contracts(string layer)
+    {
+        var violations = ModuleBoundaryRules.CheckIsolation(References(("Orders", $"Catalog.{layer}")));
 
-    /// <summary>Every present module's Application assembly, paired with the module's name.</summary>
-    private static IReadOnlyList<(string Module, Assembly Assembly)> ModuleApplicationAssemblies() =>
-        [.. DiscoveredModuleAssemblies()
-            .SelectMany(assembly => assembly.GetReferencedAssemblies()
-                .Select(reference => reference.Name ?? string.Empty)
-                .Append(assembly.GetName().Name ?? string.Empty))
-            .Where(name => name.Contains(".Modules.", StringComparison.Ordinal)
-                && name.EndsWith(".Application", StringComparison.Ordinal))
-            .Distinct(StringComparer.Ordinal)
-            .Select(name => (ModuleNameOf(name), System.Reflection.Assembly.Load(name)))];
+        await Assert.That(violations.Single()).Contains($"ModularMonolith.Modules.Catalog.{layer}");
+    }
+
+    // ---- R8 contract cycles ----
+    [Test]
+    public async Task Contract_cycles_flags_a_catalog_that_references_the_contracts_of_orders()
+    {
+        var violations = ModuleBoundaryRules.CheckContractCycles(
+            References(("Orders", "Catalog.Contracts"), ("Catalog", "Orders.Contracts")));
+
+        await Assert.That(violations).Count().IsEqualTo(1);
+        await Assert.That(violations[0]).Contains(ModuleBoundaryRules.ContractCycleRule);
+        await Assert.That(violations[0]).Contains("Catalog -> Orders -> Catalog");
+    }
+
+    [Test]
+    public async Task Contract_cycles_flags_any_two_modules_that_reference_each_other()
+    {
+        // The references sit in different layers: the graph has one node per module, not per project.
+        var dependencies = new Dictionary<string, IReadOnlyCollection<string>>
+        {
+            ["ModularMonolith.Modules.Billing.Api"] = ["ModularMonolith.Modules.Shipping.Contracts"],
+            ["ModularMonolith.Modules.Shipping.Contracts"] = ["ModularMonolith.Modules.Billing.Contracts"],
+        };
+
+        var violations = ModuleBoundaryRules.CheckContractCycles(dependencies);
+
+        await Assert.That(violations.Single()).Contains("Billing -> Shipping -> Billing");
+    }
+
+    [Test]
+    public async Task Contract_cycles_flags_a_ring_of_three_modules_and_leaves_out_the_module_beside_it()
+    {
+        var violations = ModuleBoundaryRules.CheckContractCycles(References(
+            ("Billing", "Shipping.Contracts"),
+            ("Shipping", "Orders.Contracts"),
+            ("Orders", "Billing.Contracts"),
+            ("Audit", "Billing.Contracts")));
+
+        await Assert.That(violations.Single()).Contains("Billing -> Shipping -> Orders -> Billing");
+        await Assert.That(violations.Single()).DoesNotContain("Audit");
+    }
+
+    [Test]
+    public async Task Contract_cycles_allows_one_way_references_and_a_modules_own_contracts()
+    {
+        var violations = ModuleBoundaryRules.CheckContractCycles(References(
+            ("Orders", "Orders.Contracts"),
+            ("Orders", "Catalog.Contracts"),
+            ("Shipping", "Orders.Contracts"),
+            ("Shipping", "Catalog.Contracts")));
+
+        await Assert.That(violations).IsEmpty();
+    }
+
+    [Test]
+    public async Task Contract_cycles_holds_for_every_module_on_disk()
+    {
+        var dependencies = ModuleBoundaryRules.ProjectDependencies(
+            Path.Combine(RepositoryRoot(), "src", "Modules"));
+
+        // Orders asks the Catalog, so an empty graph would mean the reader stopped finding references.
+        await Assert.That(dependencies[OrdersApp]).Contains("ModularMonolith.Modules.Catalog.Contracts");
+
+        var violations = ModuleBoundaryRules.CheckContractCycles(dependencies);
+
+        await Assert.That(violations).IsEmpty().Because(string.Join("; ", violations));
+    }
+
+    // ---- helpers ----
+
+    /// <summary>Declared references, each from a module's Application project to a project of another module.</summary>
+    private static Dictionary<string, IReadOnlyCollection<string>> References(params (string From, string To)[] references) =>
+        references
+            .GroupBy(reference => reference.From, StringComparer.Ordinal)
+            .ToDictionary(
+                group => $"ModularMonolith.Modules.{group.Key}.Application",
+                group => (IReadOnlyCollection<string>)[.. group.Select(reference => $"ModularMonolith.Modules.{reference.To}")],
+                StringComparer.Ordinal);
+
+    private static IReadOnlyList<Assembly> DiscoveredModuleAssemblies() => ModuleDiscovery.DiscoverAssemblies();
 
     private static string ModuleNameOf(string assemblyName)
     {
@@ -369,21 +339,4 @@ public sealed class ModuleBoundaryTests
 
         return dir?.FullName ?? throw new InvalidOperationException("Repository root not found.");
     }
-}
-
-/// <summary>The command the discovery fixture handles.</summary>
-/// <param name="Reference">Any value; the fixture never reads it.</param>
-internal sealed record PlaceSomethingCommand(string Reference) : ICommand<Guid>;
-
-/// <summary>
-/// A command handler named nothing like one, and taking a unit of work and the dispatch result,
-/// so R7's discovery half has a fixture that does not depend on any module being present.
-/// </summary>
-/// <param name="unitOfWork">Never used; the fixture exists for its constructor signature.</param>
-/// <param name="dispatchResult">Never used; see above.</param>
-internal sealed class PlaceSomething(IUnitOfWork unitOfWork, IDomainEventDispatchResult dispatchResult)
-    : ICommandHandler<PlaceSomethingCommand, Guid>
-{
-    public Task<ErrorOr<Guid>> Handle(PlaceSomethingCommand request, CancellationToken cancellationToken) =>
-        Task.FromResult<ErrorOr<Guid>>(unitOfWork is null || dispatchResult is null ? Guid.Empty : Guid.Empty);
 }

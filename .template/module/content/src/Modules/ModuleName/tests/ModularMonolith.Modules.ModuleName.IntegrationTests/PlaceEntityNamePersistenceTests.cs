@@ -32,18 +32,19 @@ public sealed class PlaceEntityNamePersistenceTests
         var handler = new PlaceEntityNameCommandHandler(
             new Repository<EntityName>(context),
             context,
-            new DomainEventDispatchResult());
-        var placedOn = DateTimeOffset.UtcNow;
+            TimeProvider.System);
+        var before = DateTimeOffset.UtcNow;
 
-        var result = await handler.Handle(new PlaceEntityNameCommand("reference-1", placedOn), cancellationToken);
+        var result = await handler.Handle(new PlaceEntityNameCommand("item-1"), cancellationToken);
 
         await using var reading = ModuleNameDatabase.NewContext();
         var stored = await reading.Set<EntityName>().SingleAsync();
 
         await Assert.That(result.IsError).IsFalse();
         await Assert.That(stored.Id).IsEqualTo(result.Value);
-        await Assert.That(stored.Reference).IsEqualTo("reference-1");
-        await Assert.That(stored.PlacedOn.ToUnixTimeMilliseconds()).IsEqualTo(placedOn.ToUnixTimeMilliseconds());
+        await Assert.That(stored.Name).IsEqualTo("item-1");
+        await Assert.That(stored.PlacedOn.ToUnixTimeMilliseconds())
+            .IsBetween(before.ToUnixTimeMilliseconds(), DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
     }
 
     [Test]
@@ -76,7 +77,7 @@ public sealed class PlaceEntityNamePersistenceTests
     }
 
     [Test]
-    public async Task A_reference_longer_than_the_column_is_refused_by_the_database(CancellationToken cancellationToken)
+    public async Task A_name_longer_than_the_column_is_refused_by_the_database(CancellationToken cancellationToken)
     {
         ModuleNameDatabase.SkipIfUnavailable();
 

@@ -1,36 +1,40 @@
-using ModularMonolith.Modules.Orders.Application.Commands.Common;
+using ModularMonolith.Modules.Orders.Application.Common;
 using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Domain.Errors;
 
 namespace ModularMonolith.Modules.Orders.Application.Commands.CancelOrder;
 
 /// <summary>
-/// Cancels the order. The lifecycle move itself is the shared one — see
-/// <see cref="TransitionOrderCommandHandlerBase{TCommand}"/>; this type supplies only what makes
-/// it a cancellation.
+/// Cancels the order: load it, move it, save once.
+/// <see cref="ConfirmOrder.ConfirmOrderCommandHandler"/> repeats these steps on purpose, so each handler
+/// reads top to bottom with no base class to open.
 /// </summary>
 /// <param name="repository">Reads and stores the aggregate.</param>
 /// <param name="unitOfWork">Commits the change and dispatches the raised events.</param>
-/// <param name="dispatchResult">Carries what the dispatcher's handlers did, so a follow-up failure is reported rather than lost.</param>
-/// <param name="timeProvider">Supplies the moment of the change, which is the system's and never the caller's.</param>
-/// <param name="logger">Receives one warning per answer, with identifiers and codes only.</param>
+/// <param name="timeProvider">Supplies the moment of the change.</param>
 public sealed class CancelOrderCommandHandler(
     IRepository<Order> repository,
     IUnitOfWork unitOfWork,
-    IDomainEventDispatchResult dispatchResult,
-    TimeProvider timeProvider,
-    ILogger<CancelOrderCommandHandler> logger)
-    : TransitionOrderCommandHandlerBase<CancelOrderCommand>(repository, unitOfWork, dispatchResult, timeProvider)
+    TimeProvider timeProvider)
+    : ICommandHandler<CancelOrderCommand>
 {
     /// <inheritdoc />
-    protected override OrderStatus Target => OrderStatus.Cancelled;
+    public async Task<ErrorOr<Success>> Handle(CancelOrderCommand request, CancellationToken cancellationToken)
+    {
+        var order = await repository.GetByIdAsync(request.OrderId, cancellationToken);
+        if (order is null)
+        {
+            return OrderErrors.OrderNotFound;
+        }
 
-    /// <inheritdoc />
-    protected override Guid OrderIdOf(CancelOrderCommand request) => request.OrderId;
+        var cancelled = order.Cancel(timeProvider.GetUtcNow());
+        if (cancelled.IsError)
+        {
+            return cancelled;
+        }
 
-    /// <inheritdoc />
-    protected override void Apply(Order order, DateTimeOffset at) => order.Cancel(at);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
-    /// <inheritdoc />
-    protected override void LogRefusal(Guid orderId, string errorCode) =>
-        CancelOrderCommandHandlerLogMessages.CancelRefused(logger, orderId, errorCode);
+        return Result.Success;
+    }
 }

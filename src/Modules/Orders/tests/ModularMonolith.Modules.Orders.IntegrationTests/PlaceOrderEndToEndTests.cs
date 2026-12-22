@@ -7,7 +7,7 @@ using ModularMonolith.Modules.Orders.Domain.Entities;
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
 /// <summary>
-/// AC-10 in one run: a caller posts to the module's own route and the row lands in the schema the
+/// AC-06 and AC-14 in one run: a caller posts to the module's own route and the row lands in the schema the
 /// module's own migrations created. Nothing is substituted — the module is composed the way the
 /// host composes it, on the real database.
 ///
@@ -37,7 +37,7 @@ public sealed class PlaceOrderEndToEndTests
 
         var response = await host.Client.PostAsJsonAsync(
             "api/v1/orders",
-            new PlaceOrderRequest("REF-000123", [new OrderLineRequest(Guid.CreateVersion7(), 1)]),
+            new PlaceOrderRequest([new OrderLineRequest(Guid.CreateVersion7(), 1)]),
             cancellationToken);
         var body = await response.Content.ReadFromJsonAsync<PlaceOrderResponse>(cancellationToken);
 
@@ -49,6 +49,5 @@ public sealed class PlaceOrderEndToEndTests
         var stored = await reading.Set<Order>().SingleAsync(cancellationToken);
 
         await Assert.That(stored.Id).IsEqualTo(body!.Id);
-        await Assert.That(stored.Reference).IsEqualTo("REF-000123");
     }
 }

@@ -9,6 +9,8 @@
   <ItemGroup>
     <ProjectReference Include="..\ModularMonolith.Modules.Orders.Domain\ModularMonolith.Modules.Orders.Domain.csproj" />
     <ProjectReference Include="..\ModularMonolith.Modules.Orders.Contracts\ModularMonolith.Modules.Orders.Contracts.csproj" />
+    <!-- The Catalog's Contracts and nothing else of the Catalog: the module boundary. -->
+    <ProjectReference Include="..\..\Catalog\ModularMonolith.Modules.Catalog.Contracts\ModularMonolith.Modules.Catalog.Contracts.csproj" />
     <ProjectReference Include="..\..\..\SharedKernel\ModularMonolith.SharedKernel.Application\ModularMonolith.SharedKernel.Application.csproj" />
   </ItemGroup>
 

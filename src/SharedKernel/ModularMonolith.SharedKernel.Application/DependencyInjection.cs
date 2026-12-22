@@ -13,8 +13,8 @@ public static class DependencyInjection
     extension(IServiceCollection services)
     {
         /// <summary>
-        /// Registers the mediator, its pipeline behaviours and the validators found in the given
-        /// assemblies. Each module passes its own application assembly.
+        /// Registers the mediator, its pipeline behaviours, and the validators and module-event
+        /// handlers found in the given assemblies. Each module passes its own application assembly.
         /// </summary>
         /// <param name="moduleAssemblies">The module application assemblies to scan.</param>
         /// <returns>The same service collection, for chaining.</returns>
@@ -40,6 +40,7 @@ public static class DependencyInjection
             });
 
             services.AddValidatorsFromAssemblies(assemblies, includeInternalTypes: true);
+            services.AddModuleEventHandlers(assemblies);
 
             // Flags come from configuration unless a deployment registers its own source first.
             services.TryAddSingleton<IFeatureFlags, ConfigurationFeatureFlags>();
@@ -48,6 +49,28 @@ public static class DependencyInjection
             services.TryAddSingleton(TimeProvider.System);
 
             return services;
+        }
+
+        private void AddModuleEventHandlers(IEnumerable<Assembly> assemblies)
+        {
+            var handlers =
+                from type in assemblies.SelectMany(assembly => assembly.DefinedTypes)
+                where type is { IsClass: true, IsAbstract: false, IsGenericTypeDefinition: false }
+                from contract in type.ImplementedInterfaces
+                where contract.IsGenericType && contract.GetGenericTypeDefinition() == typeof(IModuleEventHandler<>)
+                select new ModuleEventHandlerRegistration(contract.GenericTypeArguments[0], type.AsType());
+
+            foreach (var handler in handlers)
+            {
+                // An assembly scanned twice must not make its handlers run twice.
+                if (services.Any(descriptor => handler.Equals(descriptor.ImplementationInstance)))
+                {
+                    continue;
+                }
+
+                services.TryAddTransient(handler.HandlerType);
+                services.AddSingleton(handler);
+            }
         }
     }
 }

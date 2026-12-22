@@ -1,7 +1,6 @@
 using System.Text.RegularExpressions;
 using FluentValidation.Results;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
-using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Errors;
 
 namespace ModularMonolith.Modules.Orders.UnitTests;
@@ -14,34 +13,32 @@ namespace ModularMonolith.Modules.Orders.UnitTests;
 /// </summary>
 public sealed partial class ContractFidelityTests
 {
-    /// <summary>The one title that comes from the framework rather than the module's catalog.</summary>
-    private const string ValidationProblemTitle = "One or more validation errors occurred.";
-
     [Test]
-    public async Task Every_problem_title_the_contract_publishes_is_a_catalog_description()
+    public async Task Every_error_the_contract_publishes_for_orders_is_in_the_catalog_word_for_word()
     {
-        var published = TitleLine().Matches(Contract())
-            .Select(match => match.Groups["title"].Value)
-            .Where(title => title != ValidationProblemTitle)
-            .Distinct(StringComparer.Ordinal)
+        // The contract covers both example modules, so the code says whose error an example is.
+        var published = ProblemExample().Matches(Contract())
+            .Select(match => (Code: match.Groups["code"].Value, Title: match.Groups["title"].Value))
+            .Where(example => example.Code.StartsWith("Orders.", StringComparison.Ordinal))
+            .Distinct()
             .ToArray();
 
         await Assert.That(published).IsNotEmpty();
 
         // ApiController sets ProblemDetails.title from Error.Description, so anything else is a
         // string the service cannot send however the caller provokes it.
-        var descriptions = CatalogDescriptions();
-        var strangers = published.Where(title => !descriptions.Contains(title)).ToArray();
+        var catalog = CatalogErrors();
+        var strangers = published.Where(example => !catalog.Contains(example)).ToArray();
 
         await Assert.That(strangers).IsEmpty()
-            .Because($"these titles are in no OrderErrors description: {string.Join(" | ", strangers)}");
+            .Because($"these are in no OrderErrors entry: {string.Join(" | ", strangers)}");
     }
 
     [Test]
     public async Task Every_validation_message_the_contract_publishes_is_one_a_validator_produces()
     {
-        var published = ValidationMessage().Matches(Contract())
-            .Where(match => !match.Groups["key"].Value.StartsWith('$'))
+        var published = ValidationMessage().Matches(OrdersPaths())
+            .Where(match => match.Groups["key"].Value is not "request" and not ['$', ..])
             .Select(match => match.Groups["message"].Value)
             .Distinct(StringComparer.Ordinal)
             .ToArray();
@@ -59,41 +56,48 @@ public sealed partial class ContractFidelityTests
 
     /// <summary>
     /// Every message the placement validator can emit, gathered by running it over inputs that
-    /// break each rule. A key beginning <c>$</c> is excluded by the caller: model binding answers
-    /// those before the validator runs, so they are the framework's wording, not a rule's.
+    /// break each rule. A key beginning <c>$</c>, and the key <c>request</c>, are excluded by the
+    /// caller: model binding answers those before the validator runs, so they are the framework's
+    /// wording, not a rule's.
     /// </summary>
     private static HashSet<string> Producible()
     {
         var validator = new PlaceOrderCommandValidator();
         var product = Guid.CreateVersion7();
-        var longReference = new string('r', Order.ReferenceMaxLength + 1);
 
         PlaceOrderCommand[] invalid =
         [
-            new(string.Empty, []),
-            new(longReference, [new OrderLine(product, 1)]),
-            new("ref", [new OrderLine(product, 0)]),
-            new("ref", [new OrderLine(product, 10_001)]),
-            new("ref", [.. Enumerable.Range(0, 101).Select(_ => new OrderLine(Guid.CreateVersion7(), 1))]),
-            new("ref", [new OrderLine(product, 1), new OrderLine(product, 2)]),
+            new([]),
+            new([null!]),
+            new([new PlaceOrderLine(product, 0)]),
+            new([new PlaceOrderLine(product, 10_001)]),
+            new([.. Enumerable.Range(0, 101).Select(_ => new PlaceOrderLine(Guid.CreateVersion7(), 1))]),
+            new([new PlaceOrderLine(product, 1), new PlaceOrderLine(product, 2)]),
         ];
 
-        return [.. invalid
-            .SelectMany(command => validator.Validate(command).Errors)
-            .Select((ValidationFailure failure) => failure.ErrorMessage)];
+        return [
+            .. invalid
+                .SelectMany(command => validator.Validate(command).Errors)
+                .Select((ValidationFailure failure) => failure.ErrorMessage)
+        ];
     }
 
-    /// <summary>Every description the catalog's static entries carry.</summary>
-    private static HashSet<string> CatalogDescriptions()
-    {
-        var catalog = typeof(OrderErrors);
-        var flags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static;
+    /// <summary>The code and description of every static entry in the catalog.</summary>
+    private static HashSet<(string Code, string Title)> CatalogErrors() =>
+        [
+            .. typeof(OrderErrors)
+                .GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+                .Select(property => property.GetValue(null))
+                .OfType<ErrorOr.Error>()
+                .Select(error => (error.Code, error.Description))
+        ];
 
-        return [.. catalog.GetProperties(flags)
-            .Select(property => property.GetValue(null))
-            .Concat(catalog.GetFields(flags).Select(field => field.GetValue(null)))
-            .OfType<ErrorOr.Error>()
-            .Select(error => error.Description)];
+    /// <summary>The part of the contract that describes this module's operations.</summary>
+    private static string OrdersPaths()
+    {
+        var contract = Contract();
+        var start = contract.IndexOf("\n  /api/v1/orders:", StringComparison.Ordinal);
+        return contract[start..contract.IndexOf("\ncomponents:", start, StringComparison.Ordinal)];
     }
 
     private static string Anonymise(string message) => Identifier().Replace(message, "{id}");
@@ -108,14 +112,14 @@ public sealed partial class ContractFidelityTests
 
         var root = directory?.FullName ?? throw new InvalidOperationException("Repository root not found.");
         return File.ReadAllText(Path.Combine(
-            root, "docs", "features", "orders-write-side", "contracts", "openapi.yaml"));
+            root, "docs", "features", "example-modules-catalog-orders", "contracts", "openapi.yaml"));
     }
 
     [GeneratedRegex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")]
     private static partial Regex Identifier();
 
-    [GeneratedRegex("""^\s*title:\s*"(?<title>[^"]*)"\s*$""", RegexOptions.Multiline)]
-    private static partial Regex TitleLine();
+    [GeneratedRegex("""title:\s*"(?<title>[^"]*)"\s*\n\s*status:\s*\d+\s*\n\s*code:\s*"(?<code>[^"]+)""")]
+    private static partial Regex ProblemExample();
 
     [GeneratedRegex("""^\s*"?(?<key>[^":\n]+)"?:\s*\["(?<message>[^"]*)"\]\s*$""", RegexOptions.Multiline)]
     private static partial Regex ValidationMessage();

@@ -4,9 +4,11 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Domain.Abstractions;
 using ModularMonolith.SharedKernel.Infrastructure.Persistence;
+using ModularMonolith.SharedKernel.Tests.Behaviors;
 using NSubstitute;
 
 namespace ModularMonolith.SharedKernel.Tests.Persistence;
@@ -112,12 +114,24 @@ public sealed class RecordingPolishHandler(List<string> log) : IDomainEventHandl
     }
 }
 
+/// <summary>Records whether the token it was given is cancelled. Null means that it never ran.</summary>
+public sealed class TokenRecordingHandler : IDomainEventHandler<GadgetStamped>
+{
+    public bool? WasCancelled { get; private set; }
+
+    public Task Handle(DomainEventNotification<GadgetStamped> notification, CancellationToken cancellationToken)
+    {
+        WasCancelled = cancellationToken.IsCancellationRequested;
+        return Task.CompletedTask;
+    }
+}
+
 /// <summary>
 /// The interceptor collects raised events on saving and hands them to handlers on saved, which
 /// EF Core raises after the commit. The interceptor is driven directly with hand-built event data:
 /// a real save would need a database, and none of these rules is a database rule. What this level
 /// cannot show is that EF Core really calls those two hooks on a real commit and on a real
-/// rollback; an integration test over PostgreSQL has to carry that (see the T2 handover).
+/// rollback; an integration test over PostgreSQL has to carry that (the Orders suite has it).
 /// </summary>
 public sealed class DomainEventDispatchInterceptorTests
 {
@@ -132,8 +146,28 @@ public sealed class DomainEventDispatchInterceptorTests
         await rig.SaveAsync();
 
         await Assert.That(log).IsEquivalentTo(["only"]);
-        await Assert.That(rig.Result.Failures).IsEmpty();
         await Assert.That(gadget.DomainEvents).IsEmpty();
+    }
+
+    /// <summary>
+    /// The change is stored by then, so a caller that hangs up must not take the event with it:
+    /// nothing delivers it again.
+    /// </summary>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task A_caller_that_is_gone_after_the_commit_does_not_cancel_the_handlers()
+    {
+        var handler = new TokenRecordingHandler();
+        var rig = new Rig([], services =>
+            services.AddSingleton<INotificationHandler<DomainEventNotification<GadgetStamped>>>(handler));
+        rig.Track(g => g.Stamp());
+        using var request = new CancellationTokenSource();
+
+        await rig.SavingAsync();
+        await request.CancelAsync();
+        await rig.SavedAsync(request.Token);
+
+        await Assert.That(handler.WasCancelled).IsFalse();
     }
 
     [Test]
@@ -161,7 +195,6 @@ public sealed class DomainEventDispatchInterceptorTests
         await rig.FailedAsync();
 
         await Assert.That(log).IsEmpty();
-        await Assert.That(rig.Result.Failures).IsEmpty();
 
         // The fact is still on the aggregate, so a later committing save delivers it.
         await Assert.That(gadget.DomainEvents.Count).IsEqualTo(1);
@@ -183,7 +216,7 @@ public sealed class DomainEventDispatchInterceptorTests
     }
 
     [Test]
-    public async Task All_three_handlers_run_when_the_middle_one_fails_and_the_outcome_is_reported_not_thrown()
+    public async Task The_first_failing_handler_stops_the_handlers_behind_it_and_fails_the_save()
     {
         var log = new List<string>();
         var rig = new Rig(log, services =>
@@ -197,13 +230,38 @@ public sealed class DomainEventDispatchInterceptorTests
         });
         rig.Track(g => g.Stamp());
 
-        await rig.SaveAsync();
+        var exception = await Assert.That(rig.SaveAsync).Throws<DomainEventDispatchException>();
 
-        await Assert.That(log).IsEquivalentTo(["first", "middle", "last"]);
-        await Assert.That(rig.Result.Succeeded).IsEqualTo(2);
-        await Assert.That(rig.Result.Failures.Count).IsEqualTo(1);
-        await Assert.That(rig.Result.Failures[0].HandlerType).IsEqualTo(typeof(RecordingStampHandler));
-        await Assert.That(rig.Result.Failures[0].Exception.Message).IsEqualTo("middle failed");
+        await Assert.That(log).IsEquivalentTo(["first", "middle"]);
+        await Assert.That(exception!.EventType).IsEqualTo(typeof(GadgetStamped));
+        await Assert.That(exception.HandlerType).IsEqualTo(typeof(RecordingStampHandler));
+        await Assert.That(exception.InnerException!.Message).IsEqualTo("middle failed");
+    }
+
+    [Test]
+    public async Task A_failing_handler_stops_the_events_waiting_behind_it()
+    {
+        var log = new List<string>();
+        var rig = new Rig(log, services =>
+        {
+            services.AddSingleton<INotificationHandler<DomainEventNotification<GadgetStamped>>>(
+                new RecordingStampHandler("stamp", log, _ => throw new InvalidOperationException("boom")));
+            services.AddSingleton<INotificationHandler<DomainEventNotification<GadgetPolished>>>(
+                new RecordingPolishHandler(log));
+        });
+        var gadget = rig.Track(g =>
+        {
+            g.Stamp();
+            g.Polish();
+        });
+
+        await Assert.That(rig.SaveAsync).Throws<DomainEventDispatchException>();
+        await Assert.That(log).IsEquivalentTo(["stamp"]);
+
+        // Neither event is kept for a later save: nothing delivers them again.
+        await Assert.That(gadget.DomainEvents).IsEmpty();
+        await rig.SaveAsync();
+        await Assert.That(log).IsEquivalentTo(["stamp"]);
     }
 
     [Test]
@@ -238,12 +296,10 @@ public sealed class DomainEventDispatchInterceptorTests
                 new RecordingStampHandler("fails", log, _ => throw new InvalidOperationException("boom"))));
         var gadget = rig.Track(g => g.Stamp());
 
-        await rig.SaveAsync();
-
-        await Assert.That(rig.Result.Failures.Count).IsEqualTo(1);
+        await Assert.That(rig.SaveAsync).Throws<DomainEventDispatchException>();
         await Assert.That(gadget.DomainEvents).IsEmpty();
 
-        // The next save has nothing to re-deliver: the retry path must re-raise explicitly.
+        // The next save has nothing to deliver again.
         log.Clear();
         await rig.SaveAsync();
         await Assert.That(log).IsEmpty();
@@ -315,24 +371,46 @@ public sealed class DomainEventDispatchInterceptorTests
     }
 
     [Test]
-    public async Task A_handler_that_cannot_be_resolved_is_recorded_against_its_interface_and_does_not_escape()
+    public async Task A_handler_that_cannot_be_resolved_fails_the_save_and_is_named_by_its_interface()
     {
         var log = new List<string>();
         var rig = new Rig(log, services => services.AddScoped<INotificationHandler<DomainEventNotification<GadgetStamped>>>(
             _ => throw new InvalidOperationException("this handler cannot be built")));
         rig.Track(g => g.Stamp());
 
-        await rig.SaveAsync();
+        var exception = await Assert.That(rig.SaveAsync).Throws<DomainEventDispatchException>();
 
-        // Resolution fails before any handler instance exists, so there is no concrete type to
-        // name: the failure is recorded against the handler interface the dispatcher asked for.
-        await Assert.That(rig.Result.Failures.Count).IsEqualTo(1);
-        await Assert.That(rig.Result.Failures[0].HandlerType)
+        // Resolution fails before any handler instance exists, so there is no concrete type to name.
+        await Assert.That(exception!.HandlerType)
             .IsEqualTo(typeof(INotificationHandler<DomainEventNotification<GadgetStamped>>));
-        await Assert.That(rig.Result.Succeeded).IsEqualTo(0);
     }
 
-    /// <summary>One scope: a context, a result, a handler container and the interceptor under test.</summary>
+    [Test]
+    public async Task A_failure_is_logged_by_its_two_type_names_and_nothing_of_the_event()
+    {
+        var log = new List<string>();
+        Guid eventId = default;
+        var rig = new Rig(log, services =>
+            services.AddSingleton<INotificationHandler<DomainEventNotification<GadgetStamped>>>(
+                new RecordingStampHandler("fails", log, stamped =>
+                {
+                    eventId = stamped.Id;
+                    throw new InvalidOperationException($"cannot handle {stamped.Id}");
+                })));
+        rig.Track(g => g.Stamp());
+
+        var exception = await Assert.That(rig.SaveAsync).Throws<DomainEventDispatchException>();
+
+        var entry = rig.Logs.Entries.Single();
+        await Assert.That(entry.Level).IsEqualTo(LogLevel.Error);
+        await Assert.That(entry.State["EventType"]).IsEqualTo(nameof(GadgetStamped));
+        await Assert.That(entry.State["HandlerType"]).IsEqualTo(nameof(RecordingStampHandler));
+        await Assert.That(entry.State.Values.Any(value => value?.ToString()?.Contains(eventId.ToString(), StringComparison.Ordinal) == true))
+            .IsFalse();
+        await Assert.That(exception!.Message).DoesNotContain(eventId.ToString());
+    }
+
+    /// <summary>One scope: a context, a log, a handler container and the interceptor under test.</summary>
     private sealed class Rig
     {
         private readonly DomainEventDispatchInterceptor _interceptor;
@@ -342,13 +420,12 @@ public sealed class DomainEventDispatchInterceptorTests
             _ = log;
             var services = new ServiceCollection();
             register(services);
-            Result = new DomainEventDispatchResult();
-            _interceptor = new DomainEventDispatchInterceptor(services.BuildServiceProvider(), Result);
+            _interceptor = new DomainEventDispatchInterceptor(services.BuildServiceProvider(), Logs);
         }
 
         public GadgetContext Context { get; } = new();
 
-        public DomainEventDispatchResult Result { get; }
+        public RecordingLogger<DomainEventDispatchInterceptor> Logs { get; } = new();
 
         public GadgetAggregate Track(Action<GadgetAggregate> raise)
         {
@@ -364,11 +441,11 @@ public sealed class DomainEventDispatchInterceptorTests
                 default,
                 CancellationToken.None);
 
-        public async Task SavedAsync() =>
+        public async Task SavedAsync(CancellationToken cancellationToken = default) =>
             await _interceptor.SavedChangesAsync(
                 new SaveChangesCompletedEventData(null!, (_, _) => string.Empty, Context, 1),
                 1,
-                CancellationToken.None);
+                cancellationToken);
 
         public async Task FailedAsync() =>
             await _interceptor.SaveChangesFailedAsync(

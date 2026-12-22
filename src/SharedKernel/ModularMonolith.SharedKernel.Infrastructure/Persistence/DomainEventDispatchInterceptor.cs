@@ -1,6 +1,7 @@
 using System.Reflection;
 using MediatR;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging;
 using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Domain.Abstractions;
 
@@ -8,12 +9,14 @@ namespace ModularMonolith.SharedKernel.Infrastructure.Persistence;
 
 /// <summary>
 /// Collects the domain events aggregates raised when a save starts and hands them to their
-/// handlers once it has committed, in one pass. Handler failures are recorded on the scoped
-/// <see cref="DomainEventDispatchResult"/> and never thrown.
+/// handlers once it has committed, in one pass. The first handler that fails stops the pass and
+/// fails the save with <see cref="DomainEventDispatchException"/>. The change stays stored.
 /// </summary>
 /// <param name="services">The scope's service provider, used to resolve handlers.</param>
-/// <param name="result">The scoped accumulator of handler outcomes.</param>
-public sealed class DomainEventDispatchInterceptor(IServiceProvider services, DomainEventDispatchResult result)
+/// <param name="logger">Records which handler failed for which event, by type name only.</param>
+public sealed class DomainEventDispatchInterceptor(
+    IServiceProvider services,
+    ILogger<DomainEventDispatchInterceptor> logger)
     : SaveChangesInterceptor
 {
     // The one closed-at-runtime step the dispatcher needs. Events are held as IDomainEvent while
@@ -31,33 +34,35 @@ public sealed class DomainEventDispatchInterceptor(IServiceProvider services, Do
     /// <inheritdoc />
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
         DbContextEventData eventData,
-        InterceptionResult<int> result1,
+        InterceptionResult<int> result,
         CancellationToken cancellationToken = default)
     {
         Collect(eventData);
-        return base.SavingChangesAsync(eventData, result1, cancellationToken);
+        return base.SavingChangesAsync(eventData, result, cancellationToken);
     }
 
     /// <inheritdoc />
     /// <exception cref="NotSupportedException">Always. A module saves through
-    /// <see cref="Application.Persistence.IUnitOfWork.SaveChangesAsync"/>, which is asynchronous.</exception>
-    public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result1) =>
+    /// <see cref="Application.Persistence.IBaseUnitOfWork.SaveChangesAsync"/>, which is asynchronous.</exception>
+    public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result) =>
         throw NoSynchronousSave();
 
     /// <inheritdoc />
     public override async ValueTask<int> SavedChangesAsync(
         SaveChangesCompletedEventData eventData,
-        int result1,
+        int result,
         CancellationToken cancellationToken = default)
     {
-        await DispatchAsync(eventData, cancellationToken).ConfigureAwait(false);
-        return await base.SavedChangesAsync(eventData, result1, cancellationToken).ConfigureAwait(false);
+        // Not the request's token. The change is already stored and nothing delivers its events
+        // again, so a caller that hangs up now must not take them with it.
+        await DispatchAsync(eventData, CancellationToken.None).ConfigureAwait(false);
+        return await base.SavedChangesAsync(eventData, result, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     /// <exception cref="NotSupportedException">Always. A synchronous save is refused before it
     /// writes, so this hook is unreachable; it refuses too rather than dispatch nothing silently.</exception>
-    public override int SavedChanges(SaveChangesCompletedEventData eventData, int result1) =>
+    public override int SavedChanges(SaveChangesCompletedEventData eventData, int result) =>
         throw NoSynchronousSave();
 
     /// <inheritdoc />
@@ -79,7 +84,7 @@ public sealed class DomainEventDispatchInterceptor(IServiceProvider services, Do
     // Dispatching from EF Core's synchronous save would mean blocking on asynchronous handlers,
     // which `.claude/rules/dotnet.md` forbids outright — deadlock and thread-pool starvation. The
     // alternative, saving synchronously and dispatching nothing, loses events with no signal. So a
-    // synchronous save is refused before it writes anything. `IUnitOfWork` exposes only
+    // synchronous save is refused before it writes anything. `IBaseUnitOfWork` exposes only
     // `SaveChangesAsync`, so no path in this repository reaches it; one added later fails loudly
     // and names the method to call instead, rather than committing and dropping its events.
     private static NotSupportedException NoSynchronousSave() =>
@@ -119,8 +124,8 @@ public sealed class DomainEventDispatchInterceptor(IServiceProvider services, Do
         }
 
         // Decision 2, clear before publish: a handler already sees the aggregate cleared, and an
-        // event a handler raises stays on the aggregate for the next pass. Accepted failure mode: a
-        // handler that fails loses its event from the aggregate, so a retry must re-raise it.
+        // event a handler raises stays on the aggregate for the next pass. Accepted failure mode: when
+        // a handler fails, its event and every event behind it are gone and nothing delivers them.
         foreach (var (aggregate, _) in snapshot)
         {
             aggregate.ClearDomainEvents();
@@ -141,27 +146,19 @@ public sealed class DomainEventDispatchInterceptor(IServiceProvider services, Do
             .Invoke(this, [domainEvent, cancellationToken])!;
 
     // Reached only through PublishTypedDefinition, which closes TEvent over the event's concrete
-    // type. A resolution failure is recorded against the handler interface, because no handler
-    // instance exists yet to name; a handler that throws is recorded against its own type, and the
-    // others still run.
+    // type. A resolution failure is reported against the handler interface, because no handler
+    // instance exists yet to name.
     private async Task PublishTypedAsync<TEvent>(TEvent domainEvent, CancellationToken cancellationToken)
         where TEvent : IDomainEvent
     {
         INotificationHandler<DomainEventNotification<TEvent>>[] handlers;
         try
         {
-            handlers = [.. services.GetServices<INotificationHandler<DomainEventNotification<TEvent>>>()
-                .Where(handler => handler is not null)];
+            handlers = [.. services.GetServices<INotificationHandler<DomainEventNotification<TEvent>>>()];
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
-            result.RecordFailure(typeof(INotificationHandler<DomainEventNotification<TEvent>>), ex);
-            return;
-        }
-
-        if (handlers.Length == 0)
-        {
-            return;
+            throw Failed(typeof(TEvent), typeof(INotificationHandler<DomainEventNotification<TEvent>>), exception);
         }
 
         var notification = new DomainEventNotification<TEvent>(domainEvent);
@@ -171,12 +168,17 @@ public sealed class DomainEventDispatchInterceptor(IServiceProvider services, Do
             try
             {
                 await handler.Handle(notification, cancellationToken).ConfigureAwait(false);
-                result.RecordSuccess();
             }
-            catch (Exception ex)
+            catch (Exception exception)
             {
-                result.RecordFailure(handler.GetType(), ex);
+                throw Failed(typeof(TEvent), handler.GetType(), exception);
             }
         }
+    }
+
+    private DomainEventDispatchException Failed(Type eventType, Type handlerType, Exception exception)
+    {
+        DomainEventDispatchInterceptorLogMessages.HandlerFailed(logger, eventType.Name, handlerType.Name);
+        return new DomainEventDispatchException(eventType, handlerType, exception);
     }
 }

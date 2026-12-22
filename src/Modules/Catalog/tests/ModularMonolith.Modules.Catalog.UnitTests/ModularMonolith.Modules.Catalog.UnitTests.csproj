@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="MockQueryable.NSubstitute" />
+    <PackageReference Include="TUnit" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\ModularMonolith.Modules.Catalog.Domain\ModularMonolith.Modules.Catalog.Domain.csproj" />
+    <ProjectReference Include="..\..\ModularMonolith.Modules.Catalog.Application\ModularMonolith.Modules.Catalog.Application.csproj" />
+  </ItemGroup>
+</Project>

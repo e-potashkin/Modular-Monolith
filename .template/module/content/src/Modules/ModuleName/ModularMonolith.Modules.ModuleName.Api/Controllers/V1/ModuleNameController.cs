@@ -28,7 +28,7 @@ public sealed class ModuleNameController : ApiController
         PlaceEntityNameRequest request,
         CancellationToken cancellationToken)
     {
-        var result = await Sender.Send(new PlaceEntityNameCommand(request.Reference, request.PlacedOn), cancellationToken);
+        var result = await Sender.Send(new PlaceEntityNameCommand(request.Name), cancellationToken);
 
         return result.Match<ActionResult<PlaceEntityNameResponse>>(
             id => Created($"{Request.Path}/{id}", new PlaceEntityNameResponse(id)),

@@ -8,12 +8,12 @@ namespace ModularMonolith.SharedKernel.Application.Messaging;
 /// </summary>
 /// <remarks>
 /// <code>
-/// public sealed record PlaceOrderCommand(string Reference) : ICommand&lt;Guid&gt;, IFeatureGatedRequest
+/// public sealed record ExportReportCommand(Guid ReportId) : ICommand&lt;Guid&gt;, IFeatureGatedRequest
 /// {
 ///     public static Func&lt;IFeatureFlags, CancellationToken, Task&lt;Error?&gt;&gt; CheckFeatureEnabled { get; } =
-///         async (flags, token) =&gt; await flags.IsEnabledAsync("Orders.Place", token)
+///         async (flags, token) =&gt; await flags.IsEnabledAsync("Reports.Export", token)
 ///             ? null
-///             : OrderErrors.PlacingDisabled;
+///             : ReportErrors.ExportDisabled;
 /// }
 /// </code>
 /// </remarks>

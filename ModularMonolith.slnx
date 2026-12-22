@@ -6,6 +6,18 @@
     <Project Path="src/Host/ModularMonolith.Host/ModularMonolith.Host.csproj" />
   </Folder>
   <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Catalog/">
+    <Project Path="src/Modules/Catalog/ModularMonolith.Modules.Catalog.Api/ModularMonolith.Modules.Catalog.Api.csproj" />
+    <Project Path="src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/ModularMonolith.Modules.Catalog.Application.csproj" />
+    <Project Path="src/Modules/Catalog/ModularMonolith.Modules.Catalog.Contracts/ModularMonolith.Modules.Catalog.Contracts.csproj" />
+    <Project Path="src/Modules/Catalog/ModularMonolith.Modules.Catalog.Domain/ModularMonolith.Modules.Catalog.Domain.csproj" />
+    <Project Path="src/Modules/Catalog/ModularMonolith.Modules.Catalog.Infrastructure/ModularMonolith.Modules.Catalog.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Catalog/tests/">
+    <Project Path="src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.ApiTests/ModularMonolith.Modules.Catalog.ApiTests.csproj" />
+    <Project Path="src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests/ModularMonolith.Modules.Catalog.IntegrationTests.csproj" />
+    <Project Path="src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.UnitTests/ModularMonolith.Modules.Catalog.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Orders/">
     <Project Path="src/Modules/Orders/ModularMonolith.Modules.Orders.Api/ModularMonolith.Modules.Orders.Api.csproj" />
     <Project Path="src/Modules/Orders/ModularMonolith.Modules.Orders.Application/ModularMonolith.Modules.Orders.Application.csproj" />

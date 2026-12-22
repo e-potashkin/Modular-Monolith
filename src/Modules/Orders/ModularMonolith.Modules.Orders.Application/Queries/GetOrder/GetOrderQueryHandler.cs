@@ -21,12 +21,10 @@ public sealed class GetOrderQueryHandler(IRepository<Order> repository)
             .Select(order => new
             {
                 order.Id,
-                order.Reference,
                 order.Status,
                 order.PlacedOn,
-                order.FollowUpPending,
                 Lines = order.Lines
-                    .Select(line => new OrderLineDetails(line.ProductId, line.Quantity))
+                    .Select(line => new OrderLineDetails(line.ProductId, line.Quantity, line.Price))
                     .ToList(),
             })
             .FirstOrDefaultAsync(cancellationToken);
@@ -36,7 +34,7 @@ public sealed class GetOrderQueryHandler(IRepository<Order> repository)
             return OrderErrors.OrderNotFound;
         }
 
-        return new OrderDetails(row.Id, row.Reference, ToWire(row.Status), row.PlacedOn, row.FollowUpPending, row.Lines);
+        return new OrderDetails(row.Id, ToWire(row.Status), row.PlacedOn, row.Lines);
     }
 
     private static string ToWire(OrderStatus status) => status switch

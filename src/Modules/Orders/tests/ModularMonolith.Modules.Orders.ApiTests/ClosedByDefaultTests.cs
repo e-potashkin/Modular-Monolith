@@ -1,33 +1,42 @@
 using System.Net;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using ModularMonolith.SharedKernel.Api.Controllers;
+using ModularMonolith.SharedKernel.Api.ErrorHandling;
 
 namespace ModularMonolith.Modules.Orders.ApiTests;
 
 /// <summary>
 /// The posture `security.md` states, proven rather than reflected over: an endpoint on the shared
 /// base controller requires an authenticated caller, and a deployment that supplies no
-/// authentication scheme gets a service whose endpoints cannot be satisfied — the request raises
-/// rather than returning 401, because `[Authorize]` has nothing to challenge with. That is the
-/// safe direction to fail, and it is deliberate.
+/// authentication scheme gets a service whose endpoints cannot be satisfied — the request answers
+/// 500 rather than 401, because `[Authorize]` has nothing to challenge with, and the log names what
+/// is missing. That is the safe direction to fail, and it is deliberate.
 ///
 /// The Orders endpoints cannot show this: they opt out with [AllowAnonymous], which is why they
-/// are callable, and AC-10 keeps it that way — an example nobody can call teaches nothing. This
+/// are callable, and AC-14 keeps it that way — an example nobody can call teaches nothing. This
 /// controller does not opt out, so it stands for every endpoint a module author writes.
 /// </summary>
 public sealed class ClosedByDefaultTests
 {
     [Test]
-    public async Task An_endpoint_that_does_not_opt_out_raises_when_no_scheme_is_configured()
+    public async Task An_endpoint_that_does_not_opt_out_fails_when_no_scheme_is_configured()
     {
-        await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
+        var log = new ExceptionLog();
+        await using var host = await OrdersApiHost.StartAsync(
+            withAuthenticationScheme: false,
+            services => services.AddSingleton<ILogger<UnhandledExceptionHandler>>(log));
 
-        // It raises rather than answering 401, and that is deliberate: a 401 would read as a
+        var response = await host.Client.GetAsync("api/v1/closed");
+
+        // It fails rather than answering 401, and that is deliberate: a 401 would read as a
         // rejected token, where the truth is that the deployment configured no scheme at all.
-        var exception = await Assert.That(async () => await host.Client.GetAsync("api/v1/closed"))
-            .Throws<InvalidOperationException>();
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.InternalServerError);
+        await Assert.That(await response.Content.ReadAsStringAsync()).Contains(UnhandledExceptionHandler.Code);
 
-        await Assert.That(exception!.Message).Contains("DefaultChallengeScheme");
+        // The caller is not told what is missing. The server's log is.
+        await Assert.That(log.Exceptions.Single().Message).Contains("DefaultChallengeScheme");
     }
 
     [Test]
@@ -52,4 +61,34 @@ public sealed class ClosedController : ApiController
     /// <returns>An empty success.</returns>
     [HttpGet]
     public IActionResult Get() => Ok();
+}
+
+/// <summary>Keeps the exceptions the unhandled-exception handler logged.</summary>
+internal sealed class ExceptionLog : ILogger<UnhandledExceptionHandler>
+{
+    private readonly List<Exception> _exceptions = [];
+
+    /// <summary>What was logged, in order.</summary>
+    public IReadOnlyList<Exception> Exceptions => _exceptions;
+
+    /// <inheritdoc />
+    public IDisposable? BeginScope<TState>(TState state)
+        where TState : notnull => null;
+
+    /// <inheritdoc />
+    public bool IsEnabled(LogLevel logLevel) => true;
+
+    /// <inheritdoc />
+    public void Log<TState>(
+        LogLevel logLevel,
+        EventId eventId,
+        TState state,
+        Exception? exception,
+        Func<TState, Exception?, string> formatter)
+    {
+        if (exception is not null)
+        {
+            _exceptions.Add(exception);
+        }
+    }
 }

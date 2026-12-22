@@ -34,8 +34,10 @@ jobs:
         run: |
           set -euo pipefail
           # An unresolvable range leaves the list empty, and the classifier then runs everything.
+          # --no-renames lists a moved file under its old path too. Without it, moving a build input
+          # to a prose path would skip the tests.
           if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
-            git diff --name-only "$BASE_SHA" "$HEAD_SHA" > changed.txt
+            git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > changed.txt
           else
             : > changed.txt
           fi

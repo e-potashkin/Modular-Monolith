@@ -11,7 +11,7 @@ using static ModularMonolith.Modules.Orders.IntegrationTests.TransitionTestKit;
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
 /// <summary>
-/// T10: reading one order back through the real pipeline and PostgreSQL. The query is judged by
+/// AC-12 and AC-12b: reading one order back through the real pipeline and PostgreSQL. The query is judged by
 /// what it leaves behind as much as by what it returns: every test that reads also proves the
 /// stored state did not move.
 /// </summary>
@@ -25,7 +25,7 @@ public sealed class GetOrderQueryTests
         await OrdersDatabase.ResetAsync(cancellationToken);
 
     [Test]
-    public async Task A_recorded_order_comes_back_with_all_seven_facts(CancellationToken cancellationToken)
+    public async Task A_recorded_order_comes_back_with_all_its_facts(CancellationToken cancellationToken)
     {
         OrdersDatabase.SkipIfUnavailable();
         await using var harness = PlaceOrderHarness.Create();
@@ -36,12 +36,10 @@ public sealed class GetOrderQueryTests
         await Assert.That(result.IsError).IsFalse();
         var order = result.Value;
         await Assert.That(order.Id).IsEqualTo(id);
-        await Assert.That(order.Reference).IsEqualTo(SeedReference);
         await Assert.That(order.Status).IsEqualTo("placed");
         await Assert.That(order.PlacedOn).IsEqualTo(Earlier);
-        await Assert.That(order.FollowUpPending).IsFalse();
-        await Assert.That(order.Lines.Select(line => (line.ProductId, line.Quantity)).Order().ToArray())
-            .IsEquivalentTo(SeedLines.Select(line => (line.ProductId, line.Quantity)).Order().ToArray());
+        await Assert.That(order.Lines.Select(line => (line.ProductId, line.Quantity, line.Price)).Order().ToArray())
+            .IsEquivalentTo(SeedLines.Select(line => (line.ProductId, line.Quantity, line.Price)).Order().ToArray());
     }
 
     [Test]
@@ -68,13 +66,12 @@ public sealed class GetOrderQueryTests
     {
         OrdersDatabase.SkipIfUnavailable();
         await using var harness = PlaceOrderHarness.Create();
-        var placed = await harness.PlaceAsync("read-back-ref-1", SeedLines, cancellationToken);
+        var placed = await harness.PlaceAsync(SeedLines, cancellationToken);
         await Assert.That(placed.IsError).IsFalse();
 
         var result = await QueryAsync(harness, placed.Value, cancellationToken);
 
         await Assert.That(result.IsError).IsFalse();
-        await Assert.That(result.Value.Reference).IsEqualTo("read-back-ref-1");
         await Assert.That(result.Value.PlacedOn).IsEqualTo(PlaceOrderHarness.Now);
         await Assert.That(result.Value.Lines.Count).IsEqualTo(SeedLines.Length);
     }
@@ -129,35 +126,20 @@ public sealed class GetOrderQueryTests
     }
 
     [Test]
-    public async Task An_order_with_unfinished_follow_up_work_is_readable_and_says_so(CancellationToken cancellationToken)
-    {
-        OrdersDatabase.SkipIfUnavailable();
-        await using var harness = PlaceOrderHarness.Create();
-        var order = Order.Place(SeedReference, SeedLines, Earlier).Value;
-        order.MarkFollowUpPending();
-        await StoreAsync(order, cancellationToken);
-
-        var result = await QueryAsync(harness, order.Id, cancellationToken);
-
-        await Assert.That(result.IsError).IsFalse();
-        await Assert.That(result.Value.FollowUpPending).IsTrue();
-    }
-
-    [Test]
     public async Task An_order_with_a_hundred_lines_returns_all_of_them(CancellationToken cancellationToken)
     {
         OrdersDatabase.SkipIfUnavailable();
         await using var harness = PlaceOrderHarness.Create();
-        var lines = Enumerable.Range(1, 100).Select(n => new OrderLine(Guid.CreateVersion7(), n)).ToArray();
-        var order = Order.Place("hundred-lines-ref", lines, Earlier).Value;
+        var lines = Enumerable.Range(1, 100).Select(n => new OrderLine(Guid.CreateVersion7(), n, FakeProductCatalog.Price)).ToArray();
+        var order = Order.Place(lines, Earlier);
         await StoreAsync(order, cancellationToken);
 
         var result = await QueryAsync(harness, order.Id, cancellationToken);
 
         await Assert.That(result.IsError).IsFalse();
         await Assert.That(result.Value.Lines.Count).IsEqualTo(100);
-        await Assert.That(result.Value.Lines.Select(line => (line.ProductId, line.Quantity)).Order().ToArray())
-            .IsEquivalentTo(lines.Select(line => (line.ProductId, line.Quantity)).Order().ToArray());
+        await Assert.That(result.Value.Lines.Select(line => (line.ProductId, line.Quantity, line.Price)).Order().ToArray())
+            .IsEquivalentTo(lines.Select(line => (line.ProductId, line.Quantity, line.Price)).Order().ToArray());
     }
 
     [Test]
@@ -174,15 +156,11 @@ public sealed class GetOrderQueryTests
         var selects = CommandTexts(harness).Where(text => text.Contains("SELECT", StringComparison.OrdinalIgnoreCase)).ToList();
         await Assert.That(selects.Count).IsGreaterThan(0);
 
-        // The response carries seven facts. The one column the table has beyond them is the
-        // concurrency token, which only a tracked write needs; reading it means an entity was
-        // materialised rather than projected.
-        await Assert.That(selects.Any(text => text.Contains("xmin", StringComparison.OrdinalIgnoreCase))).IsFalse();
         await Assert.That(selects.Any(text => text.Contains("SELECT *", StringComparison.OrdinalIgnoreCase))).IsFalse();
 
         // And every column the response does carry is read.
         var everything = string.Join('\n', selects);
-        foreach (var column in new[] { "Id", "Reference", "PlacedOn", "Status", "FollowUpPending", "ProductId", "Quantity" })
+        foreach (var column in new[] { "Id", "PlacedOn", "Status", "ProductId", "Quantity", "Price" })
         {
             await Assert.That(everything.Contains($"\"{column}\"", StringComparison.Ordinal)).IsTrue();
         }
@@ -216,35 +194,26 @@ public sealed class GetOrderQueryTests
         await writing.SaveChangesAsync(cancellationToken);
     }
 
-    /// <summary>What the database holds, read with a context of its own: row counts, each order's concurrency token and its columns.</summary>
+    /// <summary>What the database holds, read with a context of its own. A row's version moves on any write to it.</summary>
     private static async Task<string> SnapshotAsync(CancellationToken cancellationToken)
     {
-        await using var reading = OrdersDatabase.NewContext();
-        var orders = await reading.Set<Order>().AsNoTracking()
-            .OrderBy(order => order.Id)
-            .Select(order => new
-            {
-                order.Id,
-                order.Reference,
-                order.PlacedOn,
-                order.Status,
-                order.FollowUpPending,
-                Version = EF.Property<uint>(order, "xmin"),
-                Lines = order.Lines.Count,
-            })
-            .ToListAsync(cancellationToken);
-        return string.Join(";", orders.Select(order => string.Join(",", order.Id, order.Reference, order.PlacedOn.UtcTicks, order.Status, order.FollowUpPending, order.Version, order.Lines)));
+        var rows = await OrdersDatabase.QueryAsync<string>(
+            """
+            SELECT o."Id" || ':' || o.xmin || ':' || o."Status" || ':' || count(l."ProductId") AS "Value"
+            FROM orders.orders o LEFT JOIN orders.order_lines l ON l."OrderId" = o."Id"
+            GROUP BY o."Id", o.xmin, o."Status"
+            """,
+            cancellationToken);
+        return string.Join(";", rows.Order(StringComparer.Ordinal));
     }
 
     private static string Flatten(OrderDetails order) =>
         string.Join(
             "|",
             order.Id,
-            order.Reference,
             order.Status,
             order.PlacedOn.UtcTicks,
-            order.FollowUpPending,
-            string.Join(",", order.Lines.Select(line => $"{line.ProductId}:{line.Quantity}").Order()));
+            string.Join(",", order.Lines.Select(line => $"{line.ProductId}:{line.Quantity}:{line.Price}").Order()));
 
     private static List<string> CommandTexts(PlaceOrderHarness harness) =>
         harness.Logs.Entries.Where(entry => entry.Category == CommandCategory).Select(entry => entry.Everything).ToList();

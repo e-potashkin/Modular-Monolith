@@ -1,4 +1,5 @@
 using System.Reflection;
+using ModularMonolith.SharedKernel.Api.ErrorHandling;
 using ModularMonolith.SharedKernel.Api.HealthChecks;
 using ModularMonolith.SharedKernel.Api.Modules;
 using ModularMonolith.SharedKernel.Application;
@@ -29,6 +30,7 @@ internal static class DependencyInjection
                 .AddModules(configuration, [.. moduleAssemblies])
                 .AddInfrastructureHealthChecks(configuration)
                 .AddStartedHealthCheck()
+                .AddUnhandledExceptionHandler()
                 .AddHostAuthentication()
                 .AddAuthorization();
         }
@@ -40,8 +42,9 @@ internal static class DependencyInjection
         /// The skeleton chooses no authentication scheme: that is a decision of the service built
         /// from it, and the host only leaves the pipeline position for one. Until a deployment
         /// adds a scheme, an endpoint requiring an identity fails loudly, because
-        /// <c>[Authorize]</c> has nothing to challenge with. The exception names what is missing,
-        /// where a 401 from a placeholder scheme would read as a rejected token.
+        /// <c>[Authorize]</c> has nothing to challenge with. The caller gets the fixed 500 answer
+        /// and the logged exception names what is missing, where a 401 from a placeholder scheme
+        /// would read as a rejected token.
         /// </remarks>
         /// <returns>The same service collection, for chaining.</returns>
         private IServiceCollection AddHostAuthentication()

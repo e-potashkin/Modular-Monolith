@@ -9,7 +9,7 @@ ticket: "roadmap step 4 — orders-write-side"
 
 # 0001 — Dispatch domain events from a shared-kernel SaveChanges interceptor
 
-- **Status:** Accepted
+- **Status:** Accepted in part. The dispatch point stands. Recording a handler's failure is superseded by [`example-modules-catalog-orders` ADR-0004](../../example-modules-catalog-orders/adr/0004-fail-the-request-from-a-host-exception-handler-when-a-domain-event-handler-fails.md) on 2026-12-22
 - **Date:** 2026-11-28
 - **Deciders:** Eugene Potashkin, Tech Lead
 

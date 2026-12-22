@@ -1,57 +1,44 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using MockQueryable;
 using ModularMonolith.Modules.ModuleName.Application;
 using ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;
+using ModularMonolith.Modules.ModuleName.Application.Common;
 using ModularMonolith.Modules.ModuleName.Domain.Entities;
-using ModularMonolith.Modules.ModuleName.Domain.Errors;
 using ModularMonolith.SharedKernel.Application;
-using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
-using Placed = global::ModularMonolith.Modules.ModuleName.Domain.Events.EntityNamePlaced;
 
 namespace ModularMonolith.Modules.ModuleName.UnitTests;
 
 public sealed class PlaceEntityNameTests
 {
-    private static readonly DateTimeOffset PlacedOn = new(2026, 11, 27, 10, 15, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset Now = new(2026, 11, 27, 10, 15, 0, TimeSpan.Zero);
 
     [Test]
     public async Task Valid_command_returns_the_new_identifier_and_stores_a_v7_aggregate(CancellationToken cancellationToken)
     {
         var (sender, repository, unitOfWork) = Build();
 
-        ErrorOr<Guid> result = await sender.Send(new PlaceEntityNameCommand("REF-000123", PlacedOn), cancellationToken);
+        ErrorOr<Guid> result = await sender.Send(new PlaceEntityNameCommand("item-1"), cancellationToken);
 
         await Assert.That(result.IsError).IsFalse();
         var stored = repository.Added.Single();
         await Assert.That(result.Value).IsEqualTo(stored.Id);
         await Assert.That(stored.Id.Version).IsEqualTo(7);
-        await Assert.That(stored.Reference).IsEqualTo("REF-000123");
-        await Assert.That(stored.PlacedOn).IsEqualTo(PlacedOn);
+        await Assert.That(stored.Name).IsEqualTo("item-1");
+        await Assert.That(stored.PlacedOn).IsEqualTo(Now);
         await Assert.That(unitOfWork.Saves).IsEqualTo(1);
-    }
-
-    [Test]
-    public async Task Aggregate_raises_the_placed_event()
-    {
-        var aggregate = EntityName.Place("REF-000123", PlacedOn);
-
-        var raised = aggregate.DomainEvents.OfType<Placed>().Single();
-        await Assert.That(raised.EntityNameId).IsEqualTo(aggregate.Id);
-        await Assert.That(raised.OccurredOn).IsEqualTo(PlacedOn);
     }
 
     [Test]
     [Arguments("")]
     [Arguments("   ")]
-    public async Task Blank_reference_returns_a_validation_error_instead_of_throwing(string reference, CancellationToken cancellationToken)
+    public async Task Blank_name_returns_a_validation_error_instead_of_throwing(string name, CancellationToken cancellationToken)
     {
         var (sender, repository, unitOfWork) = Build();
 
-        ErrorOr<Guid> result = await sender.Send(new PlaceEntityNameCommand(reference, PlacedOn), cancellationToken);
+        ErrorOr<Guid> result = await sender.Send(new PlaceEntityNameCommand(name), cancellationToken);
 
         await Assert.That(result.IsError).IsTrue();
         await Assert.That(result.FirstError.Type).IsEqualTo(ErrorType.Validation);
@@ -60,41 +47,20 @@ public sealed class PlaceEntityNameTests
     }
 
     [Test]
-    public async Task Over_long_reference_returns_a_validation_error_instead_of_throwing(CancellationToken cancellationToken)
+    public async Task Over_long_name_returns_a_validation_error_instead_of_throwing(CancellationToken cancellationToken)
     {
         var (sender, _, _) = Build();
 
-        ErrorOr<Guid> result = await sender.Send(new PlaceEntityNameCommand(new string('x', 65), PlacedOn), cancellationToken);
+        ErrorOr<Guid> result = await sender.Send(new PlaceEntityNameCommand(new string('x', 65)), cancellationToken);
 
         await Assert.That(result.IsError).IsTrue();
         await Assert.That(result.FirstError.Type).IsEqualTo(ErrorType.Validation);
     }
 
-    /// <summary>
-    /// The rule R7 exists for, proved rather than assumed. The dispatcher collects a post-commit
-    /// handler failure instead of throwing it, so a command that saves and does not read the
-    /// result answers success for work that did not happen. R7 only checks that the handler
-    /// *takes* the result; this is what checks that it reads it.
-    /// </summary>
-    /// <param name="cancellationToken">Observed throughout.</param>
-    /// <returns>The running test.</returns>
-    [Test]
-    public async Task A_follow_up_handler_that_failed_is_reported_rather_than_swallowed(CancellationToken cancellationToken)
-    {
-        var dispatch = new HandlerFailsOnSave();
-        var (sender, _, _) = Build(dispatch);
-
-        ErrorOr<Guid> result = await sender.Send(new PlaceEntityNameCommand("reference-1", PlacedOn), cancellationToken);
-
-        await Assert.That(result.IsError).IsTrue();
-        await Assert.That(result.FirstError.Code).IsEqualTo(EntityNameErrors.FollowUpIncomplete.Code);
-    }
-
-    private static (ISender Sender, FakeRepository Repository, FakeUnitOfWork UnitOfWork) Build(
-        HandlerFailsOnSave? dispatchResult = null)
+    private static (ISender Sender, FakeRepository Repository, FakeUnitOfWork UnitOfWork) Build()
     {
         var repository = new FakeRepository();
-        var unitOfWork = new FakeUnitOfWork(dispatchResult);
+        var unitOfWork = new FakeUnitOfWork();
         var provider = new ServiceCollection()
             .AddLogging()
 
@@ -105,41 +71,15 @@ public sealed class PlaceEntityNameTests
             .AddApplication()
             .AddSingleton<IRepository<EntityName>>(repository)
             .AddSingleton<IUnitOfWork>(unitOfWork)
-            .AddSingleton<IDomainEventDispatchResult>(dispatchResult ?? new HandlerFailsOnSave(failing: false))
-            .AddSingleton(TimeProvider.System)
+            .AddSingleton<TimeProvider>(new FixedTimeProvider(Now))
             .BuildServiceProvider();
 
         return (provider.GetRequiredService<ISender>(), repository, unitOfWork);
     }
 
-    /// <summary>
-    /// The dispatch outcome, as the real interceptor leaves it: empty until a save runs the
-    /// handlers, and carrying a failure afterwards when <c>failing</c> is set. The handler reads
-    /// the <em>delta</em> across its save, so an outcome that already carries a failure before
-    /// the save proves nothing.
-    /// </summary>
-    /// <param name="failing">Whether the save should record a failed handler.</param>
-    private sealed class HandlerFailsOnSave(bool failing = true) : IDomainEventDispatchResult
+    private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
     {
-        private readonly List<DomainEventHandlerFailure> _failures = [];
-
-        public int Succeeded { get; private set; }
-
-        public IReadOnlyList<DomainEventHandlerFailure> Failures => _failures;
-
-        /// <summary>Called by the fake unit of work, because the save is what runs the handlers.</summary>
-        public void Dispatch()
-        {
-            if (failing)
-            {
-                _failures.Add(new DomainEventHandlerFailure(
-                    typeof(HandlerFailsOnSave),
-                    new InvalidOperationException("The follow-up failed on purpose.")));
-                return;
-            }
-
-            Succeeded++;
-        }
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     private sealed class FakeRepository : IRepository<EntityName>
@@ -160,16 +100,13 @@ public sealed class PlaceEntityNameTests
         public void Remove(EntityName aggregate) => Added.Remove(aggregate);
     }
 
-    private sealed class FakeUnitOfWork(HandlerFailsOnSave? dispatch = null) : IUnitOfWork
+    private sealed class FakeUnitOfWork : IUnitOfWork
     {
         public int Saves { get; private set; }
 
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
             Saves++;
-
-            // The save is what dispatches the domain events, so the stand-in does it here too.
-            dispatch?.Dispatch();
             return Task.FromResult(1);
         }
     }

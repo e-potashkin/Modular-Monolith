@@ -8,5 +8,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\ModularMonolith.Modules.Orders.Infrastructure\ModularMonolith.Modules.Orders.Infrastructure.csproj" />
     <ProjectReference Include="..\..\ModularMonolith.Modules.Orders.Api\ModularMonolith.Modules.Orders.Api.csproj" />
+    <ProjectReference Include="..\..\..\..\SharedKernel\ModularMonolith.SharedKernel.TestUtilities\ModularMonolith.SharedKernel.TestUtilities.csproj" />
   </ItemGroup>
 </Project>

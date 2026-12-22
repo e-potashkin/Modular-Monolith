@@ -1,0 +1,71 @@
+using ModularMonolith.Modules.Catalog.Domain.Errors;
+using ModularMonolith.Modules.Catalog.Domain.Events;
+
+namespace ModularMonolith.Modules.Catalog.Domain.Entities;
+
+/// <summary>
+/// The product aggregate root. It is built only through <see cref="Add"/> and changes only
+/// through <see cref="Discontinue"/>.
+/// </summary>
+public sealed class Product : AggregateRoot
+{
+    /// <summary>The longest name the module accepts.</summary>
+    public const int NameMaxLength = 200;
+
+    private Product(string name, decimal price)
+    {
+        Name = name;
+        Price = price;
+        Status = ProductStatus.Active;
+    }
+
+    // Required by EF Core when it materialises a stored row.
+    private Product()
+    {
+        Name = string.Empty;
+    }
+
+    /// <summary>The product's name. Two products may share one.</summary>
+    public string Name { get; private set; }
+
+    /// <summary>The price of one unit. It is set when the product is added and never changes.</summary>
+    public decimal Price { get; private set; }
+
+    /// <summary>Whether the product can still be ordered.</summary>
+    public ProductStatus Status { get; private set; }
+
+    /// <summary>
+    /// Creates an active product and records that it was added. The factory checks nothing: the
+    /// command's validator guards the shape of the name and the price before this runs.
+    /// </summary>
+    /// <param name="name">The product's name.</param>
+    /// <param name="price">The price of one unit.</param>
+    /// <param name="occurredOn">When the product was added.</param>
+    /// <returns>The new product, carrying a <see cref="ProductAdded"/> event.</returns>
+    public static Product Add(string name, decimal price, DateTimeOffset occurredOn)
+    {
+        var product = new Product(name, price);
+
+        // The unit of work dispatches this after it commits; see DomainEventDispatchInterceptor.
+        product.Raise(new ProductAdded(product.Id, occurredOn));
+        return product;
+    }
+
+    /// <summary>
+    /// Moves the product to discontinued and records it. A refused move changes nothing and
+    /// raises nothing.
+    /// </summary>
+    /// <param name="occurredOn">When the product was discontinued.</param>
+    /// <returns>Success, or the reason the move is refused.</returns>
+    public ErrorOr<Success> Discontinue(DateTimeOffset occurredOn)
+    {
+        if (Status == ProductStatus.Discontinued)
+        {
+            return ProductErrors.ProductAlreadyDiscontinued;
+        }
+
+        Status = ProductStatus.Discontinued;
+        Raise(new ProductDiscontinued(Id, occurredOn));
+        return Result.Success;
+    }
+}

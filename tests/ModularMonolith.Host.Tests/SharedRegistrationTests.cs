@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ModularMonolith.SharedKernel.Api.Modules;
+using ModularMonolith.SharedKernel.Application.Persistence;
 
 namespace ModularMonolith.Host.Tests;
 
@@ -40,6 +41,33 @@ public sealed class SharedRegistrationTests
         }
 
         await Assert.That(offenders).IsEmpty();
+    }
+
+    /// <summary>
+    /// The container keeps the last registration of a service. Two modules that both register the
+    /// shared <see cref="IBaseUnitOfWork"/> therefore leave one of them saving the other's context: its
+    /// command answers success and stores nothing. Each module registers an <c>IUnitOfWork</c> of its own.
+    /// </summary>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task Each_module_saves_through_a_unit_of_work_of_its_own()
+    {
+        await using var factory = new WebApplicationFactory<Program>();
+        var configuration = new ConfigurationBuilder().Build();
+
+        var registered = new List<Type>();
+        foreach (var module in factory.Services.GetServices<IModule>())
+        {
+            var services = new ServiceCollection();
+            module.RegisterServices(services, configuration);
+            registered.AddRange(services
+                .Select(descriptor => descriptor.ServiceType)
+                .Where(type => type.IsInterface && type.IsAssignableTo(typeof(IBaseUnitOfWork))));
+        }
+
+        await Assert.That(registered).IsNotEmpty();
+        await Assert.That(registered).DoesNotContain(typeof(IBaseUnitOfWork));
+        await Assert.That(registered.Distinct().Count()).IsEqualTo(registered.Count);
     }
 
     private static bool IsSharedApplicationService(Type serviceType)

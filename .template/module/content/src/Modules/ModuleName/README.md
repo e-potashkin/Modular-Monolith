@@ -65,35 +65,29 @@ over; nothing else needs changing.
 Migrations must be backward compatible: expand first, contract in a later release. See
 `docs/adr/0006-migration-failure-policy.md`.
 
-## The sample is not idempotent
+## The shape the sample shows
 
-Two identical requests create two rows. The example's reference reads like a natural business key
-but carries no unique index, and nothing checks before inserting — the sample stays at its smallest
-so it shows the layers rather than every rule.
+1. The **validator** checks the shape of the command: a blank or an over-long name.
+2. The **factory**, `Place`, builds the aggregate and checks nothing.
+3. The **transition method**, `Close`, makes the move or returns the reason. A handler returns that
+   reason. No sample command calls it.
+4. The **handler** is flat: build, add, save once. It has no base class and no catch.
+5. The **unit of work** is this module's own `IUnitOfWork`, which inherits from the shared
+   `IBaseUnitOfWork`. Register your own interface, never the shared one: the container keeps the
+   last registration, so two modules that share one would save the same context.
 
-A real command an external caller can retry must not copy that: give it a natural unique business
-key or check before executing, add the unique index in a migration, and test it by running the
-command twice and asserting one row. See `.claude/rules/system-design.md` and
-`.claude/rules/testing.md`.
+The Orders and Catalog modules show the same shape with more than one command.
 
-## The sample's domain event
+## The sample's domain events
 
-The example aggregate raises a domain event when it is placed, and the shared kernel's
-`DomainEventDispatchInterceptor` publishes it **after** the unit of work commits — so a handler you
-register for it really runs. Two behaviours to know before you depend on it:
+The aggregate raises a domain event, and the shared kernel's `DomainEventDispatchInterceptor`
+publishes it **after** the unit of work commits. Three behaviours to know before you depend on it:
 
-- It **defers while an explicit transaction is open**: the hook fires when the save returns, not
-  when an enclosing transaction commits. The events stay on the aggregates and the first save
-  outside a transaction delivers them.
-- It **clears an aggregate's events before publishing**, so a handler that fails has already lost
-  its event — a retry has to re-raise it.
-
-A handler that throws does not stop the others, and nothing propagates out of the save: the
-failures land on a scoped `IDomainEventDispatchResult`, and **your command handler must read it**
-and return an error when this save's handlers added to it. Nothing else reports them. Save through
-`unitOfWork.SaveReportingFollowUpFailureAsync(dispatchResult, cancellationToken)`, which commits
-and answers exactly that — the accumulator is scoped, so the absolute count would also show a
-failure some other save in the same scope recorded.
+- It **defers while an explicit transaction is open**. The events stay on the aggregates, and the
+  first save outside a transaction delivers them.
+- It **clears an aggregate's events before publishing**, so nothing delivers a failed event again.
+- **The first handler that fails stops the pass** and fails the save with
+  `DomainEventDispatchException`. The change stays stored.
 
 ## Where this module's contracts live
 

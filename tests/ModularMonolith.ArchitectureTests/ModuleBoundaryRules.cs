@@ -16,7 +16,9 @@ public static class ModuleBoundaryRules
     public const string ApplicationLayeringRule = "R4 application layering";
     public const string FolderLayoutRule = "R5 folder layout";
     public const string SampleMarkerRule = "R6 no sample markers outside the template";
-    public const string FollowUpReportingRule = "R7 follow-up reporting";
+
+    /// <summary>R7 was removed with the type it named, so its number is not used again.</summary>
+    public const string ContractCycleRule = "R8 no cycle among module contracts";
 
     /// <summary>
     /// The line the generator heads each sample file with, so a module author knows what to
@@ -26,80 +28,9 @@ public static class ModuleBoundaryRules
 
     private const string ModulesSegment = ".Modules.";
     private const string SharedKernelInfrastructure = "ModularMonolith.SharedKernel.Infrastructure";
-    private const string UnitOfWork = "IUnitOfWork";
-    private const string DispatchResult = "IDomainEventDispatchResult";
 
     private static readonly string[] InternalLayers = ["Domain", "Application", "Infrastructure", "Api"];
     private static readonly string[] ForbiddenInDomain = ["MediatR", "Microsoft.EntityFrameworkCore"];
-
-    /// <summary>
-    /// A command handler that can save must also <b>take</b> <c>IDomainEventDispatchResult</c>.
-    /// The interceptor runs every registered handler after the save commits and collects their
-    /// failures there; nothing else reports them, so a command that saves and never reads the
-    /// result answers success for work that did not happen.
-    /// <c>.claude/rules/system-design.md</c> states the rule.
-    /// <para>
-    /// <b>What this does and does not prove.</b> It checks that the result is injected, not that
-    /// it is read — a handler could take it and ignore it, and this rule would pass. Reading the
-    /// method body would mean walking IL, which the pinned NetArchTest ships no usable surface
-    /// for. What proves the result is read is a behavioural test: fail a registered domain-event
-    /// handler and assert the command reports it. The Orders module has those, and the generated
-    /// module ships one. This rule is the tripwire that catches the handler nobody wrote a test
-    /// for, not the proof.
-    /// </para>
-    /// </summary>
-    /// <param name="moduleName">The module the handlers belong to, for the message.</param>
-    /// <param name="dependenciesByHandler">Command handler name to the names of its constructor parameter types.</param>
-    /// <returns>One message per handler that can save without taking the result.</returns>
-    public static IReadOnlyList<string> CheckFollowUpReporting(
-        string moduleName,
-        IReadOnlyDictionary<string, IReadOnlyCollection<string>> dependenciesByHandler)
-    {
-        ArgumentNullException.ThrowIfNull(dependenciesByHandler);
-
-        return [.. dependenciesByHandler
-            .Where(pair => CanSave(pair.Value) && !pair.Value.Contains(DispatchResult))
-            .Select(pair => $"{FollowUpReportingRule}: module '{moduleName}' handler '{pair.Key}' can save and does not take {DispatchResult}, so a domain-event handler that fails after the commit goes unreported.")];
-    }
-
-    /// <summary>
-    /// Every command handler in an Application assembly, mapped to the names of its constructor
-    /// parameter types — the input <see cref="CheckFollowUpReporting"/> judges. Handlers are found
-    /// by the interface they implement, not by a name suffix: the repository enforces no naming
-    /// convention for a handler type, so keying on the name would leave the rule one rename away
-    /// from passing vacuously. The key is the full type name, so two handlers sharing a simple
-    /// name are both reported rather than making this throw.
-    /// </summary>
-    /// <param name="applicationAssembly">The module's Application assembly.</param>
-    /// <returns>Handler full name to its constructor parameter type names.</returns>
-    public static IReadOnlyDictionary<string, IReadOnlyCollection<string>> CommandHandlerDependencies(
-        Assembly applicationAssembly)
-    {
-        ArgumentNullException.ThrowIfNull(applicationAssembly);
-
-        return applicationAssembly.GetTypes()
-            .Where(type => type is { IsClass: true, IsAbstract: false } && ImplementsCommandHandler(type))
-            .ToDictionary(
-                type => type.FullName ?? type.Name,
-                IReadOnlyCollection<string> (type) => [.. type.GetConstructors()
-                    .SelectMany(constructor => constructor.GetParameters())
-                    .Select(parameter => parameter.ParameterType.Name)],
-                StringComparer.Ordinal);
-    }
-
-    private static bool ImplementsCommandHandler(Type type) =>
-        type.GetInterfaces().Any(contract =>
-            contract.Name.StartsWith("ICommandHandler", StringComparison.Ordinal));
-
-    // Taking IUnitOfWork is the usual way to save, and not the only one. A handler may create a
-    // scope and resolve one inside it — PlaceOrderCommandHandler does — or take a DbContext,
-    // which is a unit of work by another name. All three reach SaveChanges, so all three run the
-    // post-commit handlers whose failures nothing else reports.
-    private static bool CanSave(IReadOnlyCollection<string> parameterTypeNames) =>
-        parameterTypeNames.Any(name =>
-            name == UnitOfWork
-            || name == "IServiceScopeFactory"
-            || name.EndsWith("DbContext", StringComparison.Ordinal));
 
     /// <summary>Every module project on disk must be a ProjectReference of the host.</summary>
     public static IReadOnlyList<string> CheckWiring(
@@ -108,10 +39,12 @@ public static class ModuleBoundaryRules
     {
         var declared = hostProjectReferences.Select(FileNameOf).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        return [.. moduleProjectsOnDisk
-            .Select(FileNameOf)
-            .Where(name => !declared.Contains(name))
-            .Select(name => $"{WiringRule}: module project '{Path.GetFileNameWithoutExtension(name)}' is not a ProjectReference of the host.")];
+        return [
+            .. moduleProjectsOnDisk
+                .Select(FileNameOf)
+                .Where(name => !declared.Contains(name))
+                .Select(name => $"{WiringRule}: module project '{Path.GetFileNameWithoutExtension(name)}' is not a ProjectReference of the host.")
+        ];
     }
 
     /// <summary>A module's Domain assembly references neither MediatR nor Microsoft.EntityFrameworkCore.</summary>
@@ -122,8 +55,10 @@ public static class ModuleBoundaryRules
             .HaveDependencyOnAny(ForbiddenInDomain)
             .GetResult();
 
-        return [.. (result.FailingTypeNames ?? [])
-            .Select(type => $"{DomainPurityRule}: module '{moduleName}' domain type '{type}' depends on MediatR or Microsoft.EntityFrameworkCore.")];
+        return [
+            .. (result.FailingTypeNames ?? [])
+                .Select(type => $"{DomainPurityRule}: module '{moduleName}' domain type '{type}' depends on MediatR or Microsoft.EntityFrameworkCore.")
+        ];
     }
 
     /// <summary>
@@ -151,6 +86,57 @@ public static class ModuleBoundaryRules
         }
 
         return violations;
+    }
+
+    /// <summary>
+    /// The references modules declare to each other's <c>Contracts</c> form no cycle of any length.
+    /// Two modules that must talk both ways use a module event for one direction (ADR-0013).
+    /// </summary>
+    /// <param name="dependenciesByProject">Project name to the names of the projects it references.</param>
+    /// <returns>One message per cycle found, naming the modules on it.</returns>
+    public static IReadOnlyList<string> CheckContractCycles(
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>> dependenciesByProject)
+    {
+        ArgumentNullException.ThrowIfNull(dependenciesByProject);
+
+        var arrows = dependenciesByProject
+            .SelectMany(project => project.Value, (project, dependency) => (Project: project.Key, Dependency: dependency))
+            .Where(arrow => ModuleOf(arrow.Project) is { } from
+                && ModuleOf(arrow.Dependency) is { } to
+                && from != to
+                && LayerOf(arrow.Dependency) == "Contracts")
+            .ToLookup(arrow => ModuleOf(arrow.Project)!, arrow => ModuleOf(arrow.Dependency)!, StringComparer.Ordinal);
+
+        // A cycle is reported once, from its first module in ordinal order: the search from a module
+        // never visits an earlier one.
+        return [
+            .. arrows
+                .Select(group => group.Key)
+                .Order(StringComparer.Ordinal)
+                .Select(start => PathBackTo(start, start, arrows, []))
+                .OfType<string>()
+                .Select(path => $"{ContractCycleRule}: {path}. Use a module event for one direction.")
+        ];
+    }
+
+    private static string? PathBackTo(string start, string module, ILookup<string, string> arrows, HashSet<string> visited)
+    {
+        foreach (var next in arrows[module].Order(StringComparer.Ordinal))
+        {
+            if (next == start)
+            {
+                return $"{module} -> {start}";
+            }
+
+            if (string.CompareOrdinal(next, start) > 0
+                && visited.Add(next)
+                && PathBackTo(start, next, arrows, visited) is { } rest)
+            {
+                return $"{module} -> {rest}";
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -224,11 +210,13 @@ public static class ModuleBoundaryRules
         return projects
             .ToDictionary(
                 path => Path.GetFileNameWithoutExtension(path),
-                path => (IReadOnlyCollection<string>)[.. XDocument.Load(path)
-                    .Descendants("ProjectReference")
-                    .Select(element => (string?)element.Attribute("Include") ?? string.Empty)
-                    .Where(include => include.Length > 0)
-                    .Select(include => Path.GetFileNameWithoutExtension(FileNameOf(include)))],
+                path => (IReadOnlyCollection<string>)[
+                    .. XDocument.Load(path)
+                        .Descendants("ProjectReference")
+                        .Select(element => (string?)element.Attribute("Include") ?? string.Empty)
+                        .Where(include => include.Length > 0)
+                        .Select(include => Path.GetFileNameWithoutExtension(FileNameOf(include)))
+                ],
                 StringComparer.Ordinal);
     }
 
@@ -282,13 +270,15 @@ public static class ModuleBoundaryRules
     {
         ArgumentNullException.ThrowIfNull(roots);
 
-        return [.. roots
-            .Where(Directory.Exists)
-            .SelectMany(root => Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
-            .Where(IsReadableSource)
-            .Where(file => File.ReadAllText(file).Contains(SampleMarker, StringComparison.Ordinal))
-            .Order(StringComparer.Ordinal)
-            .Select(file => $"{SampleMarkerRule}: '{file}' still carries the sample marker — replace the sample.")];
+        return [
+            .. roots
+                .Where(Directory.Exists)
+                .SelectMany(root => Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+                .Where(IsReadableSource)
+                .Where(file => File.ReadAllText(file).Contains(SampleMarker, StringComparison.Ordinal))
+                .Order(StringComparer.Ordinal)
+                .Select(file => $"{SampleMarkerRule}: '{file}' still carries the sample marker — replace the sample.")
+        ];
     }
 
     private static bool IsReadableSource(string path) =>

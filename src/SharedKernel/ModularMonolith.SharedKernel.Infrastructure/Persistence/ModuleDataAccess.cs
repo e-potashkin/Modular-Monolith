@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using ModularMonolith.SharedKernel.Application.Messaging;
 
 namespace ModularMonolith.SharedKernel.Infrastructure.Persistence;
 
@@ -26,13 +25,6 @@ public static class ModuleDataAccess
         {
             ArgumentNullException.ThrowIfNull(services);
             ArgumentException.ThrowIfNullOrWhiteSpace(schema);
-
-            services.TryAddScoped<DomainEventDispatchResult>();
-
-            // The same scoped instance under its read interface, so a module's application layer
-            // learns the dispatch outcome without referencing this project.
-            services.TryAddScoped<IDomainEventDispatchResult>(provider =>
-                provider.GetRequiredService<DomainEventDispatchResult>());
 
             services.TryAddScoped<DomainEventDispatchInterceptor>();
 

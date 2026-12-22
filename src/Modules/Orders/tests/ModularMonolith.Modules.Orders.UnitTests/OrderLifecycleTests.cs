@@ -1,12 +1,13 @@
+using ErrorOr;
 using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Domain.Errors;
 using ModularMonolith.Modules.Orders.Domain.Events;
 
 namespace ModularMonolith.Modules.Orders.UnitTests;
 
 /// <summary>
-/// The order lifecycle on the aggregate alone: the guard predicate over every source and target
-/// it specifies, and the named moves. A refused move throws nothing, changes nothing and raises
-/// nothing, because a business rule does not throw.
+/// The order lifecycle on the aggregate alone: every pair of current state and move. A refused
+/// move returns its reason, changes nothing and raises nothing.
 /// </summary>
 public sealed class OrderLifecycleTests
 {
@@ -14,151 +15,47 @@ public sealed class OrderLifecycleTests
     private static readonly DateTimeOffset MovedOn = new(2026, 11, 28, 9, 0, 0, TimeSpan.FromHours(2));
 
     [Test]
-    public async Task A_placed_order_may_move_to_confirmed()
+    public async Task Confirming_an_open_order_moves_it_and_raises_one_confirmed_event()
     {
-        await Assert.That(PlacedOrder().IsValidTransition(OrderStatus.Confirmed)).IsTrue();
-    }
+        var order = OrderIn(OrderStatus.Placed);
 
-    [Test]
-    public async Task A_placed_order_may_move_to_cancelled()
-    {
-        await Assert.That(PlacedOrder().IsValidTransition(OrderStatus.Cancelled)).IsTrue();
-    }
+        var result = order.Confirm(MovedOn);
 
-    [Test]
-    public async Task A_placed_order_may_not_move_to_placed()
-    {
-        await Assert.That(PlacedOrder().IsValidTransition(OrderStatus.Placed)).IsFalse();
-    }
-
-    [Test]
-    public async Task A_confirmed_order_may_not_move_to_placed()
-    {
-        await Assert.That(ConfirmedOrder().IsValidTransition(OrderStatus.Placed)).IsFalse();
-    }
-
-    [Test]
-    public async Task A_confirmed_order_may_not_be_confirmed_again()
-    {
-        await Assert.That(ConfirmedOrder().IsValidTransition(OrderStatus.Confirmed)).IsFalse();
-    }
-
-    [Test]
-    public async Task A_confirmed_order_may_not_be_cancelled()
-    {
-        await Assert.That(ConfirmedOrder().IsValidTransition(OrderStatus.Cancelled)).IsFalse();
-    }
-
-    [Test]
-    public async Task A_cancelled_order_may_not_move_to_placed()
-    {
-        await Assert.That(CancelledOrder().IsValidTransition(OrderStatus.Placed)).IsFalse();
-    }
-
-    [Test]
-    public async Task A_cancelled_order_may_not_be_confirmed()
-    {
-        await Assert.That(CancelledOrder().IsValidTransition(OrderStatus.Confirmed)).IsFalse();
-    }
-
-    [Test]
-    public async Task A_cancelled_order_may_not_be_cancelled_again()
-    {
-        await Assert.That(CancelledOrder().IsValidTransition(OrderStatus.Cancelled)).IsFalse();
-    }
-
-    [Test]
-    public async Task The_guard_changes_nothing()
-    {
-        var order = PlacedOrder();
-
-        _ = order.IsValidTransition(OrderStatus.Confirmed);
-        _ = order.IsValidTransition(OrderStatus.Cancelled);
-
-        await Assert.That(order.Status).IsEqualTo(OrderStatus.Placed);
-        await Assert.That(order.DomainEvents.Count).IsEqualTo(1);
-    }
-
-    [Test]
-    public async Task Confirm_records_a_placed_order_as_confirmed_and_raises_one_confirmed_event()
-    {
-        var order = PlacedOrder();
-
-        order.Confirm(MovedOn);
-
+        await Assert.That(result.IsError).IsFalse();
         await Assert.That(order.Status).IsEqualTo(OrderStatus.Confirmed);
-        var confirmed = order.DomainEvents.OfType<OrderConfirmed>().Single();
+        var confirmed = (OrderConfirmed)order.DomainEvents.Single();
         await Assert.That(confirmed.OrderId).IsEqualTo(order.Id);
         await Assert.That(confirmed.OccurredOn).IsEqualTo(MovedOn);
-        await Assert.That(order.DomainEvents.Count).IsEqualTo(2);
     }
 
     [Test]
-    public async Task Cancel_records_a_placed_order_as_cancelled_and_raises_one_cancelled_event()
+    public async Task Cancelling_an_open_order_moves_it_and_raises_one_cancelled_event()
     {
-        var order = PlacedOrder();
+        var order = OrderIn(OrderStatus.Placed);
 
-        order.Cancel(MovedOn);
+        var result = order.Cancel(MovedOn);
 
+        await Assert.That(result.IsError).IsFalse();
         await Assert.That(order.Status).IsEqualTo(OrderStatus.Cancelled);
-        var cancelled = order.DomainEvents.OfType<OrderCancelled>().Single();
+        var cancelled = (OrderCancelled)order.DomainEvents.Single();
         await Assert.That(cancelled.OrderId).IsEqualTo(order.Id);
         await Assert.That(cancelled.OccurredOn).IsEqualTo(MovedOn);
-        await Assert.That(order.DomainEvents.Count).IsEqualTo(2);
     }
 
     [Test]
-    public async Task Cancel_on_a_confirmed_order_leaves_it_confirmed_raises_nothing_and_does_not_throw()
+    [Arguments(OrderStatus.Confirmed, true)]
+    [Arguments(OrderStatus.Confirmed, false)]
+    [Arguments(OrderStatus.Cancelled, true)]
+    [Arguments(OrderStatus.Cancelled, false)]
+    public async Task A_final_order_refuses_every_move_with_the_reason_and_changes_nothing(OrderStatus from, bool confirm)
     {
-        var order = ConfirmedOrder();
-        var eventsBefore = order.DomainEvents.Count;
+        var order = OrderIn(from);
 
-        Exception? thrown = Capture(() => order.Cancel(MovedOn));
+        ErrorOr<Success> result = confirm ? order.Confirm(MovedOn) : order.Cancel(MovedOn);
 
-        await Assert.That(thrown).IsNull();
-        await Assert.That(order.Status).IsEqualTo(OrderStatus.Confirmed);
-        await Assert.That(order.DomainEvents.Count).IsEqualTo(eventsBefore);
-        await Assert.That(order.DomainEvents.OfType<OrderCancelled>().Any()).IsFalse();
-    }
-
-    [Test]
-    public async Task Confirm_on_a_confirmed_order_leaves_it_confirmed_raises_nothing_and_does_not_throw()
-    {
-        var order = ConfirmedOrder();
-        var eventsBefore = order.DomainEvents.Count;
-
-        Exception? thrown = Capture(() => order.Confirm(MovedOn));
-
-        await Assert.That(thrown).IsNull();
-        await Assert.That(order.Status).IsEqualTo(OrderStatus.Confirmed);
-        await Assert.That(order.DomainEvents.Count).IsEqualTo(eventsBefore);
-    }
-
-    [Test]
-    public async Task Confirm_on_a_cancelled_order_leaves_it_cancelled_raises_nothing_and_does_not_throw()
-    {
-        var order = CancelledOrder();
-        var eventsBefore = order.DomainEvents.Count;
-
-        Exception? thrown = Capture(() => order.Confirm(MovedOn));
-
-        await Assert.That(thrown).IsNull();
-        await Assert.That(order.Status).IsEqualTo(OrderStatus.Cancelled);
-        await Assert.That(order.DomainEvents.Count).IsEqualTo(eventsBefore);
-        await Assert.That(order.DomainEvents.OfType<OrderConfirmed>().Any()).IsFalse();
-    }
-
-    [Test]
-    public async Task Cancel_on_a_cancelled_order_leaves_it_cancelled_raises_nothing_and_does_not_throw()
-    {
-        var order = CancelledOrder();
-        var eventsBefore = order.DomainEvents.Count;
-
-        Exception? thrown = Capture(() => order.Cancel(MovedOn));
-
-        await Assert.That(thrown).IsNull();
-        await Assert.That(order.Status).IsEqualTo(OrderStatus.Cancelled);
-        await Assert.That(order.DomainEvents.Count).IsEqualTo(eventsBefore);
+        await Assert.That(result.FirstError).IsEqualTo(OrderErrors.StateTransitionNotAllowed);
+        await Assert.That(order.Status).IsEqualTo(from);
+        await Assert.That(order.DomainEvents).IsEmpty();
     }
 
     [Test]
@@ -169,33 +66,19 @@ public sealed class OrderLifecycleTests
         await Assert.That(setter is null || !setter.IsPublic).IsTrue();
     }
 
-    private static Exception? Capture(Action action)
+    private static Order OrderIn(OrderStatus status)
     {
-        try
+        var order = Order.Place([new OrderLine(Guid.CreateVersion7(), 1, FakeProductCatalog.Price)], PlacedOn);
+        if (status == OrderStatus.Confirmed)
         {
-            action();
-            return null;
+            order.Confirm(PlacedOn);
         }
-        catch (Exception exception)
+        else if (status == OrderStatus.Cancelled)
         {
-            return exception;
+            order.Cancel(PlacedOn);
         }
-    }
 
-    private static Order PlacedOrder() =>
-        Order.Place("REF-000123", [new OrderLine(Guid.CreateVersion7(), 1)], PlacedOn).Value;
-
-    private static Order ConfirmedOrder()
-    {
-        var order = PlacedOrder();
-        order.Confirm(MovedOn);
-        return order;
-    }
-
-    private static Order CancelledOrder()
-    {
-        var order = PlacedOrder();
-        order.Cancel(MovedOn);
+        order.ClearDomainEvents();
         return order;
     }
 }

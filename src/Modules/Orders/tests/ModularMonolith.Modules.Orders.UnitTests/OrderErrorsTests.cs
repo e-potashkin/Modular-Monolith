@@ -24,15 +24,7 @@ public sealed class OrderErrorsTests
     [Test]
     [Arguments("OrderNotFound", ErrorType.NotFound)]
     [Arguments("StateTransitionNotAllowed", ErrorType.Conflict)]
-    [Arguments("ReferenceAlreadyUsed", ErrorType.Conflict)]
-    [Arguments("OrderChangedConcurrently", ErrorType.Conflict)]
-    [Arguments("DuplicateProduct", ErrorType.Validation)]
-    [Arguments("NoLines", ErrorType.Validation)]
-    [Arguments("QuantityNotPositive", ErrorType.Validation)]
-    [Arguments("ReferenceRequired", ErrorType.Validation)]
-    [Arguments("ReferenceTooLong", ErrorType.Validation)]
-    [Arguments("FollowUpIncomplete", ErrorType.Failure)]
-    [Arguments("TransitionFollowUpIncomplete", ErrorType.Failure)]
+    [Arguments("ProductsCannotBeOrdered", ErrorType.Conflict)]
     public async Task Each_entry_is_coded_Orders_dot_its_name_and_typed_for_the_status_the_controller_maps(
         string name,
         ErrorType type)
@@ -48,7 +40,7 @@ public sealed class OrderErrorsTests
     }
 
     [Test]
-    public async Task The_catalog_holds_exactly_the_eleven_entries()
+    public async Task The_catalog_holds_exactly_its_entries()
     {
         await Assert.That(Catalog).IsNotNull();
 
@@ -60,17 +52,9 @@ public sealed class OrderErrorsTests
 
         await Assert.That(errors).IsEquivalentTo(
         [
-            "DuplicateProduct",
-            "FollowUpIncomplete",
-            "NoLines",
-            "OrderChangedConcurrently",
             "OrderNotFound",
-            "QuantityNotPositive",
-            "ReferenceAlreadyUsed",
-            "ReferenceRequired",
-            "ReferenceTooLong",
+            "ProductsCannotBeOrdered",
             "StateTransitionNotAllowed",
-            "TransitionFollowUpIncomplete",
         ]);
     }
 

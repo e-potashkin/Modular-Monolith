@@ -1,60 +1,70 @@
 // SAMPLE: delete this file when you build your own module.
+using ModularMonolith.Modules.ModuleName.Domain.Errors;
 using ModularMonolith.Modules.ModuleName.Domain.Events;
 
 namespace ModularMonolith.Modules.ModuleName.Domain.Entities;
 
 /// <summary>
-/// The example aggregate root. It shows four conventions: an identifier generated in the
-/// application, a string bounded by a stated limit, a timestamp that carries an offset, and a
-/// domain event raised by the aggregate rather than by the handler.
+/// The example aggregate root. It is built only through <see cref="Place"/> and changes only
+/// through <see cref="Close"/>. The aggregate raises its domain events; a handler never does.
 /// </summary>
-public class EntityName : AggregateRoot
+public sealed class EntityName : AggregateRoot
 {
-    /// <summary>The longest reference the module accepts.</summary>
-    public const int ReferenceMaxLength = 64;
+    /// <summary>The longest name the module accepts.</summary>
+    public const int NameMaxLength = 64;
 
-    private EntityName(string reference, DateTimeOffset placedOn)
+    private EntityName(string name, DateTimeOffset placedOn)
     {
-        Reference = reference;
+        Name = name;
         PlacedOn = placedOn;
     }
 
     // Required by EF Core when it materialises a stored row.
     private EntityName()
     {
-        Reference = string.Empty;
+        Name = string.Empty;
     }
 
-    /// <summary>The caller's reference for this item.</summary>
-    public string Reference { get; private set; }
+    /// <summary>The item's name. Two items may share one.</summary>
+    public string Name { get; private set; }
 
-    /// <summary>When the item was placed. The value keeps its offset.</summary>
+    /// <summary>When the item was placed, in UTC.</summary>
     public DateTimeOffset PlacedOn { get; private set; }
 
-    /// <summary>Creates the aggregate and records that it was placed.</summary>
-    /// <remarks>
-    /// <b>This example is deliberately not idempotent.</b> Two identical requests create two rows:
-    /// <c>Reference</c> reads like a natural business key but carries no unique index, and nothing
-    /// checks before inserting. The sample is kept at its smallest, so it shows the layers rather
-    /// than every rule.
-    /// <para>
-    /// A real retryable command must not copy that. <c>.claude/rules/system-design.md</c> requires
-    /// a natural unique business key or a check before executing, and
-    /// <c>.claude/rules/testing.md</c> requires a test that runs the command twice and asserts one
-    /// row. Add the unique index in a migration and return a conflict error on the second call.
-    /// </para>
-    /// </remarks>
-    /// <param name="reference">The caller's reference.</param>
+    /// <summary>Whether the item is closed. Closed is final.</summary>
+    public bool IsClosed { get; private set; }
+
+    /// <summary>
+    /// Creates the aggregate and records that it was placed. The factory checks nothing: the
+    /// command's validator guards the shape of the name before this runs.
+    /// </summary>
+    /// <param name="name">The item's name.</param>
     /// <param name="placedOn">When the item was placed.</param>
     /// <returns>The new aggregate, carrying an <see cref="EntityNamePlaced"/> event.</returns>
-    public static EntityName Place(string reference, DateTimeOffset placedOn)
+    public static EntityName Place(string name, DateTimeOffset placedOn)
     {
-        var aggregate = new EntityName(reference, placedOn);
+        var aggregate = new EntityName(name, placedOn);
 
-        // The event is raised here because that is where the rule lives. The shared kernel's
-        // DomainEventDispatchInterceptor publishes it after the unit of work commits, and your
-        // command handler reads IDomainEventDispatchResult to learn whether a handler failed.
+        // The unit of work dispatches this after it commits; see DomainEventDispatchInterceptor.
         aggregate.Raise(new EntityNamePlaced(aggregate.Id, placedOn));
         return aggregate;
+    }
+
+    /// <summary>
+    /// Closes the item and records it. A refused move changes nothing and raises nothing. No
+    /// sample command calls this: a handler that does returns the reason when the move is refused.
+    /// </summary>
+    /// <param name="occurredOn">When the item was closed.</param>
+    /// <returns>Success, or the reason the move is refused.</returns>
+    public ErrorOr<Success> Close(DateTimeOffset occurredOn)
+    {
+        if (IsClosed)
+        {
+            return EntityNameErrors.AlreadyClosed;
+        }
+
+        IsClosed = true;
+        Raise(new EntityNameClosed(Id, occurredOn));
+        return Result.Success;
     }
 }

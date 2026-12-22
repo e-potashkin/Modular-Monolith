@@ -4,23 +4,31 @@ namespace ModularMonolith.Modules.ModuleName.UnitTests;
 
 public sealed class PlaceEntityNameCommandValidatorTests
 {
-    private static readonly DateTimeOffset PlacedOn = new(2026, 11, 27, 10, 15, 0, TimeSpan.Zero);
-
     [Test]
     [Arguments("")]
     [Arguments("   ")]
-    public async Task Rejects_a_blank_reference(string reference)
+    public async Task Rejects_a_blank_name(string name)
     {
-        var result = new PlaceEntityNameCommandValidator().Validate(new PlaceEntityNameCommand(reference, PlacedOn));
+        var result = new PlaceEntityNameCommandValidator().Validate(new PlaceEntityNameCommand(name));
 
         await Assert.That(result.IsValid).IsFalse();
     }
 
     [Test]
-    public async Task Rejects_a_reference_longer_than_64_characters()
+    public async Task Rejects_a_name_longer_than_64_characters()
     {
         var result = new PlaceEntityNameCommandValidator()
-            .Validate(new PlaceEntityNameCommand(new string('x', 65), PlacedOn));
+            .Validate(new PlaceEntityNameCommand(new string('x', 65)));
+
+        await Assert.That(result.IsValid).IsFalse();
+    }
+
+    /// <summary>PostgreSQL cannot store the character, so the validator is the last place to refuse it as a caller's mistake.</summary>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task Rejects_a_name_with_a_nul_character()
+    {
+        var result = new PlaceEntityNameCommandValidator().Validate(new PlaceEntityNameCommand("a\0b"));
 
         await Assert.That(result.IsValid).IsFalse();
     }
@@ -28,10 +36,10 @@ public sealed class PlaceEntityNameCommandValidatorTests
     [Test]
     [Arguments(1)]
     [Arguments(64)]
-    public async Task Accepts_a_reference_of_valid_length(int length)
+    public async Task Accepts_a_name_of_valid_length(int length)
     {
         var result = new PlaceEntityNameCommandValidator()
-            .Validate(new PlaceEntityNameCommand(new string('x', length), PlacedOn));
+            .Validate(new PlaceEntityNameCommand(new string('x', length)));
 
         await Assert.That(result.IsValid).IsTrue();
     }

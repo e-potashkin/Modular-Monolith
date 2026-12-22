@@ -31,7 +31,7 @@ dotnet new install "$TEMPLATE" >"$SCRATCH/install.log" 2>&1 \
   || { cat "$SCRATCH/install.log" >&2; fail "dotnet new install failed (is $TEMPLATE/.template.config/template.json present and valid?)"; }
 INSTALLED=1
 [ -f "$TEMPLATE/.template.config/template.json" ] || { cat "$SCRATCH/install.log" >&2; fail "no template manifest: $TEMPLATE/.template.config/template.json does not exist, so the install registered nothing"; }
-dotnet new list "$SHORTNAME" 2>/dev/null | grep -q "$SHORTNAME" || fail "template short name '$SHORTNAME' is not registered after install"
+grep -q "$SHORTNAME" <<<"$(dotnet new list "$SHORTNAME" 2>/dev/null)" || fail "template short name '$SHORTNAME' is not registered after install"
 
 # A solution file the add-to-solution post action would pick up, plus a sentinel to detect writes.
 WORK="$SCRATCH/work"
@@ -115,16 +115,17 @@ assert_clean_output "$WORK/out2"
 # generator. The assertions were worth keeping; the parallel generation path was not.
 step "Every example source file opens with a sample-to-delete marker"
 # Example files: the module's non-test .cs files that are not skeleton — not the DI, the module
-# class, the context or its factory, and not a migration.
+# class, the context or its factory, the module's unit of work, and not a migration.
 MODDIR="$WORK/out1/src/Modules/Orders"
 EXAMPLES=()
 while IFS= read -r f; do EXAMPLES+=("$f"); done < <(
   find "$MODDIR" -name '*.cs' -not -path '*/tests/*' -not -path '*/obj/*' -not -path '*/bin/*' \
     -not -path '*/Migrations/*' -not -name 'DependencyInjection.cs' -not -name 'OrdersModule.cs' \
-    -not -name 'OrdersDbContext.cs' -not -name 'OrdersDbContextFactory.cs' | sort)
+    -not -name 'OrdersDbContext.cs' -not -name 'OrdersDbContextFactory.cs' \
+    -not -name 'IUnitOfWork.cs' | sort)
 [ "${#EXAMPLES[@]}" -gt 0 ] || fail "no example source files found: the example slice is missing"
 for f in "${EXAMPLES[@]}"; do
-  head -n 1 "$f" | grep -Eiq '^//.*sample.*delete' \
+  grep -Eiq '^//.*sample.*delete' <<<"$(head -n 1 "$f")" \
     || fail "example file lacks a 'sample to delete' first-line marker: ${f#"$WORK/out1"/}"
 done
 echo "    ok: ${#EXAMPLES[@]} example files, each marked as a sample to delete"

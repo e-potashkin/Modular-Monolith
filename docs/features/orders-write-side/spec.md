@@ -1,5 +1,5 @@
 ---
-status: Implemented
+status: Superseded
 owner: "Eugene Potashkin"
 reviewers: ["Tech Lead"]
 updated_at: "2026-11-30"
@@ -7,6 +7,8 @@ feature_size: "L"
 ---
 
 # Spec — orders-write-side
+
+> **Superseded** by [example-modules-catalog-orders](../example-modules-catalog-orders/spec.md).
 
 > **Glossary:** [CONTEXT](./CONTEXT.md)
 > **Reference module / docs / channels used:** `AGENTS.md`, `.claude/rules/system-design.md`,

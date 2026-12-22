@@ -1,6 +1,6 @@
+using ModularMonolith.SharedKernel.Application.Messaging;
+using ModularMonolith.SharedKernel.Infrastructure.Messaging;
 using ModularMonolith.SharedKernel.Infrastructure.Migrations;
-using ModularMonolith.SharedKernel.Infrastructure.Persistence;
-using ModularMonolith.SharedKernel.Infrastructure.Persistence.Core;
 
 namespace ModularMonolith.SharedKernel.Infrastructure;
 
@@ -10,7 +10,7 @@ public static class DependencyInjection
     extension(IServiceCollection services)
     {
         /// <summary>
-        /// Registers the core schema and the migration runner. A module declares its own persistence
+        /// Registers the migration runner and the event bus. A module declares its own persistence
         /// the same way, in two lines: <c>AddModuleDataAccess&lt;TContext&gt;(schema)</c> and
         /// <c>AddMigrationTarget&lt;TContext&gt;(name, order)</c>.
         /// </summary>
@@ -21,11 +21,23 @@ public static class DependencyInjection
             ArgumentNullException.ThrowIfNull(services);
             ArgumentNullException.ThrowIfNull(configuration);
 
-            // The core schema lives in the same database and is migrated before any module.
-            services.AddModuleDataAccess<CoreDbContext>(Schemas.Core);
-            services.AddMigrationTarget<CoreDbContext>(Schemas.Core, order: 0);
-
             services.AddSingleton<MigrationRunner>();
+
+            return services.AddInMemoryEventBus();
+        }
+
+        /// <summary>
+        /// Registers the in-memory event bus and the hosted reader that delivers its events. The
+        /// handlers themselves are found by <c>AddSharedApplication</c>.
+        /// </summary>
+        /// <returns>The same service collection, for chaining.</returns>
+        public IServiceCollection AddInMemoryEventBus()
+        {
+            ArgumentNullException.ThrowIfNull(services);
+
+            services.AddSingleton<InMemoryEventBus>();
+            services.AddSingleton<IEventBus>(provider => provider.GetRequiredService<InMemoryEventBus>());
+            services.AddHostedService<ModuleEventReader>();
 
             return services;
         }

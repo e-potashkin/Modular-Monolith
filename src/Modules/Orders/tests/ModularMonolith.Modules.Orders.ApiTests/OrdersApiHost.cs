@@ -2,14 +2,15 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using MockQueryable;
+using ModularMonolith.Modules.Catalog.Contracts;
 using ModularMonolith.Modules.Orders.Api;
 using ModularMonolith.Modules.Orders.Api.Controllers.V1;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
+using ModularMonolith.Modules.Orders.Application.Common;
 using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.SharedKernel.Api.ErrorHandling;
 using ModularMonolith.SharedKernel.Application;
-using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
-using ModularMonolith.SharedKernel.Infrastructure.Persistence;
 using NSubstitute;
 
 namespace ModularMonolith.Modules.Orders.ApiTests;
@@ -24,12 +25,13 @@ internal sealed class OrdersApiHost : IAsyncDisposable
 {
     private readonly WebApplication _app;
 
-    private OrdersApiHost(WebApplication app, HttpClient client, IRepository<Order> repository, IUnitOfWork unitOfWork)
+    private OrdersApiHost(WebApplication app, HttpClient client, IRepository<Order> repository, IUnitOfWork unitOfWork, FakeProductCatalog catalog)
     {
         _app = app;
         Client = client;
         Repository = repository;
         UnitOfWork = unitOfWork;
+        Catalog = catalog;
     }
 
     /// <summary>Calls the module's endpoints.</summary>
@@ -40,6 +42,9 @@ internal sealed class OrdersApiHost : IAsyncDisposable
 
     /// <summary>The substitute the handlers commit through.</summary>
     public IUnitOfWork UnitOfWork { get; }
+
+    /// <summary>The Catalog the placement handler asks.</summary>
+    public FakeProductCatalog Catalog { get; }
 
     /// <summary>Starts the module in memory.</summary>
     /// <param name="withAuthenticationScheme">
@@ -60,18 +65,15 @@ internal sealed class OrdersApiHost : IAsyncDisposable
 
         var repository = Substitute.For<IRepository<Order>>();
 
-        // The handler checks for the reference first, through a tracking read, and no order holds
-        // it. The untracked queryable is the read side's; both are stubbed so either path works.
+        // No order is stored until a test says so.
         repository.GetQueryable().Returns(_ => Array.Empty<Order>().BuildMock());
-        repository.GetTrackingQueryable().Returns(_ => Array.Empty<Order>().BuildMock());
 
         builder.Services.AddSharedApplication(typeof(PlaceOrderCommand).Assembly);
         builder.Services.AddScoped(_ => repository);
         var unitOfWork = Substitute.For<IUnitOfWork>();
         builder.Services.AddScoped(_ => unitOfWork);
-        builder.Services.AddScoped<DomainEventDispatchResult>();
-        builder.Services.AddScoped<IDomainEventDispatchResult>(provider =>
-            provider.GetRequiredService<DomainEventDispatchResult>());
+        var catalog = new FakeProductCatalog();
+        builder.Services.AddSingleton<IProductCatalog>(catalog);
         builder.Services.AddApi();
         builder.Services.AddControllers()
             .AddApplicationPart(typeof(OrdersController).Assembly)
@@ -84,19 +86,21 @@ internal sealed class OrdersApiHost : IAsyncDisposable
         }
 
         builder.Services.AddAuthorization();
+        builder.Services.AddUnhandledExceptionHandler();
         configureServices?.Invoke(builder.Services);
 
         var app = builder.Build();
 
         try
         {
+            app.UseExceptionHandler();
             app.UseAuthentication();
             app.UseAuthorization();
             app.MapControllers();
 
             await app.StartAsync();
 
-            return new OrdersApiHost(app, app.GetTestClient(), repository, unitOfWork);
+            return new OrdersApiHost(app, app.GetTestClient(), repository, unitOfWork, catalog);
         }
         catch
         {

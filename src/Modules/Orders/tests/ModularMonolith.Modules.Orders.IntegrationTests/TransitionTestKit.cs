@@ -7,32 +7,35 @@ using ModularMonolith.Modules.Orders.Application.Commands.ConfirmOrder;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Events;
 using ModularMonolith.SharedKernel.Application.Messaging;
-using ModularMonolith.SharedKernel.Application.Persistence;
 using ModularMonolith.SharedKernel.Domain.Abstractions;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
 /// <summary>
 /// Helpers for the confirm and cancel tests: seeding an order in a given status without going
-/// through the code under test, sending a command as one request, and a unit-of-work decorator
-/// that lets a rival commit between the handler's read and the handler's save.
+/// through the code under test, and sending a command as one request.
 /// </summary>
 internal static class TransitionTestKit
 {
-    public const string SeedReference = "CALLER-REF-SENSITIVE-0042";
-
     public static readonly DateTimeOffset Earlier = new(2026, 11, 20, 8, 0, 0, TimeSpan.Zero);
 
     public static readonly OrderLine[] SeedLines =
     [
-        new(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000001"), 8731),
-        new(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000002"), 4219),
+        new(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000001"), 8731, FakeProductCatalog.Price),
+        new(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000002"), 4219, FakeProductCatalog.Price),
     ];
 
     /// <summary>Stores an order in <paramref name="status"/>, written by a context of its own with the aggregate's own methods.</summary>
-    public static async Task<Guid> SeedAsync(OrderStatus status, CancellationToken cancellationToken)
+    public static Task<Guid> SeedAsync(OrderStatus status, CancellationToken cancellationToken) =>
+        SeedAsync(status, SeedLines, cancellationToken);
+
+    /// <summary>Stores an order in <paramref name="status"/> that carries <paramref name="lines"/>.</summary>
+    public static async Task<Guid> SeedAsync(
+        OrderStatus status,
+        IReadOnlyCollection<OrderLine> lines,
+        CancellationToken cancellationToken)
     {
-        var order = Order.Place(SeedReference, SeedLines, Earlier).Value;
+        var order = Order.Place(lines, Earlier);
         if (status == OrderStatus.Confirmed)
         {
             order.Confirm(Earlier);
@@ -54,16 +57,6 @@ internal static class TransitionTestKit
         return (await reading.Set<Order>().AsNoTracking().SingleAsync(order => order.Id == orderId, cancellationToken)).Status;
     }
 
-    /// <summary>Whether the stored order carries the unfinished-follow-up mark, read afresh.</summary>
-    /// <param name="orderId">The order to read.</param>
-    /// <param name="cancellationToken">Observed throughout.</param>
-    /// <returns>What the row says, not what any tracker holds.</returns>
-    public static async Task<bool> StoredFollowUpPendingAsync(Guid orderId, CancellationToken cancellationToken)
-    {
-        await using var reading = OrdersDatabase.NewContext();
-        return (await reading.Set<Order>().AsNoTracking().SingleAsync(order => order.Id == orderId, cancellationToken)).FollowUpPending;
-    }
-
     public static async Task<ErrorOr<Success>> SendAsync(
         PlaceOrderHarness harness,
         bool confirm,
@@ -77,67 +70,19 @@ internal static class TransitionTestKit
             : await sender.Send(new CancelOrderCommand(orderId), cancellationToken);
     }
 
-    /// <summary>Wraps the module's unit of work so a rival can commit just before the first save reaches the database.</summary>
-    public static Action<IServiceCollection> WithRival(RivalCommit rival) => services =>
-    {
-        services.AddSingleton(rival);
-        services.AddScoped<IUnitOfWork>(provider =>
-            new RivalUnitOfWork(provider.GetRequiredService<Infrastructure.Persistence.OrdersDbContext>(), rival));
-    };
-
     /// <summary>Registers a handler for both transition events, driven by one probe.</summary>
     /// <param name="probe">Counts the deliveries and decides whether the handler throws.</param>
     /// <returns>The registration the harness applies.</returns>
-    public static Action<IServiceCollection> WithTransitionFollowUp(TransitionFollowUpProbe probe) => services =>
+    public static Action<IServiceCollection> WithTransitionHandler(TransitionProbe probe) => services =>
     {
         services.AddSingleton(probe);
         services.AddScoped<INotificationHandler<DomainEventNotification<OrderConfirmed>>, RecordingTransitionHandler<OrderConfirmed>>();
         services.AddScoped<INotificationHandler<DomainEventNotification<OrderCancelled>>, RecordingTransitionHandler<OrderCancelled>>();
     };
-
-    /// <summary>The competing change and a count of the saves the handler attempted.</summary>
-    internal sealed class RivalCommit(Guid orderId, bool rivalConfirms)
-    {
-        private int _ran;
-
-        public int SaveAttempts { get; set; }
-
-        public async Task RunOnceAsync(CancellationToken cancellationToken)
-        {
-            if (Interlocked.Exchange(ref _ran, 1) == 1)
-            {
-                return;
-            }
-
-            // A second context, a second connection: this is a real commit that moves xmin.
-            await using var rival = OrdersDatabase.NewContext();
-            var order = await rival.Set<Order>().SingleAsync(o => o.Id == orderId, cancellationToken);
-            if (rivalConfirms)
-            {
-                order.Confirm(PlaceOrderHarness.Now);
-            }
-            else
-            {
-                order.Cancel(PlaceOrderHarness.Now);
-            }
-
-            await rival.SaveChangesAsync(cancellationToken);
-        }
-    }
-
-    private sealed class RivalUnitOfWork(IUnitOfWork inner, RivalCommit rival) : IUnitOfWork
-    {
-        public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-        {
-            rival.SaveAttempts++;
-            await rival.RunOnceAsync(cancellationToken);
-            return await inner.SaveChangesAsync(cancellationToken);
-        }
-    }
 }
 
 /// <summary>Counts the transition-event deliveries, and fails on demand after counting.</summary>
-internal sealed class TransitionFollowUpProbe
+internal sealed class TransitionProbe
 {
     private readonly Lock _gate = new();
     private int _deliveries;
@@ -173,7 +118,7 @@ internal sealed class TransitionFollowUpProbe
 /// </summary>
 /// <typeparam name="TEvent">The transition event this handler receives.</typeparam>
 /// <param name="probe">Counts the deliveries and decides whether the handler throws.</param>
-internal sealed class RecordingTransitionHandler<TEvent>(TransitionFollowUpProbe probe)
+internal sealed class RecordingTransitionHandler<TEvent>(TransitionProbe probe)
     : INotificationHandler<DomainEventNotification<TEvent>>
     where TEvent : IDomainEvent
 {
@@ -181,7 +126,7 @@ internal sealed class RecordingTransitionHandler<TEvent>(TransitionFollowUpProbe
     {
         probe.Record();
         return probe.Failing
-            ? throw new InvalidOperationException($"The {typeof(TEvent).Name} follow-up failed on purpose.")
+            ? throw new InvalidOperationException($"The {typeof(TEvent).Name} handler failed on purpose.")
             : Task.CompletedTask;
     }
 }

@@ -2,7 +2,7 @@
 status: Accepted
 owner: "Eugene Potashkin"
 reviewers: []
-updated_at: "2026-11-27"
+updated_at: "2026-12-22"
 feature_size: "XL"
 ticket: ""
 ---
@@ -12,6 +12,9 @@ ticket: ""
 - **Status:** Accepted
 - **Date:** 2026-11-27
 - **Deciders:** Eugene Potashkin
+- **Amended:** 2026-12-22. The skeleton no longer references MassTransit or RabbitMQ, because
+  service-to-service messaging left the roadmap. The decision now covers MediatR only. The text below
+  is the original record.
 
 ## Context
 

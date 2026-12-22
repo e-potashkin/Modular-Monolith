@@ -1,5 +1,5 @@
 using System.Globalization;
-using ModularMonolith.SharedKernel.Application.Persistence;
+using ModularMonolith.Modules.ModuleName.Application.Common;
 
 namespace ModularMonolith.Modules.ModuleName.Infrastructure.Persistence;
 

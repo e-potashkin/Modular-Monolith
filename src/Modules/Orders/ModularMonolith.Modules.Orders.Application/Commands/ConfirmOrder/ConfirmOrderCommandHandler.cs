@@ -1,36 +1,40 @@
-using ModularMonolith.Modules.Orders.Application.Commands.Common;
+using ModularMonolith.Modules.Orders.Application.Common;
 using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Domain.Errors;
 
 namespace ModularMonolith.Modules.Orders.Application.Commands.ConfirmOrder;
 
 /// <summary>
-/// Confirms the order. The lifecycle move itself is the shared one — see
-/// <see cref="TransitionOrderCommandHandlerBase{TCommand}"/>; this type supplies only what makes
-/// it a confirmation.
+/// Confirms the order: load it, move it, save once.
+/// <see cref="CancelOrder.CancelOrderCommandHandler"/> repeats these steps on purpose, so each handler
+/// reads top to bottom with no base class to open.
 /// </summary>
 /// <param name="repository">Reads and stores the aggregate.</param>
 /// <param name="unitOfWork">Commits the change and dispatches the raised events.</param>
-/// <param name="dispatchResult">Carries what the dispatcher's handlers did, so a follow-up failure is reported rather than lost.</param>
-/// <param name="timeProvider">Supplies the moment of the change, which is the system's and never the caller's.</param>
-/// <param name="logger">Receives one warning per answer, with identifiers and codes only.</param>
+/// <param name="timeProvider">Supplies the moment of the change.</param>
 public sealed class ConfirmOrderCommandHandler(
     IRepository<Order> repository,
     IUnitOfWork unitOfWork,
-    IDomainEventDispatchResult dispatchResult,
-    TimeProvider timeProvider,
-    ILogger<ConfirmOrderCommandHandler> logger)
-    : TransitionOrderCommandHandlerBase<ConfirmOrderCommand>(repository, unitOfWork, dispatchResult, timeProvider)
+    TimeProvider timeProvider)
+    : ICommandHandler<ConfirmOrderCommand>
 {
     /// <inheritdoc />
-    protected override OrderStatus Target => OrderStatus.Confirmed;
+    public async Task<ErrorOr<Success>> Handle(ConfirmOrderCommand request, CancellationToken cancellationToken)
+    {
+        var order = await repository.GetByIdAsync(request.OrderId, cancellationToken);
+        if (order is null)
+        {
+            return OrderErrors.OrderNotFound;
+        }
 
-    /// <inheritdoc />
-    protected override Guid OrderIdOf(ConfirmOrderCommand request) => request.OrderId;
+        var confirmed = order.Confirm(timeProvider.GetUtcNow());
+        if (confirmed.IsError)
+        {
+            return confirmed;
+        }
 
-    /// <inheritdoc />
-    protected override void Apply(Order order, DateTimeOffset at) => order.Confirm(at);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
-    /// <inheritdoc />
-    protected override void LogRefusal(Guid orderId, string errorCode) =>
-        ConfirmOrderCommandHandlerLogMessages.ConfirmRefused(logger, orderId, errorCode);
+        return Result.Success;
+    }
 }
