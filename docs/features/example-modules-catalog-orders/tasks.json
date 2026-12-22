@@ -437,7 +437,7 @@
         "docs/features/orders-write-side/spec.md"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t19-module-readmes.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T20",

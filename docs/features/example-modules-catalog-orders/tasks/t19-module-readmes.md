@@ -9,8 +9,8 @@ files_hint: ["src/Modules/Catalog/README.md", "src/Modules/Orders/README.md", "d
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T19 — Write the Catalog and Orders READMEs and mark the old spec superseded
@@ -92,11 +92,11 @@ Internal — no API surface. Each README lists its module's endpoints by path on
 
 ## Checklist
 
-- [ ] `src/Modules/Catalog/README.md`: what the module owns; its endpoints; its contracts (`IProductCatalog`, `ProductVerdict`, `ProductDiscontinuedModuleEvent`); the command that adds a migration
-- [ ] `src/Modules/Orders/README.md`: rewrite it; remove every mention of the retry-safe command, the follow-up report and the race
-- [ ] Both: a section «What this example accepts, and a real service must not copy» with the four costs of spec §1, the unbounded reaction read, and the 500-after-stored case
-- [ ] Both: state that every endpoint is open by a recorded decision and that the example must not be deployed where it can be reached
-- [ ] Set `status: Superseded` in `docs/features/orders-write-side/spec.md` and add one line that names this feature
+- [x] `src/Modules/Catalog/README.md`: what the module owns; its endpoints; its contracts (`IProductCatalog`, `ProductVerdict`, `ProductDiscontinuedModuleEvent`); the command that adds a migration
+- [x] `src/Modules/Orders/README.md`: rewrite it; remove every mention of the retry-safe command, the follow-up report and the race
+- [x] Both: a section «What this example accepts, and a real service must not copy» with the four costs of spec §1, the unbounded reaction read, and the 500-after-stored case
+- [x] Both: state that every endpoint is open by a recorded decision and that the example must not be deployed where it can be reached
+- [x] Set `status: Superseded` in `docs/features/orders-write-side/spec.md` and add one line that names this feature
 
 ## Edge cases
 
@@ -108,9 +108,9 @@ Internal — no API surface. Each README lists its module's endpoints by path on
 
 ## Definition of Done
 
-- [ ] each README has the accepted-costs section with all four costs
-- [ ] each README states the open-by-decision rule and the deployment warning
-- [ ] `grep -niE 'FollowUp|follow-up|xmin|retry-safe|caller reference' src/Modules/*/README.md` finds nothing
-- [ ] `docs/features/orders-write-side/spec.md` frontmatter says `status: Superseded`
-- [ ] every Hard Rule inlined above still holds
-- [ ] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] each README has the accepted-costs section with all four costs
+- [x] each README states the open-by-decision rule and the deployment warning
+- [x] `grep -niE 'FollowUp|follow-up|xmin|retry-safe|caller reference' src/Modules/*/README.md` finds nothing
+- [x] `docs/features/orders-write-side/spec.md` frontmatter says `status: Superseded`
+- [x] every Hard Rule inlined above still holds
+- [x] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

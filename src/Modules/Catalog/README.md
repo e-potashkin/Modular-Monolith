@@ -1,106 +1,113 @@
 # Catalog module
 
-The Catalog module is one directory. Its five projects and its tests all live here.
+**This is a worked example, not a sample.** The Catalog owns the products that can be ordered, and
+their prices. It shows how a module offers something to other modules. The
+[Orders module](../Orders/README.md) shows how a module uses it.
 
 ```
 src/Modules/Catalog/
-  ModularMonolith.Modules.Catalog.Domain          entities and domain events
-  ModularMonolith.Modules.Catalog.Application     commands, queries, handlers
-  ModularMonolith.Modules.Catalog.Infrastructure  the DbContext, migrations, repositories
+  ModularMonolith.Modules.Catalog.Domain          the product, its events, the error catalog
+  ModularMonolith.Modules.Catalog.Application     commands, queries, handlers, validators
+  ModularMonolith.Modules.Catalog.Infrastructure  the DbContext, its configuration, migrations
   ModularMonolith.Modules.Catalog.Api             the module class and the controllers
   ModularMonolith.Modules.Catalog.Contracts       what other modules may use
-  tests/                                             this module's tests
+  tests/                                          this module's tests
 ```
 
+The folders inside each project are fixed. See [`.claude/rules/csharp.md`](../../../.claude/rules/csharp.md).
 
-### The entity's name may not be the module's
+## Endpoints
 
-The sample writes the entity's own type — `IRepository<Product>` — rather than hiding it behind
-an alias, because the type's name is the one domain word a reader is looking for. That only works
-while the entity's name differs from the module's: inside `ModularMonolith.Modules.Billing`, a
-type also called `Billing` is shadowed by the namespace and every use of it fails to compile.
+| Method and path | What it does |
+|---|---|
+| `POST /api/v1/products` | Adds a product |
+| `POST /api/v1/products/{id}/discontinue` | Discontinues a product, for good |
+| `GET /api/v1/products/{id}` | Reads one product |
+| `GET /api/v1/products` | Lists products, one page at a time |
 
-The generator refuses that pairing before it writes anything, so you cannot get a module in that
-state. The entity defaults to the module name with one trailing `s` removed — `Orders` gives
-`Order` — and a module whose name has no trailing `s` needs `--entity`.
+The full contract is
+[`openapi.yaml`](../../../docs/features/example-modules-catalog-orders/contracts/openapi.yaml).
 
-## Where tests live
+**Every endpoint is open to any caller, by a recorded decision**
+([ADR-0014](../../../docs/features/example-modules-catalog-orders/adr/0014-open-every-catalog-endpoint-to-unauthenticated-callers.md)).
+The skeleton chooses no authentication scheme, and an example nobody can call teaches nothing. Do
+not deploy this module where a caller you do not trust can reach it: anyone who can reach it can
+discontinue every product. The skeleton's closed default is unchanged for every other controller.
 
-1. A module keeps its tests inside its own `tests/` folder. Find them next to the code.
-2. The host's tests and the shared kernel's tests stay in the repository's shared `tests/` folder.
-3. The architecture tests also stay in the shared `tests/` folder.
+## What other modules may use
 
-Each test project in `tests/` runs on its own: `dotnet test --project <path to the test project>`.
+`ModularMonolith.Modules.Catalog.Contracts` holds three types:
+
+- `IProductCatalog` — the **service contract**. Another module calls it and waits for the answer.
+  One call covers every product the caller asks about.
+- `ProductVerdict` — the answer for one product: `CanBeOrdered` with its price, `NotHeld`, or
+  `Discontinued`.
+- `ProductDiscontinuedModuleEvent` — the **module event**. The Catalog publishes it after it stores
+  a product as discontinued. Another module handles it on its own time.
+
+`shared/ModularMonolith.Contracts/Catalog/` is a different thing: the public wire contract that
+HTTP callers bind to.
+
+## The conventions worked through here
+
+| Convention | Where |
+|---|---|
+| A factory that builds a valid aggregate and checks nothing | `Product.Add` |
+| A transition method whose refusal the handler returns | `Product.Discontinue`, returned by `DiscontinueProductCommandHandler` |
+| A domain event reaching a handler | `PublishProductDiscontinuedHandler` |
+| A service contract | `IProductCatalog`, implemented by `ProductCatalogReader` in `Services/` |
+| A query validator for the shape of the input | `ListProductsQueryValidator` |
+
+Discontinuing a product has one step outside its command handler:
+
+```
+DiscontinueProductCommandHandler      load ─▶ Product.Discontinue ─▶ save
+                                                                      │ committed
+PublishProductDiscontinuedHandler     ProductDiscontinued ◀───────────┘
+                                          └─▶ IEventBus ─▶ ProductDiscontinuedModuleEvent ─▶ Orders
+```
+
+## What this example accepts, and a real service must not copy
+
+1. **A request can report failure although its change is stored.** A domain-event handler runs after
+   the commit. If it fails, the caller gets a 500 and the product stays discontinued. No other module
+   is told. A caller that tries again is told that the product is already discontinued.
+2. **Two moves that race can both be stored.** Two callers that discontinue one product at the same
+   moment can both succeed, and the event is then published twice.
+3. **A module event can be lost.** The event bus is in memory. An event still waiting when the process
+   stops is never delivered.
+4. **An order can stay open for a discontinued product.** An order that is placed or confirmed while
+   its product is being discontinued can miss the reaction. Nothing sweeps afterwards.
+
+A service where one of these costs money needs a stored outbox, a guard against racing moves, or
+both.
 
 ## Migrations
 
-**The generator creates no migration, and that is deliberate.** It does not know the schema you
-are about to design, so a migration of the sample entity would freeze a table you are going to
-replace, and you would delete it before writing your own. Model your aggregate first, then create
-this module's first migration:
+This module owns its migrations. They live in its Infrastructure project, under
+`Persistence/Migrations/`. Its migration history table lives in its own schema, `catalog`.
+
+Add one:
 
 ```bash
-dotnet ef migrations add InitialCreate \
+dotnet ef migrations add <Name> \
   --project src/Modules/Catalog/ModularMonolith.Modules.Catalog.Infrastructure \
   --startup-project src/Host/ModularMonolith.Host \
   --context CatalogDbContext \
   --output-dir Persistence/Migrations
 ```
 
-That command is also how you add every later migration — only the name changes. The migration
-lands in this module's own Infrastructure project, never in a central migrations project, and the
-module's migration-history table lives in the module's own schema.
-
-Apply this module's migrations, and every other module's, with:
+Apply every module's migrations:
 
 ```bash
 dotnet run --project src/Host/ModularMonolith.Host -- migrate
 ```
 
-**While this module has no migration**, its integration tests build their schema from the model
-instead, so they still prove the mapping. The one test that proves the history table lands in this
-module's own schema skips itself and says so. Creating the first migration is what switches both
-over; nothing else needs changing.
+Migrations must be backward compatible. See
+[`docs/adr/0006-migration-failure-policy.md`](../../../docs/adr/0006-migration-failure-policy.md).
 
-Migrations must be backward compatible: expand first, contract in a later release. See
-`docs/adr/0006-migration-failure-policy.md`.
+## Tests
 
-## The sample is not idempotent
-
-Two identical requests create two rows. The example's reference reads like a natural business key
-but carries no unique index, and nothing checks before inserting — the sample stays at its smallest
-so it shows the layers rather than every rule.
-
-A real command an external caller can retry must not copy that: give it a natural unique business
-key or check before executing, add the unique index in a migration, and test it by running the
-command twice and asserting one row. See `.claude/rules/system-design.md` and
-`.claude/rules/testing.md`.
-
-## The sample's domain event
-
-The example aggregate raises a domain event when it is placed, and the shared kernel's
-`DomainEventDispatchInterceptor` publishes it **after** the unit of work commits — so a handler you
-register for it really runs. Two behaviours to know before you depend on it:
-
-- It **defers while an explicit transaction is open**: the hook fires when the save returns, not
-  when an enclosing transaction commits. The events stay on the aggregates and the first save
-  outside a transaction delivers them.
-- It **clears an aggregate's events before publishing**, so a handler that fails has already lost
-  its event — a retry has to re-raise it.
-
-A handler that throws does not stop the others, and nothing propagates out of the save: the
-failures land on a scoped `IDomainEventDispatchResult`, and **your command handler must read it**
-and return an error when this save's handlers added to it. Nothing else reports them. Save through
-`unitOfWork.SaveReportingFollowUpFailureAsync(dispatchResult, cancellationToken)`, which commits
-and answers exactly that — the accumulator is scoped, so the absolute count would also show a
-failure some other save in the same scope recorded.
-
-## Where this module's contracts live
-
-Two different contracts, two different places:
-
-- `ModularMonolith.Modules.Catalog.Contracts` — the **module-to-module** boundary. Another
-  module may reference this; the boundary suite allows it.
-- `shared/ModularMonolith.Contracts/Catalog/` — the **public wire contract**, the request and
-  response types this module's HTTP callers bind to, under `Requests/` and `Responses/`. It is the
-  only project that ships as a package. Use your own folder there, never another module's.
+Each test project in `tests/` runs on its own: `dotnet test --project <path to the test project>`.
+The integration tests need Docker. Without a reachable daemon they skip themselves and say so. The
+tests that need both modules live in the repository's shared `tests/ModularMonolith.Host.Tests`.

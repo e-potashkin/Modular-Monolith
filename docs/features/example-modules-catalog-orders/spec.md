@@ -75,10 +75,10 @@ Orders example already is.
   most 100 lines and at most 10,000 units on a line, as the Orders example does today.
 - Assumed: discontinuing a discontinued product is refused, not ignored — because a transition
   method that refuses is the convention the example exists to show.
-- Confirmed by the owner on 2026-12-22 (`clarify`): the event bus delivers a module event after
-  the publishing request has answered. So when the Orders module's reaction to a module event
-  fails, the Catalog's change stands, the calling service was already told it succeeded, and the
-  failure is logged and not retried — a reaction that fails is the same loss as an event lost
+- Confirmed by the owner on 2026-12-22 (`clarify`): the publishing request does not wait
+  for a module event's reaction, and no order between the answer and the reaction is guaranteed.
+  So when the Orders module's reaction to a module event fails, the Catalog's change stands, the
+  calling service is still told it succeeded, and the failure is logged and not retried — a reaction that fails is the same loss as an event lost
   when the process stops, by another route.
 - Assumed: a confirmed order is left untouched when one of its products is discontinued — because
   confirmed is final.
@@ -325,8 +325,8 @@ process stops before the reaction runs
 succeeded, every one of the open orders stays open, the failure is logged, and nothing repairs
 them later. The reaction cancels all the open orders that carry the product with one plain save,
 or none of them. The
-owner accepted both losses: the event bus delivers a module event after the publishing request
-has answered, so neither a reaction that fails nor a process that stops can reach the calling
+owner accepted both losses: the publishing request does not wait for the reaction to a module
+event, so neither a reaction that fails nor a process that stops can reach the calling
 service
 
 ### AC-14 (US-01) — authorization, none by decision
@@ -486,6 +486,8 @@ Every measure counts something in the repository, because the skeleton has no us
   leaves the example and step 8 is closed as superseded. `docs/roadmap.md` is updated when this
   feature ships. — owner: Eugene Potashkin
 - [x] Does the event bus deliver a module event after the publishing request has answered, or
-  before it answers? **Resolved 2026-12-22 (`clarify`): after**, as the production service does.
+  before it answers? **Resolved 2026-12-22 (`clarify`): the request does not wait.** Wording
+  corrected during `implement`: the reaction runs outside the request, and it can start before the
+  answer is sent.
   AC-13, AC-13b and the §6 row "Time for open orders to follow a discontinued product" are
   written for that answer. — owner: Eugene Potashkin

@@ -26,7 +26,7 @@
 | T16 | Prove both crossings and the migration pass end to end through the host | tests | Eugene Potashkin | M | T9, T13 | done | COMMIT |
 | T17 | Count database round trips for every command and publish the latency figures | tests | Eugene Potashkin | M | T7, T9, T12 | done | COMMIT |
 | T18 | Rewrite AGENTS.md and the rule files to describe the two modules | docs | Eugene Potashkin | M | T9, T13, T15 | done | COMMIT |
-| T19 | Write the Catalog and Orders READMEs and mark the old spec superseded | docs | Eugene Potashkin | S | T9, T13 | todo | — |
+| T19 | Write the Catalog and Orders READMEs and mark the old spec superseded | docs | Eugene Potashkin | S | T9, T13 | done | COMMIT |
 | T20 | Fail the build when a retired term reappears | tests | Eugene Potashkin | S | T13, T15, T18, T19 | todo | — |
 
 **Total:** 20 tasks, ~11.75 person-days (S = a quarter day, M = half a day, L = one day).
