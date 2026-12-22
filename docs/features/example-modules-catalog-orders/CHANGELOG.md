@@ -28,6 +28,15 @@ crossed a module boundary before this change. See [spec](./spec.md) §1 and §2.
 - [ADR-0013](./adr/0013-forbid-cycles-among-module-contract-dependencies.md) — contract dependencies
   between modules form no cycle.
 
+**Also in this change:** The owner made these decisions after the review, on 2026-12-22.
+
+- **Service-to-service messaging left the skeleton.** The outbox table, RabbitMQ and the MassTransit
+  pins are removed, because nothing used them. The [roadmap](../../roadmap.md) drops steps 5 and 8.
+- **The `core` schema is removed.** It held no other table. The migration pass now runs the modules
+  only, so the part of AC-19 about the platform's tables no longer applies.
+- **The NuGet packages are on their latest stable versions.** MediatR stays pinned at 12.5.0, its last
+  free version ([ADR-0005](../../adr/0005-pin-free-library-versions.md)).
+
 **How to use:** The full contract is [openapi.yaml](./contracts/openapi.yaml).
 
 1. Add a product: `POST /api/v1/products` with `{"name": "Widget", "price": 19.99}`.
@@ -55,7 +64,11 @@ To write your own module, start from the [Catalog](../../../src/Modules/Catalog/
   holds the old Orders tables. No deployed database exists, so this concerns local databases only.
   For the local stack, `docker compose -f docker-compose.infrastructure.yml down -v` deletes the
   data of every local dependency, not only PostgreSQL.
-- **Feature flag / config:** none. No new external dependency.
+- **Migration failures:** the first target is now the first module, the Catalog. If it fails, the pass
+  stops and Orders does not migrate ([ADR-0006](../../adr/0006-migration-failure-policy.md)).
+- **Feature flag / config:** none. The service no longer reads the `RabbitMq` connection string, and
+  readiness no longer checks RabbitMQ. If the local stack still runs its container, add
+  `--remove-orphans` to the next `up` command.
 - **Security:** every endpoint of both modules is open to any caller, by decision
   ([ADR-0014](./adr/0014-open-every-catalog-endpoint-to-unauthenticated-callers.md)). Do not deploy the
   examples where an untrusted caller can reach them. The closed default for other endpoints is unchanged.
