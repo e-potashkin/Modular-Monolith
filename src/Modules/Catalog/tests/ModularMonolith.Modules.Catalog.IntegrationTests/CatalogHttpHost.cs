@@ -34,6 +34,9 @@ internal sealed class CatalogHttpHost : IAsyncDisposable
     /// <summary>Calls the module's endpoints over HTTP.</summary>
     public HttpClient Client { get; }
 
+    /// <summary>The host's services, for what another module reaches without going over HTTP.</summary>
+    public IServiceProvider Services => _app.Services;
+
     /// <summary>Starts the module.</summary>
     /// <param name="configureServices">Runs last, so a test can add to or replace a registration.</param>
     /// <returns>The started host.</returns>

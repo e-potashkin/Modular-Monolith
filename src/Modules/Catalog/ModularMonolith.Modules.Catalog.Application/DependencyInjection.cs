@@ -1,4 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
+using ModularMonolith.Modules.Catalog.Application.ProductCatalog;
+using ModularMonolith.Modules.Catalog.Contracts;
 
 namespace ModularMonolith.Modules.Catalog.Application;
 
@@ -17,6 +19,9 @@ public static class DependencyInjection
         public IServiceCollection AddApplication()
         {
             ArgumentNullException.ThrowIfNull(services);
+
+            // The contract another module asks. Scoped, because it reads through the request's context.
+            services.AddScoped<IProductCatalog, ProductCatalogReader>();
 
             return services;
         }

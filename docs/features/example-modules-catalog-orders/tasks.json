@@ -176,7 +176,7 @@
         "src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.UnitTests/ProductVerdictTests.cs"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t8-catalog-service-contract.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T9",

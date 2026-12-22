@@ -9,8 +9,8 @@ files_hint: ["src/Modules/Catalog/ModularMonolith.Modules.Catalog.Contracts", "s
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T8 — Publish the Catalog contracts and answer one verdict per product
@@ -102,12 +102,12 @@ Internal — no API surface. The surface is the module-to-module contract in `Mo
 
 ## Checklist
 
-- [ ] Add `IProductCatalog` with `Task<IReadOnlyList<ProductVerdict>> GetVerdictsAsync(IReadOnlyCollection<Guid> productIds, CancellationToken)` — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Contracts/`
-- [ ] Add `ProductVerdict` so that a caller cannot read a price from a refused product: three cases — can be ordered with its price, not held, discontinued — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Contracts/`
-- [ ] Add the record `ProductDiscontinuedModuleEvent(Guid ProductId)` — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Contracts/`. T9 publishes it and T13 handles it
-- [ ] Implement `IProductCatalog` as one untracked query over the requested identifiers; return one verdict for each requested identifier, in request order — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/ProductCatalog/`
-- [ ] Reference `Catalog.Contracts` from `Catalog.Application` and register the implementation as scoped — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/`
-- [ ] Write the tests — `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests/ProductCatalogTests.cs`, `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.UnitTests/ProductVerdictTests.cs`
+- [x] Add `IProductCatalog` with `Task<IReadOnlyList<ProductVerdict>> GetVerdictsAsync(IReadOnlyCollection<Guid> productIds, CancellationToken)` — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Contracts/`
+- [x] Add `ProductVerdict` so that a caller cannot read a price from a refused product: three cases — can be ordered with its price, not held, discontinued — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Contracts/`
+- [x] Add the record `ProductDiscontinuedModuleEvent(Guid ProductId)` — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Contracts/`. T9 publishes it and T13 handles it
+- [x] Implement `IProductCatalog` as one untracked query over the requested identifiers; return one verdict for each requested identifier, in request order — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/ProductCatalog/`
+- [x] Reference `Catalog.Contracts` from `Catalog.Application` and register the implementation as scoped — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/`
+- [x] Write the tests — `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests/ProductCatalogTests.cs`, `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.UnitTests/ProductVerdictTests.cs`
 
 ## Edge cases
 
@@ -122,9 +122,9 @@ Internal — no API surface. The surface is the module-to-module contract in `Mo
 
 ## Definition of Done
 
-- [ ] an integration test over active, discontinued and unknown identifiers asserts the three distinct verdicts
-- [ ] a round-trip test asserts one database command for the whole set
-- [ ] `Catalog.Contracts` has zero project references and no reference to MediatR or EF Core
-- [ ] the boundary suite passes
-- [ ] every Hard Rule inlined above still holds
-- [ ] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] an integration test over active, discontinued and unknown identifiers asserts the three distinct verdicts
+- [x] a round-trip test asserts one database command for the whole set
+- [x] `Catalog.Contracts` has zero project references and no reference to MediatR or EF Core
+- [x] the boundary suite passes
+- [x] every Hard Rule inlined above still holds
+- [x] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
