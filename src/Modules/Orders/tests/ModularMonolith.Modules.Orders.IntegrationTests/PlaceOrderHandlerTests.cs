@@ -1,3 +1,4 @@
+using ModularMonolith.Modules.Catalog.Contracts;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
@@ -9,8 +10,8 @@ namespace ModularMonolith.Modules.Orders.IntegrationTests;
 [NotInParallel(nameof(OrdersDatabase))]
 public sealed class PlaceOrderHandlerTests
 {
-    private static readonly OrderLine First = new(Guid.Parse("11111111-aaaa-4aaa-8aaa-000000000001"), 2);
-    private static readonly OrderLine Second = new(Guid.Parse("11111111-aaaa-4aaa-8aaa-000000000002"), 5);
+    private static readonly OrderLine First = new(Guid.Parse("11111111-aaaa-4aaa-8aaa-000000000001"), 2, FakeProductCatalog.Price);
+    private static readonly OrderLine Second = new(Guid.Parse("11111111-aaaa-4aaa-8aaa-000000000002"), 5, FakeProductCatalog.Price);
 
     [Before(Test)]
     public async Task ResetAsync(CancellationToken cancellationToken) =>
@@ -30,22 +31,6 @@ public sealed class PlaceOrderHandlerTests
         await Assert.That(stored.PlacedOn.ToUnixTimeMilliseconds()).IsEqualTo(PlaceOrderHarness.Now.ToUnixTimeMilliseconds());
         await Assert.That(stored.Status).IsEqualTo(OrderStatus.Placed);
         await Assert.That(stored.Lines).IsEquivalentTo([First, Second]);
-    }
-
-    [Test]
-    public async Task Product_identifiers_are_recorded_as_given_and_resolved_against_nothing(CancellationToken cancellationToken)
-    {
-        OrdersDatabase.SkipIfUnavailable();
-        await using var harness = PlaceOrderHarness.Create();
-
-        // Not version 7, and naming nothing this service holds: the module has no product data to check.
-        OrderLine[] lines = [new(Guid.NewGuid(), 4), new(Guid.NewGuid(), 9)];
-
-        var result = await harness.PlaceAsync(lines, cancellationToken);
-
-        var stored = (await PlaceOrderHarness.StoredAsync(cancellationToken)).Single();
-        await Assert.That(result.IsError).IsFalse();
-        await Assert.That(stored.Lines).IsEquivalentTo(lines);
     }
 
     [Test]
@@ -78,5 +63,22 @@ public sealed class PlaceOrderHandlerTests
 
         await Assert.That((await PlaceOrderHarness.StoredAsync(cancellationToken)).Select(order => order.Id))
             .IsEquivalentTo([first.Value, second.Value]);
+    }
+
+    /// <summary>AC-08: one product that cannot be ordered refuses the whole order.</summary>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task A_refused_product_stores_nothing_and_raises_nothing(CancellationToken cancellationToken)
+    {
+        OrdersDatabase.SkipIfUnavailable();
+        await using var harness = PlaceOrderHarness.Create();
+        harness.Catalog.Answer(new ProductVerdict.Discontinued(Second.ProductId));
+
+        var result = await harness.PlaceAsync([First, Second], cancellationToken);
+
+        await Assert.That(result.FirstError.Code).IsEqualTo("Orders.ProductsCannotBeOrdered");
+        await Assert.That(await PlaceOrderHarness.StoredAsync(cancellationToken)).IsEmpty();
+        await Assert.That(harness.Probe.Calls).IsEmpty();
     }
 }

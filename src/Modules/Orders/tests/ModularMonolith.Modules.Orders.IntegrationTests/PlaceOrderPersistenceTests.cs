@@ -27,7 +27,7 @@ public sealed class PlaceOrderPersistenceTests
         // as the host does and places through the mediator rather than constructing the handler.
         await using var harness = PlaceOrderHarness.Create();
         var placedOn = PlaceOrderHarness.Now;
-        var line = new OrderLine(Guid.CreateVersion7(), 3);
+        var line = new OrderLine(Guid.CreateVersion7(), 3, FakeProductCatalog.Price);
 
         var result = await harness.PlaceAsync([line], cancellationToken);
 

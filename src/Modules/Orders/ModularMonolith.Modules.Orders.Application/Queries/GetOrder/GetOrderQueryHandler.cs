@@ -24,7 +24,7 @@ public sealed class GetOrderQueryHandler(IRepository<Order> repository)
                 order.Status,
                 order.PlacedOn,
                 Lines = order.Lines
-                    .Select(line => new OrderLineDetails(line.ProductId, line.Quantity))
+                    .Select(line => new OrderLineDetails(line.ProductId, line.Quantity, line.Price))
                     .ToList(),
             })
             .FirstOrDefaultAsync(cancellationToken);

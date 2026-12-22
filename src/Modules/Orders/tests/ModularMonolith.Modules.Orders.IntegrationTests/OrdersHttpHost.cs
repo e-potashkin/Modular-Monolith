@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using ModularMonolith.Modules.Catalog.Contracts;
 using ModularMonolith.Modules.Orders.Api;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 using ModularMonolith.SharedKernel.Api.Modules;
@@ -50,6 +51,7 @@ internal sealed class OrdersHttpHost : IAsyncDisposable
 
         builder.Services.AddSharedApplication(typeof(PlaceOrderCommand).Assembly);
         builder.Services.AddModules(builder.Configuration, typeof(OrdersModule).Assembly);
+        builder.Services.AddSingleton<IProductCatalog>(new FakeProductCatalog());
         builder.Services.AddAuthorization();
 
         var app = builder.Build();

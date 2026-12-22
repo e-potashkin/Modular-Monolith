@@ -1,18 +1,16 @@
 using FluentValidation.Results;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
-using ModularMonolith.Modules.Orders.Domain.Entities;
-using ModularMonolith.Modules.Orders.Domain.Errors;
 
 namespace ModularMonolith.Modules.Orders.UnitTests;
 
 public sealed class PlaceOrderCommandValidatorTests
 {
-    private static ValidationResult Validate(params OrderLine[] lines) =>
+    private static ValidationResult Validate(params PlaceOrderLine[] lines) =>
         new PlaceOrderCommandValidator().Validate(new PlaceOrderCommand(lines));
 
-    private static OrderLine Line(int quantity = 1) => new(Guid.CreateVersion7(), quantity);
+    private static PlaceOrderLine Line(int quantity = 1) => new(Guid.CreateVersion7(), quantity);
 
-    private static OrderLine[] Lines(int count) =>
+    private static PlaceOrderLine[] Lines(int count) =>
         [.. Enumerable.Range(0, count).Select(_ => Line())];
 
     [Test]
@@ -91,7 +89,7 @@ public sealed class PlaceOrderCommandValidatorTests
     {
         var repeated = Guid.CreateVersion7();
 
-        var result = Validate(new OrderLine(repeated, 1), new OrderLine(repeated, 2));
+        var result = Validate(new PlaceOrderLine(repeated, 1), new PlaceOrderLine(repeated, 2));
 
         await Assert.That(result.IsValid).IsFalse();
         var failure = result.Errors.Single(error => error.PropertyName == "Lines");
@@ -108,10 +106,10 @@ public sealed class PlaceOrderCommandValidatorTests
         var repeated = Guid.CreateVersion7();
 
         var result = Validate(
-            new OrderLine(repeated, 1),
+            new PlaceOrderLine(repeated, 1),
             Line(),
-            new OrderLine(repeated, 2),
-            new OrderLine(repeated, 3));
+            new PlaceOrderLine(repeated, 2),
+            new PlaceOrderLine(repeated, 3));
 
         await Assert.That(result.IsValid).IsFalse();
         await Assert.That(result.Errors.Any(error => error.ErrorMessage.Contains(repeated.ToString()))).IsTrue();
@@ -124,10 +122,10 @@ public sealed class PlaceOrderCommandValidatorTests
         var second = Guid.CreateVersion7();
 
         var result = Validate(
-            new OrderLine(first, 1),
-            new OrderLine(first, 1),
-            new OrderLine(second, 1),
-            new OrderLine(second, 1));
+            new PlaceOrderLine(first, 1),
+            new PlaceOrderLine(first, 1),
+            new PlaceOrderLine(second, 1),
+            new PlaceOrderLine(second, 1));
 
         var messages = string.Join(' ', result.Errors.Select(error => error.ErrorMessage));
         await Assert.That(messages).Contains(first.ToString());
@@ -148,8 +146,8 @@ public sealed class PlaceOrderCommandValidatorTests
         var repeated = Guid.CreateVersion7();
 
         var result = Validate(
-            new OrderLine(repeated, 0),
-            new OrderLine(repeated, 10001));
+            new PlaceOrderLine(repeated, 0),
+            new PlaceOrderLine(repeated, 10001));
 
         var properties = result.Errors.Select(error => error.PropertyName).ToArray();
         await Assert.That(properties).Contains("Lines[0].Quantity");

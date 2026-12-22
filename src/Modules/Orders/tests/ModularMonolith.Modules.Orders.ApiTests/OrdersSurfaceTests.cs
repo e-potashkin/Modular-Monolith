@@ -110,15 +110,16 @@ public sealed class OrdersSurfaceTests
     }
 
     [Test]
-    public async Task The_read_response_line_record_carries_a_product_and_a_quantity()
+    public async Task The_read_response_line_record_carries_a_product_a_quantity_and_a_price()
     {
         var line = WireAssembly.GetType($"{WireNamespace}.Responses.OrderLineResponse");
 
         await Assert.That(line).IsNotNull();
         var properties = line!.GetProperties().ToDictionary(p => p.Name, p => p.PropertyType);
-        await Assert.That(properties.Keys.Order().ToArray()).IsEquivalentTo(new[] { "ProductId", "Quantity" });
+        await Assert.That(properties.Keys.Order().ToArray()).IsEquivalentTo(new[] { "Price", "ProductId", "Quantity" });
         await Assert.That(properties["ProductId"]).IsEqualTo(typeof(Guid));
         await Assert.That(properties["Quantity"]).IsEqualTo(typeof(int));
+        await Assert.That(properties["Price"]).IsEqualTo(typeof(decimal));
     }
 
     private static IEnumerable<MethodInfo> Actions() =>

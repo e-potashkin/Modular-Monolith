@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ModularMonolith.Modules.Orders.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(OrdersDbContext))]
-[Migration("20261222063641_InitialCreate")]
-partial class _20261222063641_InitialCreate
+[Migration("20261222065540_InitialCreate")]
+partial class _20261222065540_InitialCreate
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -52,10 +52,15 @@ partial class _20261222063641_InitialCreate
                         b1.Property<Guid>("ProductId")
                             .HasColumnType("uuid");
 
+                        b1.Property<decimal>("Price")
+                            .HasColumnType("numeric");
+
                         b1.Property<int>("Quantity")
                             .HasColumnType("integer");
 
                         b1.HasKey("OrderId", "ProductId");
+
+                        b1.HasIndex("ProductId");
 
                         b1.ToTable("order_lines", "orders");
 

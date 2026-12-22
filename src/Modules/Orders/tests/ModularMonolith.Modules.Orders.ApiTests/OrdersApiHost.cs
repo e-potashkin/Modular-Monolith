@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using MockQueryable;
+using ModularMonolith.Modules.Catalog.Contracts;
 using ModularMonolith.Modules.Orders.Api;
 using ModularMonolith.Modules.Orders.Api.Controllers.V1;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
@@ -24,12 +25,13 @@ internal sealed class OrdersApiHost : IAsyncDisposable
 {
     private readonly WebApplication _app;
 
-    private OrdersApiHost(WebApplication app, HttpClient client, IRepository<Order> repository, IUnitOfWork unitOfWork)
+    private OrdersApiHost(WebApplication app, HttpClient client, IRepository<Order> repository, IUnitOfWork unitOfWork, FakeProductCatalog catalog)
     {
         _app = app;
         Client = client;
         Repository = repository;
         UnitOfWork = unitOfWork;
+        Catalog = catalog;
     }
 
     /// <summary>Calls the module's endpoints.</summary>
@@ -40,6 +42,9 @@ internal sealed class OrdersApiHost : IAsyncDisposable
 
     /// <summary>The substitute the handlers commit through.</summary>
     public IUnitOfWork UnitOfWork { get; }
+
+    /// <summary>The Catalog the placement handler asks.</summary>
+    public FakeProductCatalog Catalog { get; }
 
     /// <summary>Starts the module in memory.</summary>
     /// <param name="withAuthenticationScheme">
@@ -67,6 +72,8 @@ internal sealed class OrdersApiHost : IAsyncDisposable
         builder.Services.AddScoped(_ => repository);
         var unitOfWork = Substitute.For<IUnitOfWork>();
         builder.Services.AddScoped(_ => unitOfWork);
+        var catalog = new FakeProductCatalog();
+        builder.Services.AddSingleton<IProductCatalog>(catalog);
         builder.Services.AddApi();
         builder.Services.AddControllers()
             .AddApplicationPart(typeof(OrdersController).Assembly)
@@ -93,7 +100,7 @@ internal sealed class OrdersApiHost : IAsyncDisposable
 
             await app.StartAsync();
 
-            return new OrdersApiHost(app, app.GetTestClient(), repository, unitOfWork);
+            return new OrdersApiHost(app, app.GetTestClient(), repository, unitOfWork, catalog);
         }
         catch
         {

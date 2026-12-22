@@ -9,8 +9,8 @@ files_hint: ["src/Modules/Orders/ModularMonolith.Modules.Orders.Domain", "src/Mo
 owner: "Eugene Potashkin"
 estimate: "L"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T12 — Place an order through the Catalog's service contract with a price snapshot on each line
@@ -150,14 +150,14 @@ Regenerate the one `InitialCreate` migration and compare it with the staged pair
 
 ## Checklist
 
-- [ ] Reference `Catalog.Contracts` from `Orders.Application`, and nothing else of the Catalog — `src/Modules/Orders/ModularMonolith.Modules.Orders.Application/ModularMonolith.Modules.Orders.Application.csproj`
-- [ ] Give `OrderLine` a `Price`; make the factory `Order.Place(lines, placedOn)` return the `Order` directly and check nothing — `src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Entities/`
-- [ ] Move every shape rule to `PlaceOrderCommandValidator`: at least one line, at most 100, quantity 1 to 10,000, no product on two lines — `src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/PlaceOrder/`
-- [ ] Rewrite `PlaceOrderCommandHandler` flat, at most 60 lines: one `GetVerdictsAsync` call for all the products; when any verdict refuses, return `OrderErrors.ProductsCannotBeOrdered` with every refused product and its reason in the error metadata; otherwise build the lines with the verdict prices, add, one `SaveChangesAsync`
-- [ ] Add `ProductsCannotBeOrdered` (Conflict, code `Orders.ProductsCannotBeOrdered`, metadata key `products`) — `src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Errors/OrderErrors.cs`. `ApiController` already copies error metadata into the `ProblemDetails` extensions; map no status code in the module
-- [ ] Map `Price` and the index on `ProductId`; delete and regenerate `InitialCreate`; compare with the staged pair — `src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/Persistence/`
-- [ ] Add `price` to the read model and to `OrderLineResponse` — `src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Queries/GetOrder/`, `shared/ModularMonolith.Contracts/Orders/`
-- [ ] Rewrite the tests with a fake `IProductCatalog`; add `OrderFixtures.Placed`, `Confirmed`, `Cancelled` with priced lines — `src/Modules/Orders/tests/ModularMonolith.Modules.Orders.*`
+- [x] Reference `Catalog.Contracts` from `Orders.Application`, and nothing else of the Catalog — `src/Modules/Orders/ModularMonolith.Modules.Orders.Application/ModularMonolith.Modules.Orders.Application.csproj`
+- [x] Give `OrderLine` a `Price`; make the factory `Order.Place(lines, placedOn)` return the `Order` directly and check nothing — `src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Entities/`
+- [x] Move every shape rule to `PlaceOrderCommandValidator`: at least one line, at most 100, quantity 1 to 10,000, no product on two lines — `src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/PlaceOrder/`
+- [x] Rewrite `PlaceOrderCommandHandler` flat, at most 60 lines: one `GetVerdictsAsync` call for all the products; when any verdict refuses, return `OrderErrors.ProductsCannotBeOrdered` with every refused product and its reason in the error metadata; otherwise build the lines with the verdict prices, add, one `SaveChangesAsync`
+- [x] Add `ProductsCannotBeOrdered` (Conflict, code `Orders.ProductsCannotBeOrdered`, metadata key `products`) — `src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Errors/OrderErrors.cs`. `ApiController` already copies error metadata into the `ProblemDetails` extensions; map no status code in the module
+- [x] Map `Price` and the index on `ProductId`; delete and regenerate `InitialCreate`; compare with the staged pair — `src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/Persistence/`
+- [x] Add `price` to the read model and to `OrderLineResponse` — `src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Queries/GetOrder/`, `shared/ModularMonolith.Contracts/Orders/`
+- [x] Rewrite the tests with a fake `IProductCatalog`; add `OrderFixtures.Placed`, `Confirmed`, `Cancelled` with priced lines — `src/Modules/Orders/tests/ModularMonolith.Modules.Orders.*`
 
 ## Edge cases
 
@@ -173,11 +173,11 @@ Regenerate the one `InitialCreate` migration and compare it with the staged pair
 
 ## Definition of Done
 
-- [ ] `PlaceOrderCommandHandler.cs` is at most 60 lines, with no base class and no catch
-- [ ] a test with a fake `IProductCatalog` asserts one call for all the products
-- [ ] validator tests cover each AC-07 rule and its boundary values
-- [ ] a test over a mixed order asserts the 409 body lists every refused product with `notHeld` or `discontinued`
-- [ ] the round-trip test fails on a third round trip; the migration matches the staged pair; the migration test applies and reverts with 0 failures
-- [ ] `Orders.Application` references `Catalog.Contracts` and no other Catalog project; the boundary suite passes
-- [ ] every Hard Rule inlined above still holds
-- [ ] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] `PlaceOrderCommandHandler.cs` is at most 60 lines, with no base class and no catch
+- [x] a test with a fake `IProductCatalog` asserts one call for all the products
+- [x] validator tests cover each AC-07 rule and its boundary values
+- [x] a test over a mixed order asserts the 409 body lists every refused product with `notHeld` or `discontinued`
+- [x] the round-trip test fails on a third round trip; the migration matches the staged pair; the migration test applies and reverts with 0 failures
+- [x] `Orders.Application` references `Catalog.Contracts` and no other Catalog project; the boundary suite passes
+- [x] every Hard Rule inlined above still holds
+- [x] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

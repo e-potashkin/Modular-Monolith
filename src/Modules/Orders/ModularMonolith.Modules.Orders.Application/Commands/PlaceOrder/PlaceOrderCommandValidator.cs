@@ -1,5 +1,4 @@
 using FluentValidation;
-using ModularMonolith.Modules.Orders.Domain.Errors;
 
 namespace ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 
@@ -16,18 +15,10 @@ public sealed class PlaceOrderCommandValidator : AbstractValidator<PlaceOrderCom
     /// <summary>Declares the rules.</summary>
     public PlaceOrderCommandValidator()
     {
-        // Each rule carries its own message, because each is a separate failure the caller can
-        // meet on its own — and the contract publishes what the caller receives, so a message the
-        // validator does not produce is a contract the service cannot honour. Where the catalog
-        // already names the failure, the message is its description rather than a second copy of
-        // the sentence, so that one code never carries two descriptions.
+        // Each rule carries its own message, because the contract publishes what the caller receives.
         RuleFor(command => command.Lines)
             .NotEmpty()
-
-            // AC-03 names this message and the contract publishes it as its worked example. Without
-            // it the caller gets FluentValidation's default, and the `WithMessage` below binds to
-            // the `Must` that precedes it, never to this rule.
-            .WithMessage(OrderErrors.NoLines.Description)
+            .WithMessage("An order needs at least one order line.")
             .Must(lines => lines is null || lines.Count <= MaxLines)
             .WithMessage($"An order carries at most {MaxLines} order lines.");
 
@@ -51,10 +42,8 @@ public sealed class PlaceOrderCommandValidator : AbstractValidator<PlaceOrderCom
 
                 foreach (var productId in repeated)
                 {
-                    // The catalog's wording, not one of this validator's own. The validator answers
-                    // before the handler, so this is the only sentence a caller ever reads for
-                    // AC-02b — and it is the sentence `openapi.yaml` publishes.
-                    context.AddFailure(OrderErrors.DuplicateProductFor(productId).Description);
+                    // The message names the product: the validation behaviour keeps no other detail.
+                    context.AddFailure($"The product {productId} is named on more than one line.");
                 }
             });
     }

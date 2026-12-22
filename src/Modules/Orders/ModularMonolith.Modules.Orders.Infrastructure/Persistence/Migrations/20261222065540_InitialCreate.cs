@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace ModularMonolith.Modules.Orders.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261222063641_InitialCreate : Migration
+public partial class _20261222065540_InitialCreate : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -35,7 +35,8 @@ public partial class _20261222063641_InitialCreate : Migration
             {
                 ProductId = table.Column<Guid>(type: "uuid", nullable: false),
                 OrderId = table.Column<Guid>(type: "uuid", nullable: false),
-                Quantity = table.Column<int>(type: "integer", nullable: false)
+                Quantity = table.Column<int>(type: "integer", nullable: false),
+                Price = table.Column<decimal>(type: "numeric", nullable: false)
             },
             constraints: table =>
             {
@@ -48,6 +49,12 @@ public partial class _20261222063641_InitialCreate : Migration
                     principalColumn: "Id",
                     onDelete: ReferentialAction.Cascade);
             });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_order_lines_ProductId",
+            schema: "orders",
+            table: "order_lines",
+            column: "ProductId");
     }
 
     /// <inheritdoc />

@@ -1,7 +1,6 @@
 using System.Text.RegularExpressions;
 using FluentValidation.Results;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
-using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Errors;
 
 namespace ModularMonolith.Modules.Orders.UnitTests;
@@ -14,17 +13,13 @@ namespace ModularMonolith.Modules.Orders.UnitTests;
 /// </summary>
 public sealed partial class ContractFidelityTests
 {
-    /// <summary>The contract is ahead of the code by one error, until placement asks the Catalog.</summary>
-    private const string NotBuiltYet = "Orders.ProductsCannotBeOrdered";
-
     [Test]
     public async Task Every_error_the_contract_publishes_for_orders_is_in_the_catalog_word_for_word()
     {
         // The contract covers both example modules, so the code says whose error an example is.
         var published = ProblemExample().Matches(Contract())
             .Select(match => (Code: match.Groups["code"].Value, Title: match.Groups["title"].Value))
-            .Where(example => example.Code.StartsWith("Orders.", StringComparison.Ordinal)
-                && example.Code != NotBuiltYet)
+            .Where(example => example.Code.StartsWith("Orders.", StringComparison.Ordinal))
             .Distinct()
             .ToArray();
 
@@ -72,10 +67,10 @@ public sealed partial class ContractFidelityTests
         PlaceOrderCommand[] invalid =
         [
             new([]),
-            new([new OrderLine(product, 0)]),
-            new([new OrderLine(product, 10_001)]),
-            new([.. Enumerable.Range(0, 101).Select(_ => new OrderLine(Guid.CreateVersion7(), 1))]),
-            new([new OrderLine(product, 1), new OrderLine(product, 2)]),
+            new([new PlaceOrderLine(product, 0)]),
+            new([new PlaceOrderLine(product, 10_001)]),
+            new([.. Enumerable.Range(0, 101).Select(_ => new PlaceOrderLine(Guid.CreateVersion7(), 1))]),
+            new([new PlaceOrderLine(product, 1), new PlaceOrderLine(product, 2)]),
         ];
 
         return [.. invalid

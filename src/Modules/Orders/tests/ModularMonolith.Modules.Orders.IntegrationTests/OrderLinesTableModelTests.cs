@@ -64,7 +64,7 @@ public sealed class OrderLinesTableModelTests
 
         await Assert.That(entity).IsNotNull();
 
-        foreach (var name in new[] { "OrderId", nameof(OrderLine.ProductId), nameof(OrderLine.Quantity) })
+        foreach (var name in new[] { "OrderId", nameof(OrderLine.ProductId), nameof(OrderLine.Quantity), nameof(OrderLine.Price) })
         {
             var property = entity!.FindProperty(name);
 
@@ -75,7 +75,7 @@ public sealed class OrderLinesTableModelTests
     }
 
     [Test]
-    public async Task Foreign_key_to_the_order_cascades_and_needs_no_second_index()
+    public async Task Foreign_key_to_the_order_cascades_and_only_the_product_has_an_index()
     {
         var entity = FindLine();
 
@@ -86,7 +86,7 @@ public sealed class OrderLinesTableModelTests
         await Assert.That(foreignKey).IsNotNull();
         await Assert.That(foreignKey!.DeleteBehavior).IsEqualTo(DeleteBehavior.Cascade);
         await Assert.That(foreignKey.Properties.Select(property => property.Name)).IsEquivalentTo(["OrderId"]);
-        await Assert.That(entity.GetIndexes()).IsEmpty();
+        await Assert.That(entity.GetIndexes().Single().GetDatabaseName()).IsEqualTo("IX_order_lines_ProductId");
     }
 
     private static IEntityType? FindLine()

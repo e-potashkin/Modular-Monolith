@@ -2,10 +2,12 @@ using ErrorOr;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using MockQueryable;
+using ModularMonolith.Modules.Catalog.Contracts;
 using ModularMonolith.Modules.Orders.Application;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 using ModularMonolith.Modules.Orders.Application.Common;
 using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Domain.Errors;
 using ModularMonolith.SharedKernel.Application;
 using ModularMonolith.SharedKernel.Application.Persistence;
 
@@ -15,12 +17,12 @@ public sealed class PlaceOrderTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 27, 10, 15, 0, TimeSpan.Zero);
 
-    private static readonly OrderLine[] OneLine = [new OrderLine(Guid.CreateVersion7(), 1)];
+    private static readonly PlaceOrderLine[] OneLine = [new(Guid.CreateVersion7(), 1)];
 
     [Test]
     public async Task Valid_command_returns_the_new_identifier_and_stores_a_v7_aggregate(CancellationToken cancellationToken)
     {
-        var (sender, repository, unitOfWork) = Build();
+        var (sender, repository, unitOfWork, catalog) = Build();
 
         ErrorOr<Guid> result = await sender.Send(new PlaceOrderCommand(OneLine), cancellationToken);
 
@@ -28,7 +30,7 @@ public sealed class PlaceOrderTests
         var stored = repository.Added.Single();
         await Assert.That(result.Value).IsEqualTo(stored.Id);
         await Assert.That(stored.Id.Version).IsEqualTo(7);
-        await Assert.That(stored.Lines).IsEquivalentTo(OneLine);
+        await Assert.That(stored.Lines).IsEquivalentTo([new OrderLine(OneLine[0].ProductId, 1, FakeProductCatalog.Price)]);
         await Assert.That(stored.PlacedOn).IsEqualTo(Now);
         await Assert.That(unitOfWork.Saves).IsEqualTo(1);
     }
@@ -36,7 +38,7 @@ public sealed class PlaceOrderTests
     [Test]
     public async Task An_invalid_command_returns_a_validation_error_and_stores_nothing(CancellationToken cancellationToken)
     {
-        var (sender, repository, unitOfWork) = Build();
+        var (sender, repository, unitOfWork, catalog) = Build();
 
         ErrorOr<Guid> result = await sender.Send(new PlaceOrderCommand([]), cancellationToken);
 
@@ -44,12 +46,57 @@ public sealed class PlaceOrderTests
         await Assert.That(result.FirstError.Type).IsEqualTo(ErrorType.Validation);
         await Assert.That(repository.Added.Count).IsEqualTo(0);
         await Assert.That(unitOfWork.Saves).IsEqualTo(0);
+        await Assert.That(catalog.Questions).IsEmpty();
     }
 
-    private static (ISender Sender, FakeRepository Repository, FakeUnitOfWork UnitOfWork) Build()
+    /// <summary>AC-08: the Catalog is asked once about all the products, and each line keeps its price.</summary>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task The_catalog_is_asked_once_and_each_line_stores_the_price_it_answered(CancellationToken cancellationToken)
+    {
+        var (sender, repository, _, catalog) = Build();
+        PlaceOrderLine[] lines = [new(Guid.CreateVersion7(), 2), new(Guid.CreateVersion7(), 5)];
+        catalog.Answer(new ProductVerdict.CanBeOrdered(lines[0].ProductId, 19.99m));
+        catalog.Answer(new ProductVerdict.CanBeOrdered(lines[1].ProductId, 5m));
+
+        await sender.Send(new PlaceOrderCommand(lines), cancellationToken);
+
+        await Assert.That(catalog.Questions.Single()).IsEquivalentTo(lines.Select(line => line.ProductId));
+        await Assert.That(repository.Added.Single().Lines).IsEquivalentTo(
+        [
+            new OrderLine(lines[0].ProductId, 2, 19.99m),
+            new OrderLine(lines[1].ProductId, 5, 5m),
+        ]);
+    }
+
+    [Test]
+    public async Task An_order_with_refused_products_names_each_with_its_reason_and_stores_nothing(CancellationToken cancellationToken)
+    {
+        var (sender, repository, unitOfWork, catalog) = Build();
+        var (held, unknown, discontinued) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
+        catalog.Answer(new ProductVerdict.NotHeld(unknown));
+        catalog.Answer(new ProductVerdict.Discontinued(discontinued));
+
+        var result = await sender.Send(
+            new PlaceOrderCommand([new(held, 1), new(unknown, 1), new(discontinued, 1)]),
+            cancellationToken);
+
+        await Assert.That(result.FirstError.Code).IsEqualTo(OrderErrors.ProductsCannotBeOrdered.Code);
+        await Assert.That((IReadOnlyCollection<RefusedProduct>)result.FirstError.Metadata!["products"]).IsEquivalentTo(
+        [
+            new RefusedProduct(unknown, "notHeld"),
+            new RefusedProduct(discontinued, "discontinued"),
+        ]);
+        await Assert.That(repository.Added).IsEmpty();
+        await Assert.That(unitOfWork.Saves).IsEqualTo(0);
+    }
+
+    private static (ISender Sender, FakeRepository Repository, FakeUnitOfWork UnitOfWork, FakeProductCatalog Catalog) Build()
     {
         var repository = new FakeRepository();
         var unitOfWork = new FakeUnitOfWork();
+        var catalog = new FakeProductCatalog();
         var provider = new ServiceCollection()
             .AddLogging()
 
@@ -60,10 +107,11 @@ public sealed class PlaceOrderTests
             .AddApplication()
             .AddSingleton<IRepository<Order>>(repository)
             .AddSingleton<IUnitOfWork>(unitOfWork)
+            .AddSingleton<IProductCatalog>(catalog)
             .AddSingleton<TimeProvider>(new FixedTimeProvider(Now))
             .BuildServiceProvider();
 
-        return (provider.GetRequiredService<ISender>(), repository, unitOfWork);
+        return (provider.GetRequiredService<ISender>(), repository, unitOfWork, catalog);
     }
 
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider

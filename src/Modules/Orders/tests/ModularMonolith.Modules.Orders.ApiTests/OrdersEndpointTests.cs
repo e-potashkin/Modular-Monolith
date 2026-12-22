@@ -5,6 +5,7 @@ using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using MockQueryable;
 using ModularMonolith.Contracts.Orders.Requests;
+using ModularMonolith.Modules.Catalog.Contracts;
 using ModularMonolith.Modules.Orders.Application.Queries.GetOrder;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using NSubstitute;
@@ -23,8 +24,8 @@ public sealed class OrdersEndpointTests
 
     private static readonly OrderLine[] SeedLines =
     [
-        new(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000001"), 3),
-        new(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000002"), 1),
+        new(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000001"), 3, FakeProductCatalog.Price),
+        new(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000002"), 1, FakeProductCatalog.Price),
     ];
 
     [Test]
@@ -91,13 +92,38 @@ public sealed class OrdersEndpointTests
         host.Repository.DidNotReceive().Add(Arg.Any<Order>());
     }
 
+    /// <summary>AC-08 in the words of the contract: every refused product, each with its own reason.</summary>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task A_placement_with_products_that_cannot_be_ordered_answers_409_listing_each()
+    {
+        await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
+        var (held, unknown, discontinued) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
+        host.Catalog.Answer(new ProductVerdict.NotHeld(unknown));
+        host.Catalog.Answer(new ProductVerdict.Discontinued(discontinued));
+
+        var response = await host.Client.PostAsJsonAsync(
+            "api/v1/orders",
+            new PlaceOrderRequest([new(held, 1), new(discontinued, 1), new(unknown, 1)]));
+        var root = (await ReadAsync(response)).RootElement;
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
+        await Assert.That(root.GetProperty("code").GetString()).IsEqualTo("Orders.ProductsCannotBeOrdered");
+        await Assert.That(root.GetProperty("products").EnumerateArray().Select(product => product.GetRawText())).IsEquivalentTo(
+        [
+            $$"""{"productId":"{{discontinued}}","reason":"discontinued"}""",
+            $$"""{"productId":"{{unknown}}","reason":"notHeld"}""",
+        ]);
+        host.Repository.DidNotReceive().Add(Arg.Any<Order>());
+    }
+
     [Test]
     [Arguments("confirm")]
     [Arguments("cancel")]
     public async Task A_transition_answers_204_and_moves_the_order(string verb)
     {
         await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
-        var order = Order.Place(SeedLines, Moment).Value;
+        var order = Order.Place(SeedLines, Moment);
         host.Repository.GetByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
 
         var response = await host.Client.PostAsync($"api/v1/orders/{order.Id}/{verb}", content: null);
@@ -113,7 +139,7 @@ public sealed class OrdersEndpointTests
     public async Task A_transition_the_state_forbids_answers_409_with_its_code(string verb)
     {
         await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
-        var order = Order.Place(SeedLines, Moment).Value;
+        var order = Order.Place(SeedLines, Moment);
         order.Cancel(Moment);
         host.Repository.GetByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
 
@@ -148,7 +174,7 @@ public sealed class OrdersEndpointTests
     {
         // The host registers no JsonStringEnumConverter, so a string here is the application layer's.
         await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
-        var order = Order.Place(SeedLines, Moment).Value;
+        var order = Order.Place(SeedLines, Moment);
         if (status == OrderStatusWire.Confirmed)
         {
             order.Confirm(Moment);
@@ -174,6 +200,7 @@ public sealed class OrdersEndpointTests
         await Assert.That(lines.Length).IsEqualTo(2);
         await Assert.That(lines[0].GetProperty("productId").GetGuid()).IsEqualTo(SeedLines[0].ProductId);
         await Assert.That(lines[0].GetProperty("quantity").GetInt32()).IsEqualTo(3);
+        await Assert.That(lines[0].GetProperty("price").GetDecimal()).IsEqualTo(FakeProductCatalog.Price);
     }
 
     [Test]

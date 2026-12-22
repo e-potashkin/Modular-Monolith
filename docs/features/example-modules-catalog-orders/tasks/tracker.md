@@ -19,7 +19,7 @@
 | T9 | Discontinue a product and publish the module event from a domain-event handler | app | Eugene Potashkin | M | T1, T2, T6, T8 | done | COMMIT |
 | T10 | Remove the caller reference, the follow-up mark and the concurrency token from Orders | domain | Eugene Potashkin | L | T3 | done | COMMIT |
 | T11 | Return the refusal reason from Order.Confirm and Order.Cancel | domain | Eugene Potashkin | M | T10 | done | COMMIT |
-| T12 | Place an order through the Catalog's service contract with a price snapshot on each line | app | Eugene Potashkin | L | T8, T11 | todo | — |
+| T12 | Place an order through the Catalog's service contract with a price snapshot on each line | app | Eugene Potashkin | L | T8, T11 | done | COMMIT |
 | T13 | Cancel the open orders for a discontinued product in one save | app | Eugene Potashkin | M | T1, T12 | todo | — |
 | T14 | Forbid cycles among module contract dependencies in the boundary suite | tests | Eugene Potashkin | M | T3 | todo | — |
 | T15 | Rewrite the generator's sample to the flat shape | app | Eugene Potashkin | L | T2, T3 | done | COMMIT |

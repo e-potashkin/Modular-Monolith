@@ -284,7 +284,7 @@
         "docs/features/example-modules-catalog-orders/migrations/02_create_orders.down.sql"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t12-place-order-against-catalog.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T13",

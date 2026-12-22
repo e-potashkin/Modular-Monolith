@@ -16,7 +16,7 @@ partial class OrdersDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222063641_InitialCreate";
+    public override string LastMigrationId => "20261222065540_InitialCreate";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -54,10 +54,15 @@ partial class OrdersDbContextModelSnapshot : ModelSnapshot
                         b1.Property<Guid>("ProductId")
                             .HasColumnType("uuid");
 
+                        b1.Property<decimal>("Price")
+                            .HasColumnType("numeric");
+
                         b1.Property<int>("Quantity")
                             .HasColumnType("integer");
 
                         b1.HasKey("OrderId", "ProductId");
+
+                        b1.HasIndex("ProductId");
 
                         b1.ToTable("order_lines", "orders");
 

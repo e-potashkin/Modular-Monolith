@@ -32,30 +32,15 @@ public sealed class Order : AggregateRoot
     /// <summary>The lines the order carries. Mutation goes through the root.</summary>
     public IReadOnlyCollection<OrderLine> Lines => _lines;
 
-    /// <summary>Creates an order and records that it was placed.</summary>
-    /// <param name="lines">The lines the order carries. At least one is required.</param>
+    /// <summary>
+    /// Creates an order and records that it was placed. The factory checks nothing: the command's
+    /// validator guards the shape of the lines before this runs.
+    /// </summary>
+    /// <param name="lines">The lines the order carries.</param>
     /// <param name="placedOn">When the order was placed.</param>
-    /// <returns>The new order carrying an <see cref="OrderPlaced"/> event, or a validation error when there are no lines.</returns>
-    public static ErrorOr<Order> Place(IReadOnlyCollection<OrderLine> lines, DateTimeOffset placedOn)
+    /// <returns>The new order, carrying an <see cref="OrderPlaced"/> event.</returns>
+    public static Order Place(IReadOnlyCollection<OrderLine> lines, DateTimeOffset placedOn)
     {
-        if (lines.Count == 0)
-        {
-            return OrderErrors.NoLines;
-        }
-
-        var empty = lines.FirstOrDefault(line => line.Quantity < 1);
-        if (empty is not null)
-        {
-            return OrderErrors.QuantityNotPositiveFor(empty.ProductId);
-        }
-
-        // Every stored order holds at most one line per product, however it was built.
-        var repeated = lines.GroupBy(line => line.ProductId).FirstOrDefault(group => group.Count() > 1);
-        if (repeated is not null)
-        {
-            return OrderErrors.DuplicateProductFor(repeated.Key);
-        }
-
         var order = new Order(lines, placedOn);
 
         // The unit of work dispatches this after it commits; see DomainEventDispatchInterceptor.

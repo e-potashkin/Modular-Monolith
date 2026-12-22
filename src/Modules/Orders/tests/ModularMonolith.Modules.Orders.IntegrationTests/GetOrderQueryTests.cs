@@ -38,8 +38,8 @@ public sealed class GetOrderQueryTests
         await Assert.That(order.Id).IsEqualTo(id);
         await Assert.That(order.Status).IsEqualTo("placed");
         await Assert.That(order.PlacedOn).IsEqualTo(Earlier);
-        await Assert.That(order.Lines.Select(line => (line.ProductId, line.Quantity)).Order().ToArray())
-            .IsEquivalentTo(SeedLines.Select(line => (line.ProductId, line.Quantity)).Order().ToArray());
+        await Assert.That(order.Lines.Select(line => (line.ProductId, line.Quantity, line.Price)).Order().ToArray())
+            .IsEquivalentTo(SeedLines.Select(line => (line.ProductId, line.Quantity, line.Price)).Order().ToArray());
     }
 
     [Test]
@@ -130,16 +130,16 @@ public sealed class GetOrderQueryTests
     {
         OrdersDatabase.SkipIfUnavailable();
         await using var harness = PlaceOrderHarness.Create();
-        var lines = Enumerable.Range(1, 100).Select(n => new OrderLine(Guid.CreateVersion7(), n)).ToArray();
-        var order = Order.Place(lines, Earlier).Value;
+        var lines = Enumerable.Range(1, 100).Select(n => new OrderLine(Guid.CreateVersion7(), n, FakeProductCatalog.Price)).ToArray();
+        var order = Order.Place(lines, Earlier);
         await StoreAsync(order, cancellationToken);
 
         var result = await QueryAsync(harness, order.Id, cancellationToken);
 
         await Assert.That(result.IsError).IsFalse();
         await Assert.That(result.Value.Lines.Count).IsEqualTo(100);
-        await Assert.That(result.Value.Lines.Select(line => (line.ProductId, line.Quantity)).Order().ToArray())
-            .IsEquivalentTo(lines.Select(line => (line.ProductId, line.Quantity)).Order().ToArray());
+        await Assert.That(result.Value.Lines.Select(line => (line.ProductId, line.Quantity, line.Price)).Order().ToArray())
+            .IsEquivalentTo(lines.Select(line => (line.ProductId, line.Quantity, line.Price)).Order().ToArray());
     }
 
     [Test]
@@ -160,7 +160,7 @@ public sealed class GetOrderQueryTests
 
         // And every column the response does carry is read.
         var everything = string.Join('\n', selects);
-        foreach (var column in new[] { "Id", "PlacedOn", "Status", "ProductId", "Quantity" })
+        foreach (var column in new[] { "Id", "PlacedOn", "Status", "ProductId", "Quantity", "Price" })
         {
             await Assert.That(everything.Contains($"\"{column}\"", StringComparison.Ordinal)).IsTrue();
         }
@@ -213,7 +213,7 @@ public sealed class GetOrderQueryTests
             order.Id,
             order.Status,
             order.PlacedOn.UtcTicks,
-            string.Join(",", order.Lines.Select(line => $"{line.ProductId}:{line.Quantity}").Order()));
+            string.Join(",", order.Lines.Select(line => $"{line.ProductId}:{line.Quantity}:{line.Price}").Order()));
 
     private static List<string> CommandTexts(PlaceOrderHarness harness) =>
         harness.Logs.Entries.Where(entry => entry.Category == CommandCategory).Select(entry => entry.Everything).ToList();

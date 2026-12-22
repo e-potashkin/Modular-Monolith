@@ -28,13 +28,15 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
                 lines.WithOwner().HasForeignKey("OrderId");
                 lines.Property<Guid>("OrderId").IsRequired();
 
-                // Never generated. It is a key property of a Guid type, so EF's convention would
-                // make it value-generated on add, and its generator fires whenever the value is
-                // the CLR default — silently replacing the all-zero identifier an uninitialised
-                // caller sends. AC-11 records the product as given and resolves it against nothing.
+                // Never generated: EF's convention makes a Guid key property value-generated on add,
+                // and this identifier belongs to the Catalog.
                 lines.Property(line => line.ProductId).IsRequired().ValueGeneratedNever();
                 lines.Property(line => line.Quantity).IsRequired();
+                lines.Property(line => line.Price).IsRequired();
                 lines.HasKey("OrderId", nameof(OrderLine.ProductId));
+
+                // The primary key leads with OrderId, so it cannot serve a search by product.
+                lines.HasIndex(line => line.ProductId);
             });
     }
 }

@@ -5,7 +5,6 @@ using ModularMonolith.Modules.Orders.Application.Commands.CancelOrder;
 using ModularMonolith.Modules.Orders.Application.Commands.ConfirmOrder;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 using ModularMonolith.Modules.Orders.Application.Queries.GetOrder;
-using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.SharedKernel.Api.Controllers;
 
 namespace ModularMonolith.Modules.Orders.Api.Controllers.V1;
@@ -31,7 +30,7 @@ public sealed class OrdersController : ApiController
         PlaceOrderRequest request,
         CancellationToken cancellationToken)
     {
-        var lines = request.Lines?.Select(line => new OrderLine(line.ProductId, line.Quantity)).ToArray() ?? [];
+        var lines = request.Lines?.Select(line => new PlaceOrderLine(line.ProductId, line.Quantity)).ToArray() ?? [];
         var result = await Sender.Send(new PlaceOrderCommand(lines), cancellationToken);
 
         return result.Match<ActionResult<PlaceOrderResponse>>(
@@ -82,5 +81,5 @@ public sealed class OrdersController : ApiController
             order.Id,
             order.Status,
             order.PlacedOn,
-            order.Lines.Select(line => new OrderLineResponse(line.ProductId, line.Quantity)).ToArray());
+            order.Lines.Select(line => new OrderLineResponse(line.ProductId, line.Quantity, line.Price)).ToArray());
 }

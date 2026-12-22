@@ -33,11 +33,13 @@ public sealed class OrdersMigrationTests
             "order_lines.OrderId:uuid:NO:none",
             "order_lines.ProductId:uuid:NO:none",
             "order_lines.Quantity:integer:NO:none",
+            "order_lines.Price:numeric:NO:none",
         ]);
         await Assert.That(await IndexesAsync(context, cancellationToken)).IsEquivalentTo(
         [
             """CREATE UNIQUE INDEX "PK_orders" ON orders.orders USING btree ("Id")""",
             """CREATE UNIQUE INDEX "PK_order_lines" ON orders.order_lines USING btree ("OrderId", "ProductId")""",
+            """CREATE INDEX "IX_order_lines_ProductId" ON orders.order_lines USING btree ("ProductId")""",
         ]);
         await Assert.That(await ForeignKeysAsync(context, cancellationToken)).IsEquivalentTo(
             ["""FOREIGN KEY ("OrderId") REFERENCES orders.orders("Id") ON DELETE CASCADE"""]);

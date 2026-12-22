@@ -21,14 +21,14 @@ internal static class TransitionTestKit
 
     public static readonly OrderLine[] SeedLines =
     [
-        new(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000001"), 8731),
-        new(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000002"), 4219),
+        new(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000001"), 8731, FakeProductCatalog.Price),
+        new(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000002"), 4219, FakeProductCatalog.Price),
     ];
 
     /// <summary>Stores an order in <paramref name="status"/>, written by a context of its own with the aggregate's own methods.</summary>
     public static async Task<Guid> SeedAsync(OrderStatus status, CancellationToken cancellationToken)
     {
-        var order = Order.Place(SeedLines, Earlier).Value;
+        var order = Order.Place(SeedLines, Earlier);
         if (status == OrderStatus.Confirmed)
         {
             order.Confirm(Earlier);

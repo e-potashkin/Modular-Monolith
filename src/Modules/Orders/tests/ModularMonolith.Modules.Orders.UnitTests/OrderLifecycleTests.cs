@@ -68,7 +68,7 @@ public sealed class OrderLifecycleTests
 
     private static Order OrderIn(OrderStatus status)
     {
-        var order = Order.Place([new OrderLine(Guid.CreateVersion7(), 1)], PlacedOn).Value;
+        var order = Order.Place([new OrderLine(Guid.CreateVersion7(), 1, FakeProductCatalog.Price)], PlacedOn);
         if (status == OrderStatus.Confirmed)
         {
             order.Confirm(PlacedOn);
