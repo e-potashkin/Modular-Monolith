@@ -4,10 +4,12 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <!--
-    LICENCE: MediatR is commercial from 13.0.0. See docs/adr/0005-pin-free-library-versions.md.
+    LICENCE CEILING — do not raise this without reading docs/adr/0005-pin-free-library-versions.md.
+    MediatR : commercial from 13.0.0. 12.5.0 is the last Apache-2.0 release.
+    The exact-version bracket below is the enforcement, not a comment.
   -->
-  <ItemGroup Label="Mediator and configuration">
-    <PackageVersion Include="MediatR" Version="15.0.0" />
+  <ItemGroup Label="Pinned below a commercial line">
+    <PackageVersion Include="MediatR" Version="[12.5.0]" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup Label="Application">
