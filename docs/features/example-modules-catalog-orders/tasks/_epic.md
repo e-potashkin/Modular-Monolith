@@ -127,6 +127,17 @@ See [tracker.md](./tracker.md) for status. Machine contract: [tasks.json](../tas
 | T18 | [Rewrite AGENTS.md and the rule files to describe the two modules](./t18-rewrite-rule-files.md) | docs | T9, T13, T15 | each of the eight override points is present in the file the SAD names for it |
 | T19 | [Write the Catalog and Orders READMEs and mark the old spec superseded](./t19-module-readmes.md) | docs | T9, T13 | each README has the accepted-costs section with all four costs |
 | T20 | [Fail the build when a retired term reappears](./t20-retired-terms-search-test.md) | tests | T13, T15, T18, T19 | the test passes on the repository after T10, T12, T13, T15, T18 and T19 |
+| T21 | [Dispatch domain events after the commit even when the caller has gone](./t21-dispatch-outlives-the-caller.md) | infra | — | A test cancels the token between the save and the dispatch and the handler still runs with a token that is not cancelled; the Catalog's handler implements IDomainEventHandler. |
+| T22 | [Run each module-event handler in a scope of its own](./t22-one-scope-per-event-handler.md) | infra | — | A handler that cannot be built and a scoped service that throws on disposal each log one failure, and the next handler and the next event still run; the stop test waits on a signal and not on a timer. |
+| T23 | [Keep the 4xx status of a request the server refuses to read](./t23-keep-the-status-of-a-refused-request.md) | ports | — | A BadHttpRequestException with status 413 answers 413 with the fixed text and logs no error; every other exception still answers 500; ADR-0004 records the exception. |
+| T24 | [Answer 400 to a missing price, a missing product, a null line and a NUL character](./t24-refuse-malformed-input.md) | app | — | Each of the four inputs answers 400 and stores nothing; an explicit price of 0 is still accepted. |
+| T25 | [Run the tests when AGENTS.md or a rule file changes](./t25-build-on-a-rule-file-change.md) | infra | — | The classifier answers code=true and generator=false for AGENTS.md and .claude/rules/*, and verify-change-classifier.sh asserts it. |
+| T26 | [Prove that a refused request makes no database round trip](./t26-refused-requests-read-nothing.md) | tests | — | A page out of bounds and an order with no lines each count zero round trips; RoundTripCounter also counts synchronous commands. |
+| T27 | [Pin the price snapshot across the modules and the Catalog's published contract](./t27-catalog-price-and-contract-tests.md) | tests | T24 | A host test reads each line's real Catalog price and reads it again after the product row changes; Catalog tests pin the JSON field names and compare the published strings with openapi.yaml. |
+| T28 | [Catch every spelling of a retired term and correct the kernel example](./t28-widen-the-retired-terms-search.md) | tests | — | The search fails on each spelling the review names and passes on the repository; the IFeatureGatedRequest example shows no caller reference. |
+| T29 | [Correct the documents and comments the code outgrew](./t29-correct-the-documents-the-code-outgrew.md) | docs | T21, T22, T23, T24, T25, T26, T27, T28 | Each statement the review names matches the code, and a search of the repository finds no second copy of it. |
+
+T21 to T29 resolve the findings of [the review of 2026-12-22](../_review/review-2026-12-22.md).
 
 ## Decisions this breakdown made
 
