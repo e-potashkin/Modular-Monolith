@@ -1,3 +1,4 @@
+using ModularMonolith.Modules.Catalog.Application.Persistence;
 using ModularMonolith.Modules.Catalog.Domain.Entities;
 
 namespace ModularMonolith.Modules.Catalog.Application.Commands.AddProduct;
@@ -8,7 +9,7 @@ namespace ModularMonolith.Modules.Catalog.Application.Commands.AddProduct;
 /// <param name="timeProvider">Supplies the moment of the change.</param>
 public sealed class AddProductCommandHandler(
     IRepository<Product> repository,
-    IUnitOfWork unitOfWork,
+    ICatalogUnitOfWork unitOfWork,
     TimeProvider timeProvider)
     : ICommandHandler<AddProductCommand, Guid>
 {

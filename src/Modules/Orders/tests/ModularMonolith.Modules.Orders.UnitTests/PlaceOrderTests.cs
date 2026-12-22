@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using MockQueryable;
 using ModularMonolith.Modules.Orders.Application;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
+using ModularMonolith.Modules.Orders.Application.Persistence;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.SharedKernel.Application;
 using ModularMonolith.SharedKernel.Application.Persistence;
@@ -58,7 +59,7 @@ public sealed class PlaceOrderTests
             .AddSharedApplication(typeof(PlaceOrderCommand).Assembly)
             .AddApplication()
             .AddSingleton<IRepository<Order>>(repository)
-            .AddSingleton<IUnitOfWork>(unitOfWork)
+            .AddSingleton<IOrdersUnitOfWork>(unitOfWork)
             .AddSingleton<TimeProvider>(new FixedTimeProvider(Now))
             .BuildServiceProvider();
 
@@ -88,7 +89,7 @@ public sealed class PlaceOrderTests
         public void Remove(Order aggregate) => Added.Remove(aggregate);
     }
 
-    private sealed class FakeUnitOfWork : IUnitOfWork
+    private sealed class FakeUnitOfWork : IOrdersUnitOfWork
     {
         public int Saves { get; private set; }
 

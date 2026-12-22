@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using ModularMonolith.Modules.Orders.Application.Persistence;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 using ModularMonolith.SharedKernel.Application.Messaging;
@@ -32,7 +33,7 @@ public sealed class DomainEventDispatchAfterRealCommitTests
         var order = Order.Place([Line], PlaceOrderHarness.Now).Value;
 
         scope.ServiceProvider.GetRequiredService<IRepository<Order>>().Add(order);
-        await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(cancellationToken);
+        await scope.ServiceProvider.GetRequiredService<IOrdersUnitOfWork>().SaveChangesAsync(cancellationToken);
 
         var call = harness.Probe.Calls.Single();
         await Assert.That(call.OrderId).IsEqualTo(order.Id);
@@ -47,7 +48,7 @@ public sealed class DomainEventDispatchAfterRealCommitTests
         await using var harness = PlaceOrderHarness.Create();
         harness.Probe.Failing = true;
         await using var scope = harness.CreateScope();
-        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+        var unitOfWork = scope.ServiceProvider.GetRequiredService<IOrdersUnitOfWork>();
         var order = Order.Place([Line], PlaceOrderHarness.Now).Value;
         scope.ServiceProvider.GetRequiredService<IRepository<Order>>().Add(order);
 

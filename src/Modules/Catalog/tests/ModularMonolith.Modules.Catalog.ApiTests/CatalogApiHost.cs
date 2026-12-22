@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ModularMonolith.Modules.Catalog.Api;
 using ModularMonolith.Modules.Catalog.Api.Controllers.V1;
 using ModularMonolith.Modules.Catalog.Application.Commands.AddProduct;
+using ModularMonolith.Modules.Catalog.Application.Persistence;
 using ModularMonolith.Modules.Catalog.Domain.Entities;
 using ModularMonolith.SharedKernel.Api.ErrorHandling;
 using ModularMonolith.SharedKernel.Application;
@@ -22,7 +23,7 @@ internal sealed class CatalogApiHost : IAsyncDisposable
 {
     private readonly WebApplication _app;
 
-    private CatalogApiHost(WebApplication app, HttpClient client, IRepository<Product> repository, IUnitOfWork unitOfWork)
+    private CatalogApiHost(WebApplication app, HttpClient client, IRepository<Product> repository, ICatalogUnitOfWork unitOfWork)
     {
         _app = app;
         Client = client;
@@ -37,7 +38,7 @@ internal sealed class CatalogApiHost : IAsyncDisposable
     public IRepository<Product> Repository { get; }
 
     /// <summary>The substitute the handlers commit through.</summary>
-    public IUnitOfWork UnitOfWork { get; }
+    public ICatalogUnitOfWork UnitOfWork { get; }
 
     /// <summary>Starts the module in memory.</summary>
     /// <param name="withAuthenticationScheme">
@@ -60,7 +61,7 @@ internal sealed class CatalogApiHost : IAsyncDisposable
 
         builder.Services.AddSharedApplication(typeof(AddProductCommand).Assembly);
         builder.Services.AddScoped(_ => repository);
-        var unitOfWork = Substitute.For<IUnitOfWork>();
+        var unitOfWork = Substitute.For<ICatalogUnitOfWork>();
         builder.Services.AddScoped(_ => unitOfWork);
         builder.Services.AddApi();
         builder.Services.AddControllers()
