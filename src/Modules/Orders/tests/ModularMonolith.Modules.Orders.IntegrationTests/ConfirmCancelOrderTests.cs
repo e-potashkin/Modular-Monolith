@@ -1,4 +1,3 @@
-using ErrorOr;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ModularMonolith.Modules.Orders.Domain.Entities;
@@ -120,10 +119,9 @@ public sealed class ConfirmCancelOrderTests
     }
 
     /// <summary>
-    /// AC-13: a handler that fails after the commit makes the action the caller asked for report
-    /// failure. The move itself stays stored, because the commit happened before the handler ran.
-    /// The code is the transition path's own: unlike a placement, the caller cannot retry the move
-    /// to re-run the work, because AC-06 refuses a repeated transition.
+    /// AC-16: a handler that fails after the commit fails the request. The move stays stored,
+    /// because the commit happened before the handler ran, and the command handler holds no code
+    /// for the case.
     /// </summary>
     /// <param name="confirm">Confirm when true, cancel when false — the rule is the same for both.</param>
     /// <param name="cancellationToken">Observed throughout.</param>
@@ -131,35 +129,26 @@ public sealed class ConfirmCancelOrderTests
     [Test]
     [Arguments(true)]
     [Arguments(false)]
-    public async Task A_transition_whose_follow_up_fails_reports_failure_and_leaves_the_move_stored(
+    public async Task A_transition_whose_event_handler_fails_fails_the_request_and_leaves_the_move_stored(
         bool confirm,
         CancellationToken cancellationToken)
     {
         OrdersDatabase.SkipIfUnavailable();
-        var probe = new TransitionFollowUpProbe { Failing = true };
-        await using var harness = PlaceOrderHarness.Create(WithTransitionFollowUp(probe));
+        var probe = new TransitionProbe { Failing = true };
+        await using var harness = PlaceOrderHarness.Create(WithTransitionHandler(probe));
         var id = await SeedAsync(OrderStatus.Placed, cancellationToken);
 
-        var result = await SendAsync(harness, confirm, id, cancellationToken);
+        await Assert.That(async () => await SendAsync(harness, confirm, id, cancellationToken))
+            .Throws<DomainEventDispatchException>();
 
         await Assert.That(probe.Deliveries).IsEqualTo(1);
-        await Assert.That(result.IsError).IsTrue();
-        await Assert.That(result.FirstError.Code).IsEqualTo(OrderErrors.TransitionFollowUpIncomplete.Code);
-        await Assert.That(result.FirstError.Type).IsEqualTo(ErrorType.Failure);
-        await Assert.That(result.FirstError.Metadata!["orderId"]).IsEqualTo(id);
         await Assert.That(await StoredStatusAsync(id, cancellationToken))
             .IsEqualTo(confirm ? OrderStatus.Confirmed : OrderStatus.Cancelled);
-
-        // The unfinished-follow-up mark belongs to the placement path alone — sad.md states it and
-        // AC-13b is written for a placement. The transition reports its failed follow-up and marks
-        // nothing, because the caller cannot retry the move to re-run the work. Nothing else
-        // checks that rule, so a change that started marking here would otherwise go green.
-        await Assert.That(await StoredFollowUpPendingAsync(id, cancellationToken)).IsFalse();
     }
 
     /// <summary>
     /// The mirror of the test above: a handler that succeeds leaves the answer a success, so only a
-    /// failure flips it. Without this, a handler that always reported failure would pass.
+    /// failure flips it.
     /// </summary>
     /// <param name="confirm">Confirm when true, cancel when false.</param>
     /// <param name="cancellationToken">Observed throughout.</param>
@@ -167,13 +156,13 @@ public sealed class ConfirmCancelOrderTests
     [Test]
     [Arguments(true)]
     [Arguments(false)]
-    public async Task A_transition_whose_follow_up_succeeds_still_reports_success(
+    public async Task A_transition_whose_event_handler_succeeds_reports_success(
         bool confirm,
         CancellationToken cancellationToken)
     {
         OrdersDatabase.SkipIfUnavailable();
-        var probe = new TransitionFollowUpProbe { Failing = false };
-        await using var harness = PlaceOrderHarness.Create(WithTransitionFollowUp(probe));
+        var probe = new TransitionProbe { Failing = false };
+        await using var harness = PlaceOrderHarness.Create(WithTransitionHandler(probe));
         var id = await SeedAsync(OrderStatus.Placed, cancellationToken);
 
         var result = await SendAsync(harness, confirm, id, cancellationToken);

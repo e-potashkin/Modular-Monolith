@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
@@ -35,6 +36,28 @@ public sealed class DomainEventDispatchAfterRealCommitTests
         var call = harness.Probe.Calls.Single();
         await Assert.That(call.OrderId).IsEqualTo(order.Id);
         await Assert.That(call.RowCommittedAndVisible).IsTrue();
+    }
+
+    [Test]
+    public async Task A_failing_handler_fails_the_save_with_the_row_committed_and_is_not_run_again(
+        CancellationToken cancellationToken)
+    {
+        OrdersDatabase.SkipIfUnavailable();
+        await using var harness = PlaceOrderHarness.Create();
+        harness.Probe.Failing = true;
+        await using var scope = harness.CreateScope();
+        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+        var order = Order.Place("REF-HANDLER-FAILS", [Line], PlaceOrderHarness.Now).Value;
+        scope.ServiceProvider.GetRequiredService<IRepository<Order>>().Add(order);
+
+        await Assert.That(async () => await unitOfWork.SaveChangesAsync(cancellationToken))
+            .Throws<DomainEventDispatchException>();
+
+        await Assert.That((await PlaceOrderHarness.StoredAsync(cancellationToken)).Single().Id).IsEqualTo(order.Id);
+
+        // A later save on the same context delivers nothing: the event is gone.
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await Assert.That(harness.Probe.Calls.Count).IsEqualTo(1);
     }
 
     [Test]

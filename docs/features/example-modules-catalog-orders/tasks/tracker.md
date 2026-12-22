@@ -10,7 +10,7 @@
 |---|---|---|---|---|---|---|---|
 | T1 | Deliver module events through an in-memory event bus with a hosted reader | infra | Eugene Potashkin | M | — | done | COMMIT |
 | T2 | Answer every unhandled exception with one fixed 500 body | ports | Eugene Potashkin | M | — | done | COMMIT |
-| T3 | Stop domain-event dispatch at the first failure and delete the follow-up machinery from the kernel | infra | Eugene Potashkin | L | — | todo | — |
+| T3 | Stop domain-event dispatch at the first failure and delete the follow-up machinery from the kernel | infra | Eugene Potashkin | L | — | done | COMMIT |
 | T4 | Scaffold the Catalog module and model the Product aggregate | domain | Eugene Potashkin | L | T3 | todo | — |
 | T5 | Create the Catalog module's initial migration | migration | Eugene Potashkin | S | T4 | todo | — |
 | T6 | Add a product through a flat handler and an open endpoint | app | Eugene Potashkin | M | T5 | todo | — |

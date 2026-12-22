@@ -76,19 +76,6 @@ lines returns the identifier recorded the first time and reports success; a repe
 *different* lines under a reference already used is refused, because a silently reused reference
 would destroy orders.
 
-One case is deliberately visible to the caller. If the order is stored and a domain-event handler
-then fails, the placement reports failure, the order carries `FollowUpPending`, and the caller's
-retry runs the owed work again. That is the only way a retry is not invisible, and it is there
-because reporting success would lose the handler's work while the order looked healthy in every
-query.
-
-The retry works because the fact is recorded. Writing it carries no concurrency token, so a
-concurrent request moving the order cannot cost it — see `.claude/rules/database.md` on asking
-first whether a write needs a token. The one way it goes unrecorded is the process dying between
-the commit and the write, and an order left that way reports success on the next retry and
-re-runs nothing, so it needs reconciling rather than retrying. `sad.md` §11 records that
-residual.
-
 ## This module's domain events
 
 The aggregate raises `OrderPlaced`, `OrderConfirmed` and `OrderCancelled`, and the shared kernel's
@@ -99,15 +86,11 @@ matter before you depend on it:
   rather than when an enclosing transaction commits. The events stay on the aggregates and the
   first save outside a transaction delivers them.
 - It **clears an aggregate's events before publishing**, so an event a handler raises in turn waits
-  for the next pass — and a handler that fails has already lost its event, so a retry must re-raise
-  it. `Order.ReraisePlaced` is how this module does that.
+  for the next pass, and an event whose handler failed is not delivered again.
 
-A handler that throws does not stop the others and nothing propagates out of the save. The failures
-land on a scoped `IDomainEventDispatchResult`, and **the command handler reads it** and returns an
-error when this save's handlers added to it. Each save that can run handlers goes through
-`IUnitOfWork.SaveReportingFollowUpFailureAsync`, which saves and answers that in one call: the
-accumulator is scoped, so its absolute count would also show a failure another save left behind.
-Nothing else reports them.
+A handler that throws **stops the dispatch and fails the request**. The interceptor throws
+`DomainEventDispatchException` out of the save, and no command handler catches it: the caller gets
+the service's fixed 500 body. The row is already committed at that point, so the state change stays.
 
 This module registers **no handler for its own events**, deliberately — a handler whose only purpose
 is to be an example teaches nothing. The dispatcher is evidenced by the shared kernel's own tests.

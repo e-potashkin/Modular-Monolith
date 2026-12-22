@@ -29,11 +29,6 @@ public static class OrderErrors
         code: "Orders.OrderChangedConcurrently",
         description: "The order was changed by another request. Read it again and retry.");
 
-    /// <summary>The order is stored, but the follow-up work for it did not finish.</summary>
-    public static Error FollowUpIncomplete { get; } = Error.Failure(
-        code: "Orders.FollowUpIncomplete",
-        description: "The order is stored, but its follow-up work is incomplete. Retry the same request.");
-
     /// <summary>An order was placed with no lines. AC-03.</summary>
     public static Error NoLines { get; } = Error.Validation(
         code: "Orders.NoLines",
@@ -60,37 +55,6 @@ public static class OrderErrors
         description: "A product may be named on only one order line.");
 
     /// <summary>
-    /// The order's new status is stored, but the follow-up work for the move did not finish.
-    /// </summary>
-    /// <remarks>
-    /// This is the transition path's own code rather than <see cref="FollowUpIncomplete"/>, because
-    /// the two carry different advice and one code never carries two descriptions. A placement is
-    /// retry-safe, so its answer tells the caller to send the same request again. A transition is
-    /// not: AC-06 refuses a repeated move, so re-sending it answers
-    /// <see cref="StateTransitionNotAllowed"/> rather than re-running the owed work. The caller is
-    /// told what is true — the move happened, its follow-up did not — and nothing more.
-    /// </remarks>
-    public static Error TransitionFollowUpIncomplete { get; } = Error.Failure(
-        code: "Orders.TransitionFollowUpIncomplete",
-        description: "The order's new status is stored, but its follow-up work is incomplete. The move itself will not be repeated; read the order again.");
-
-    /// <summary>
-    /// <see cref="FollowUpIncomplete"/> naming the order that is stored but incomplete, under the
-    /// <c>orderId</c> metadata key. The code and description stay the catalog's.
-    /// </summary>
-    /// <param name="orderId">The stored order.</param>
-    /// <returns>The catalog error carrying the order identifier.</returns>
-    public static Error FollowUpIncompleteFor(Guid orderId) => Carrying(FollowUpIncomplete, orderId);
-
-    /// <summary>
-    /// <see cref="TransitionFollowUpIncomplete"/> naming the order whose move is stored but whose
-    /// follow-up work is incomplete, under the <c>orderId</c> metadata key.
-    /// </summary>
-    /// <param name="orderId">The order whose move is stored.</param>
-    /// <returns>The catalog error carrying the order identifier.</returns>
-    public static Error TransitionFollowUpIncompleteFor(Guid orderId) => Carrying(TransitionFollowUpIncomplete, orderId);
-
-    /// <summary>
     /// <see cref="DuplicateProduct"/> naming the product that is repeated. The product goes in the
     /// description rather than in metadata, unlike every other <c>…For</c> helper here: AC-02b
     /// requires the caller to be told <em>which</em> product, and a validator failure reaches them
@@ -115,9 +79,4 @@ public static class OrderErrors
     public static Error QuantityNotPositiveFor(Guid productId) => Error.Validation(
         code: QuantityNotPositive.Code,
         description: $"The line for product {productId} is for no items; an order line is for at least one.");
-
-    private static Error Carrying(Error error, Guid orderId) => Error.Failure(
-        code: error.Code,
-        description: error.Description,
-        metadata: new Dictionary<string, object> { ["orderId"] = orderId });
 }

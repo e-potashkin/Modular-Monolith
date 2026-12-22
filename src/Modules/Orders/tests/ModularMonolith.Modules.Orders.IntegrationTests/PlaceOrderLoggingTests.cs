@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.SharedKernel.Application.Messaging;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
@@ -42,13 +43,13 @@ public sealed class PlaceOrderLoggingTests
         OrdersDatabase.SkipIfUnavailable();
         await using var harness = PlaceOrderHarness.Create();
 
-        // Every path the handler has: a placement, a matching retry, a refusal, and a follow-up failure.
+        // Every path the handler has: a placement, a matching retry, a refusal, and a failing event handler.
         await harness.PlaceAsync(SensitiveReference, [First, Second], cancellationToken);
         await harness.PlaceAsync(SensitiveReference, [Second, First], cancellationToken);
         await harness.PlaceAsync(SensitiveReference, [First], cancellationToken);
         harness.Probe.Failing = true;
-        await harness.PlaceAsync("CALLER-REF-SENSITIVE-0002", [First, Second], cancellationToken);
-        await harness.PlaceAsync("CALLER-REF-SENSITIVE-0002", [First, Second], cancellationToken);
+        await Assert.That(async () => await harness.PlaceAsync(
+            "CALLER-REF-SENSITIVE-0002", [First, Second], cancellationToken)).Throws<DomainEventDispatchException>();
 
         string[] sensitive =
         [

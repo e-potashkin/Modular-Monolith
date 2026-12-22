@@ -9,8 +9,8 @@ files_hint: ["src/SharedKernel/ModularMonolith.SharedKernel.Application/Messagin
 owner: "Eugene Potashkin"
 estimate: "L"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T3 — Stop domain-event dispatch at the first failure and delete the follow-up machinery from the kernel
@@ -117,15 +117,15 @@ Internal — no API surface.
 
 ## Checklist
 
-- [ ] Add `DomainEventDispatchException` — `src/SharedKernel/ModularMonolith.SharedKernel.Application/Messaging/`
-- [ ] Change the interceptor: on the first handler failure log the event type name and the handler type name, then throw `DomainEventDispatchException`. Keep the dispatch point, the deferral inside an explicit transaction and the clear-before-publish order — `src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Persistence/DomainEventDispatchInterceptor.cs`
-- [ ] Delete `IDomainEventDispatchResult`, `DomainEventHandlerFailure`, `DomainEventDispatchResult`, `UnitOfWorkExtensions` and their registration — `src/SharedKernel/ModularMonolith.SharedKernel.Application/`, `src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Persistence/`
-- [ ] Delete rule R7, its fixtures and its tests — `tests/ModularMonolith.ArchitectureTests/ModuleBoundaryRules.cs`, `ModuleBoundaryTests.cs`
-- [ ] In the three Orders command handlers remove the `IDomainEventDispatchResult` parameter, call `unitOfWork.SaveChangesAsync`, and delete the follow-up branches, the follow-up mark calls and the re-raise call — `src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/`
-- [ ] Delete the follow-up errors — `src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Errors/OrderErrors.cs`
-- [ ] Rewrite the kernel tests for the new behaviour and delete `SaveReportingFollowUpFailureTests` — `tests/ModularMonolith.SharedKernel.Tests/Persistence/`
-- [ ] Delete or rewrite the Orders tests that assert a follow-up report — `src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/`, `src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests/`, `src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests/OrdersApiHost.cs`
-- [ ] Leave the caller reference, its recovery and the concurrency catch in place; T10 removes them. Start from a clean tree: the uncommitted Orders handler edits must be committed or discarded first
+- [x] Add `DomainEventDispatchException` — `src/SharedKernel/ModularMonolith.SharedKernel.Application/Messaging/`
+- [x] Change the interceptor: on the first handler failure log the event type name and the handler type name, then throw `DomainEventDispatchException`. Keep the dispatch point, the deferral inside an explicit transaction and the clear-before-publish order — `src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Persistence/DomainEventDispatchInterceptor.cs`
+- [x] Delete `IDomainEventDispatchResult`, `DomainEventHandlerFailure`, `DomainEventDispatchResult`, `UnitOfWorkExtensions` and their registration — `src/SharedKernel/ModularMonolith.SharedKernel.Application/`, `src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Persistence/`
+- [x] Delete rule R7, its fixtures and its tests — `tests/ModularMonolith.ArchitectureTests/ModuleBoundaryRules.cs`, `ModuleBoundaryTests.cs`
+- [x] In the three Orders command handlers remove the `IDomainEventDispatchResult` parameter, call `unitOfWork.SaveChangesAsync`, and delete the follow-up branches, the follow-up mark calls and the re-raise call — `src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/`
+- [x] Delete the follow-up errors — `src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Errors/OrderErrors.cs`
+- [x] Rewrite the kernel tests for the new behaviour and delete `SaveReportingFollowUpFailureTests` — `tests/ModularMonolith.SharedKernel.Tests/Persistence/`
+- [x] Delete or rewrite the Orders tests that assert a follow-up report — `src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/`, `src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests/`, `src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests/OrdersApiHost.cs`
+- [x] Leave the caller reference, its recovery and the concurrency catch in place; T10 removes them. Start from a clean tree: the uncommitted Orders handler edits must be committed or discarded first
 
 ## Edge cases
 
@@ -139,11 +139,11 @@ Internal — no API surface.
 
 ## Definition of Done
 
-- [ ] a kernel test proves the first failing handler stops later handlers and later events, and the save throws `DomainEventDispatchException`
-- [ ] a kernel test proves the change is committed when the exception leaves the save
-- [ ] a test proves the log entry holds the event type name and the handler type name and no event content
-- [ ] `grep -rn 'IDomainEventDispatchResult\|SaveReportingFollowUpFailure' src tests` finds nothing
-- [ ] the boundary suite passes without rule R7
-- [ ] `dotnet test --solution ModularMonolith.slnx` passes
-- [ ] every Hard Rule inlined above still holds
-- [ ] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] a kernel test proves the first failing handler stops later handlers and later events, and the save throws `DomainEventDispatchException`
+- [x] a kernel test proves the change is committed when the exception leaves the save
+- [x] a test proves the log entry holds the event type name and the handler type name and no event content
+- [x] `grep -rn 'IDomainEventDispatchResult\|SaveReportingFollowUpFailure' src tests` finds nothing
+- [x] the boundary suite passes without rule R7
+- [x] `dotnet test --solution ModularMonolith.slnx` passes
+- [x] every Hard Rule inlined above still holds
+- [x] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

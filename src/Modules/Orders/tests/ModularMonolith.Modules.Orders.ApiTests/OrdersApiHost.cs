@@ -8,9 +8,7 @@ using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.SharedKernel.Api.ErrorHandling;
 using ModularMonolith.SharedKernel.Application;
-using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
-using ModularMonolith.SharedKernel.Infrastructure.Persistence;
 using NSubstitute;
 
 namespace ModularMonolith.Modules.Orders.ApiTests;
@@ -61,18 +59,13 @@ internal sealed class OrdersApiHost : IAsyncDisposable
 
         var repository = Substitute.For<IRepository<Order>>();
 
-        // The handler checks for the reference first, through a tracking read, and no order holds
-        // it. The untracked queryable is the read side's; both are stubbed so either path works.
+        // The placement handler checks for the reference first, and no order holds it.
         repository.GetQueryable().Returns(_ => Array.Empty<Order>().BuildMock());
-        repository.GetTrackingQueryable().Returns(_ => Array.Empty<Order>().BuildMock());
 
         builder.Services.AddSharedApplication(typeof(PlaceOrderCommand).Assembly);
         builder.Services.AddScoped(_ => repository);
         var unitOfWork = Substitute.For<IUnitOfWork>();
         builder.Services.AddScoped(_ => unitOfWork);
-        builder.Services.AddScoped<DomainEventDispatchResult>();
-        builder.Services.AddScoped<IDomainEventDispatchResult>(provider =>
-            provider.GetRequiredService<DomainEventDispatchResult>());
         builder.Services.AddApi();
         builder.Services.AddControllers()
             .AddApplicationPart(typeof(OrdersController).Assembly)

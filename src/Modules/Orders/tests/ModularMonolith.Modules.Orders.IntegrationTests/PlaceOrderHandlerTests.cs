@@ -40,7 +40,6 @@ public sealed class PlaceOrderHandlerTests
         await Assert.That(stored.Reference).IsEqualTo(Reference);
         await Assert.That(stored.PlacedOn.ToUnixTimeMilliseconds()).IsEqualTo(PlaceOrderHarness.Now.ToUnixTimeMilliseconds());
         await Assert.That(stored.Status).IsEqualTo(OrderStatus.Placed);
-        await Assert.That(stored.FollowUpPending).IsFalse();
         await Assert.That(stored.Lines).IsEquivalentTo([First, Second]);
     }
 
@@ -182,74 +181,6 @@ public sealed class PlaceOrderHandlerTests
         await Assert.That(result.FirstError.Code).IsEqualTo("Orders.ReferenceAlreadyUsed");
         await Assert.That(stored.Count).IsEqualTo(1);
         await Assert.That(stored[0].Lines).IsEquivalentTo([First]);
-    }
-
-    [Test]
-    public async Task A_handler_failing_after_the_commit_leaves_the_order_marked_and_names_it_in_the_answer(
-        CancellationToken cancellationToken)
-    {
-        OrdersDatabase.SkipIfUnavailable();
-        await using var harness = PlaceOrderHarness.Create();
-        harness.Probe.Failing = true;
-
-        var result = await harness.PlaceAsync(Reference, [First, Second], cancellationToken);
-
-        var stored = (await PlaceOrderHarness.StoredAsync(cancellationToken)).Single();
-        await Assert.That(result.IsError).IsTrue();
-        await Assert.That(result.FirstError.Code).IsEqualTo("Orders.FollowUpIncomplete");
-        await Assert.That(result.FirstError.Type).IsEqualTo(ErrorType.Failure);
-        await Assert.That(result.FirstError.Metadata).IsNotNull();
-        await Assert.That(result.FirstError.Metadata!["orderId"]).IsEqualTo(stored.Id);
-        await Assert.That(stored.FollowUpPending).IsTrue();
-        await Assert.That(stored.Lines).IsEquivalentTo([First, Second]);
-    }
-
-    [Test]
-    public async Task A_retry_while_the_follow_up_still_fails_reports_the_same_order_incomplete_again(
-        CancellationToken cancellationToken)
-    {
-        OrdersDatabase.SkipIfUnavailable();
-        await using var harness = PlaceOrderHarness.Create();
-        harness.Probe.Failing = true;
-        await harness.PlaceAsync(Reference, [First, Second], cancellationToken);
-
-        var retry = await harness.PlaceAsync(Reference, [First, Second], cancellationToken);
-
-        var stored = await PlaceOrderHarness.StoredAsync(cancellationToken);
-        await Assert.That(retry.IsError).IsTrue();
-        await Assert.That(retry.FirstError.Code).IsEqualTo("Orders.FollowUpIncomplete");
-        await Assert.That(retry.FirstError.Metadata!["orderId"]).IsEqualTo(stored.Single().Id);
-        await Assert.That(stored.Single().FollowUpPending).IsTrue();
-
-        // The retry attempted the follow-up again: it raised the event and saved.
-        await Assert.That(harness.Probe.Calls.Count).IsEqualTo(2);
-    }
-
-    [Test]
-    public async Task A_retry_once_the_follow_up_succeeds_returns_the_first_identifier_and_clears_the_mark(
-        CancellationToken cancellationToken)
-    {
-        OrdersDatabase.SkipIfUnavailable();
-        await using var harness = PlaceOrderHarness.Create();
-        harness.Probe.Failing = true;
-        var failed = await harness.PlaceAsync(Reference, [First, Second], cancellationToken);
-        await Assert.That(failed.IsError).IsTrue();
-        var orderId = (Guid)failed.FirstError.Metadata!["orderId"];
-        harness.Probe.Failing = false;
-
-        var retry = await harness.PlaceAsync(Reference, [First, Second], cancellationToken);
-
-        var stored = await PlaceOrderHarness.StoredAsync(cancellationToken);
-        await Assert.That(retry.IsError).IsFalse();
-        await Assert.That(retry.Value).IsEqualTo(orderId);
-        await Assert.That(stored.Count).IsEqualTo(1);
-        await Assert.That(stored[0].FollowUpPending).IsFalse();
-        await Assert.That(harness.Probe.Calls.Count).IsEqualTo(2);
-
-        // The work is done now, so a further retry owes none and does not repeat it.
-        var again = await harness.PlaceAsync(Reference, [First, Second], cancellationToken);
-        await Assert.That(again.Value).IsEqualTo(orderId);
-        await Assert.That(harness.Probe.Calls.Count).IsEqualTo(2);
     }
 
     // Only a unique violation means "another attempt took the reference". Any other database failure

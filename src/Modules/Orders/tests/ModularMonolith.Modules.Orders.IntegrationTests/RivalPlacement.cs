@@ -18,11 +18,9 @@ namespace ModularMonolith.Modules.Orders.IntegrationTests;
 /// </summary>
 /// <param name="reference">The caller reference the rival takes.</param>
 /// <param name="lines">The lines the rival's order carries.</param>
-/// <param name="owesFollowUp">Whether the rival's order is stored already owing follow-up work.</param>
 internal sealed class RivalPlacement(
     string reference,
-    IReadOnlyCollection<OrderLine> lines,
-    bool owesFollowUp = false)
+    IReadOnlyCollection<OrderLine> lines)
     : SaveChangesInterceptor
 {
     /// <summary>Gets a value indicating whether the rival has committed yet.</summary>
@@ -52,11 +50,6 @@ internal sealed class RivalPlacement(
             // A context with no interceptors, on its own connection: it commits for real.
             await using var rival = OrdersDatabase.NewContext();
             var order = Order.Place(reference, lines, PlaceOrderHarness.Now).Value;
-            if (owesFollowUp)
-            {
-                order.MarkFollowUpPending();
-            }
-
             rival.Set<Order>().Add(order);
             await rival.SaveChangesAsync(cancellationToken);
             RivalId = order.Id;

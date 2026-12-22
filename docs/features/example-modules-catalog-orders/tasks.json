@@ -66,7 +66,7 @@
         "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests/OrdersApiHost.cs"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t3-stop-and-throw-dispatch.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T4",

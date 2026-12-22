@@ -89,40 +89,6 @@ public sealed class PlaceOrderRoundTripTests
     }
 
     /// <summary>
-    /// A retry of a placement whose follow-up never completed re-runs that follow-up, and it does
-    /// so inside the budget: the read that finds the order by its reference is tracked, so it is
-    /// also the read the re-raise needs. That is what sad.md §6 flow 2 draws — one tracked read —
-    /// and it is why the command issues no second read of its own.
-    /// </summary>
-    /// <param name="cancellationToken">Observed throughout.</param>
-    /// <returns>The running test.</returns>
-    [Test]
-    public async Task A_retry_that_owes_follow_up_work_stays_inside_the_budget(
-        CancellationToken cancellationToken)
-    {
-        OrdersDatabase.SkipIfUnavailable();
-        const string reference = "CALLER-REF-TRIPS-0004";
-        var counter = new RoundTripCounter();
-        await using var harness = PlaceOrderHarness.Create(Counting(counter));
-
-        harness.Probe.Failing = true;
-        var first = await harness.PlaceAsync(reference, TransitionTestKit.SeedLines, cancellationToken);
-        await Assert.That(first.IsError).IsTrue();
-
-        harness.Probe.Failing = false;
-        counter.Reset();
-        var retry = await harness.PlaceAsync(reference, TransitionTestKit.SeedLines, cancellationToken);
-
-        await Assert.That(retry.IsError).IsFalse();
-
-        // Two, the budget: the tracked read that finds the order by its reference, and the write
-        // that clears the mark once the handler has succeeded. The handler calls SaveChanges twice
-        // — once to re-enter the dispatcher, once to clear the mark — but the first dirties no
-        // column, because raising an event changes none, so it issues no statement to count.
-        await Assert.That(counter.RoundTrips).IsEqualTo(2);
-    }
-
-    /// <summary>
     /// Puts the counter on the module's own context and on nothing else, through the seam EF
     /// Core offers for exactly this: a further options configuration, applied after the module's.
     /// Nothing in production changes to take the measurement.

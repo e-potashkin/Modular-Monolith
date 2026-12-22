@@ -54,16 +54,6 @@ internal static class TransitionTestKit
         return (await reading.Set<Order>().AsNoTracking().SingleAsync(order => order.Id == orderId, cancellationToken)).Status;
     }
 
-    /// <summary>Whether the stored order carries the unfinished-follow-up mark, read afresh.</summary>
-    /// <param name="orderId">The order to read.</param>
-    /// <param name="cancellationToken">Observed throughout.</param>
-    /// <returns>What the row says, not what any tracker holds.</returns>
-    public static async Task<bool> StoredFollowUpPendingAsync(Guid orderId, CancellationToken cancellationToken)
-    {
-        await using var reading = OrdersDatabase.NewContext();
-        return (await reading.Set<Order>().AsNoTracking().SingleAsync(order => order.Id == orderId, cancellationToken)).FollowUpPending;
-    }
-
     public static async Task<ErrorOr<Success>> SendAsync(
         PlaceOrderHarness harness,
         bool confirm,
@@ -88,7 +78,7 @@ internal static class TransitionTestKit
     /// <summary>Registers a handler for both transition events, driven by one probe.</summary>
     /// <param name="probe">Counts the deliveries and decides whether the handler throws.</param>
     /// <returns>The registration the harness applies.</returns>
-    public static Action<IServiceCollection> WithTransitionFollowUp(TransitionFollowUpProbe probe) => services =>
+    public static Action<IServiceCollection> WithTransitionHandler(TransitionProbe probe) => services =>
     {
         services.AddSingleton(probe);
         services.AddScoped<INotificationHandler<DomainEventNotification<OrderConfirmed>>, RecordingTransitionHandler<OrderConfirmed>>();
@@ -137,7 +127,7 @@ internal static class TransitionTestKit
 }
 
 /// <summary>Counts the transition-event deliveries, and fails on demand after counting.</summary>
-internal sealed class TransitionFollowUpProbe
+internal sealed class TransitionProbe
 {
     private readonly Lock _gate = new();
     private int _deliveries;
@@ -173,7 +163,7 @@ internal sealed class TransitionFollowUpProbe
 /// </summary>
 /// <typeparam name="TEvent">The transition event this handler receives.</typeparam>
 /// <param name="probe">Counts the deliveries and decides whether the handler throws.</param>
-internal sealed class RecordingTransitionHandler<TEvent>(TransitionFollowUpProbe probe)
+internal sealed class RecordingTransitionHandler<TEvent>(TransitionProbe probe)
     : INotificationHandler<DomainEventNotification<TEvent>>
     where TEvent : IDomainEvent
 {
@@ -181,7 +171,7 @@ internal sealed class RecordingTransitionHandler<TEvent>(TransitionFollowUpProbe
     {
         probe.Record();
         return probe.Failing
-            ? throw new InvalidOperationException($"The {typeof(TEvent).Name} follow-up failed on purpose.")
+            ? throw new InvalidOperationException($"The {typeof(TEvent).Name} handler failed on purpose.")
             : Task.CompletedTask;
     }
 }
