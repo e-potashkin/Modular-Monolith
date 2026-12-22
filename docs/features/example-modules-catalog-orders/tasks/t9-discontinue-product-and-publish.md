@@ -9,8 +9,8 @@ files_hint: ["src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/Co
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T9 — Discontinue a product and publish the module event from a domain-event handler
@@ -136,11 +136,11 @@ Access: load one product by `Id`, tracked → `PK_products`.
 
 ## Checklist
 
-- [ ] Add `DiscontinueProductCommand` and its flat handler: load by identifier or return `ProductNotFound`; call `product.Discontinue`; return its error unchanged; one `SaveChangesAsync` — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/Commands/DiscontinueProduct/`
-- [ ] Add beside it the domain-event handler for `ProductDiscontinued`: it takes `IEventBus` and publishes `new ProductDiscontinuedModuleEvent(productId)`. Name both types in full; use no alias
-- [ ] Add the `POST {id}/discontinue` action that returns 204 — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Api/Controllers/V1/ProductsController.cs`
-- [ ] Write the tests: the three outcomes, the published event, and a failing publisher — `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.UnitTests/`, `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests/`, `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.ApiTests/`
-- [ ] The command handler holds no `IEventBus`, no try/catch and no code for a failed publish
+- [x] Add `DiscontinueProductCommand` and its flat handler: load by identifier or return `ProductNotFound`; call `product.Discontinue`; return its error unchanged; one `SaveChangesAsync` — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/Commands/DiscontinueProduct/`
+- [x] Add beside it the domain-event handler for `ProductDiscontinued`: it takes `IEventBus` and publishes `new ProductDiscontinuedModuleEvent(productId)`. Name both types in full; use no alias
+- [x] Add the `POST {id}/discontinue` action that returns 204 — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Api/Controllers/V1/ProductsController.cs`
+- [x] Write the tests: the three outcomes, the published event, and a failing publisher — `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.UnitTests/`, `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests/`, `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.ApiTests/`
+- [x] The command handler holds no `IEventBus`, no try/catch and no code for a failed publish
 
 ## Edge cases
 
@@ -154,10 +154,10 @@ Access: load one product by `Id`, tracked → `PK_products`.
 
 ## Definition of Done
 
-- [ ] tests cover 204, 404 and 409 with the stored status asserted each time
-- [ ] a test with a recording `IEventBus` asserts exactly one `ProductDiscontinuedModuleEvent` with the product identifier
-- [ ] a test with a throwing publisher asserts 500, the fixed code, the stored status and the log entry
-- [ ] the command makes at most 2 database round trips before its commit
-- [ ] the Catalog references no Orders project
-- [ ] every Hard Rule inlined above still holds
-- [ ] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] tests cover 204, 404 and 409 with the stored status asserted each time
+- [x] a test with a recording `IEventBus` asserts exactly one `ProductDiscontinuedModuleEvent` with the product identifier
+- [x] a test with a throwing publisher asserts 500, the fixed code, the stored status and the log entry
+- [x] the command makes at most 2 database round trips before its commit
+- [x] the Catalog references no Orders project
+- [x] every Hard Rule inlined above still holds
+- [x] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

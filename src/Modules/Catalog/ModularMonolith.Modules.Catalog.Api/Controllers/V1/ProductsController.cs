@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using ModularMonolith.Contracts.Catalog.Requests;
 using ModularMonolith.Contracts.Catalog.Responses;
 using ModularMonolith.Modules.Catalog.Application.Commands.AddProduct;
+using ModularMonolith.Modules.Catalog.Application.Commands.DiscontinueProduct;
 using ModularMonolith.Modules.Catalog.Application.Queries.Common;
 using ModularMonolith.Modules.Catalog.Application.Queries.GetProduct;
 using ModularMonolith.Modules.Catalog.Application.Queries.ListProducts;
@@ -34,6 +35,18 @@ public sealed class ProductsController : ApiController
         return result.Match<ActionResult<AddProductResponse>>(
             id => Created($"{Request.Path}/{id}", new AddProductResponse(id)),
             errors => Problem(errors));
+    }
+
+    /// <summary>Discontinues a product. Another module's reaction runs outside this request.</summary>
+    /// <param name="id">The product's identifier.</param>
+    /// <param name="cancellationToken">Observed while the command runs.</param>
+    /// <returns>No content, or the rendered error.</returns>
+    [HttpPost("{id:guid}/discontinue")]
+    public async Task<ActionResult> Discontinue(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await Sender.Send(new DiscontinueProductCommand(id), cancellationToken);
+
+        return result.Match<ActionResult>(_ => NoContent(), errors => Problem(errors));
     }
 
     /// <summary>Reads one product.</summary>

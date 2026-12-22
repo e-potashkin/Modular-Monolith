@@ -203,7 +203,7 @@
         "src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.ApiTests"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t9-discontinue-product-and-publish.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T10",
