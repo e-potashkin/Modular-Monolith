@@ -1,5 +1,5 @@
 ---
-status: Accepted
+status: Superseded
 owner: "Eugene Potashkin"
 reviewers: []
 updated_at: "2026-12-22"
@@ -9,12 +9,13 @@ ticket: ""
 
 # 0005 — Pin MediatR and MassTransit below their commercial lines
 
-- **Status:** Accepted
+- **Status:** Superseded on 2026-12-22 by the owner's decision recorded here
 - **Date:** 2026-11-27
 - **Deciders:** Eugene Potashkin
-- **Amended:** 2026-12-22. The skeleton no longer references MassTransit or RabbitMQ, because
-  service-to-service messaging left the roadmap. The decision now covers MediatR only. The text below
-  is the original record.
+- **What replaced it:** The skeleton no longer references MassTransit or RabbitMQ. MediatR is no longer
+  pinned and moved from 12.5.0 to 15.0.0. From 13.0.0 its licence is the Reciprocal Public License
+  1.5 or a commercial licence. A project generated from this skeleton inherits that obligation, which
+  is the cost this record had avoided. The text below is the original record.
 
 ## Context
 

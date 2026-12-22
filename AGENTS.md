@@ -290,12 +290,12 @@ dotnet ef migrations add <Name> \
   --output-dir Persistence/Migrations
 ```
 
-## Pinned dependencies — read before upgrading
+## MediatR needs a licence
 
-`MediatR` is pinned with an exact-version bracket in `Directory.Packages.props` because later
-releases require a paid licence for commercial use. Raising the pin imposes that obligation on every
-project generated from this skeleton. See `docs/adr/0005-pin-free-library-versions.md`. The library
-is used only through SharedKernel abstractions so it can be replaced.
+`MediatR` is not pinned. From 13.0.0 it is offered under the Reciprocal Public License 1.5 or a
+commercial licence, so every project generated from this skeleton must comply with one of them. See
+`docs/adr/0005-pin-free-library-versions.md`. The library is used only through SharedKernel
+abstractions so it can be replaced.
 
 ## This repository contains no employer or vendor information
 

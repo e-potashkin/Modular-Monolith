@@ -25,8 +25,7 @@ frontend: ""
   an end-of-support date with the current long-term release → [ADR-0001](./adr/0001-target-net-11.md)
 - Web framework: **ASP.NET Core**, controllers (not minimal APIs)
 - Persistence: **EF Core** over **PostgreSQL** (Npgsql), module-owned migrations
-  → [ADR-0005](./adr/0005-pin-free-library-versions.md)
-- Mediator: **MediatR 12.5.0**, pinned below the commercial line → [ADR-0005](./adr/0005-pin-free-library-versions.md)
+- Mediator: **MediatR 15**, which needs a licence → [ADR-0005](./adr/0005-pin-free-library-versions.md)
 - Results and errors: **ErrorOr**, mapped centrally to `ProblemDetails`
 - Validation: **FluentValidation**, run as a mediator pipeline behaviour
 - Cache and locks: **Redis**; settings store: **MongoDB**; file storage: **blob storage**
@@ -112,7 +111,7 @@ map is `survey`'s job, not a hand edit.
 
 ## Constraints & known tech-debt
 
-- **MediatR is pinned at 12.5.0**, the last free release, April 2025. No fixes will arrive. Mitigation: the mediator is used through SharedKernel abstractions.
+- **MediatR needs a licence.** From 13.0.0 it is offered under RPL 1.5 or a commercial licence, and a generated project inherits that. The mediator is used through SharedKernel abstractions, so it can be replaced → [ADR-0005](./adr/0005-pin-free-library-versions.md)
 - **Migration behaviour, verified by prototype.** Two contexts sharing one database track their migrations independently, whether their history tables share a name or not, and concurrent application does not deadlock. Measured on EF Core 11 and the PostgreSQL provider 11; see [ADR-0004](./adr/0004-module-owned-migrations.md). Not measured: whether the migration lock serialises under long-running migrations.
 - **The `dotnet test` invocation needs the `--solution` switch**, because the repository opts into Microsoft.Testing.Platform in `global.json`. The older `dotnet test <solution>` form fails.
 - **Local infrastructure uses offset host ports** (55432, 56379, 57017, 50000) so the stack does not collide with another local stack on the default ports.
