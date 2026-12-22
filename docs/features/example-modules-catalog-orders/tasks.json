@@ -734,6 +734,60 @@
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t34-correct-what-the-second-review-found.md",
       "status": "done"
+    },
+    {
+      "id": "T35",
+      "title": "Read the sample's moment from TimeProvider instead of the request",
+      "layer": "app",
+      "deps": [],
+      "acs": [
+        "AC-18"
+      ],
+      "dod": "In a generated module, the request and the command carry no moment, the handler stores the time TimeProvider gives, and a test proves it.",
+      "files_hint": [
+        ".template/module/content/shared/ModularMonolith.Contracts/ModuleName/Requests/PlaceEntityNameRequest.cs",
+        ".template/module/content/src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Application/Commands/PlaceEntityName/PlaceEntityNameCommand.cs",
+        ".template/module/content/src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Application/Commands/PlaceEntityName/PlaceEntityNameCommandHandler.cs",
+        ".template/module/content/src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Api/Controllers/V1/ModuleNameController.cs",
+        ".template/module/content/src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Domain/Entities/EntityName.cs",
+        ".template/module/content/src/Modules/ModuleName/tests/ModularMonolith.Modules.ModuleName.UnitTests/PlaceEntityNameTests.cs",
+        ".template/module/content/src/Modules/ModuleName/tests/ModularMonolith.Modules.ModuleName.UnitTests/PlaceEntityNameCommandValidatorTests.cs",
+        ".template/module/content/src/Modules/ModuleName/tests/ModularMonolith.Modules.ModuleName.ApiTests/ModuleNameControllerTests.cs",
+        ".template/module/content/src/Modules/ModuleName/tests/ModularMonolith.Modules.ModuleName.IntegrationTests/PlaceEntityNamePersistenceTests.cs",
+        ".template/module/content/src/Modules/ModuleName/tests/ModularMonolith.Modules.ModuleName.IntegrationTests/PlaceEntityNameEndToEndTests.cs",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Entities/Order.cs"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t35-sample-reads-the-time-from-the-system.md",
+      "status": "todo"
+    },
+    {
+      "id": "T36",
+      "title": "Read the host file without a pipe in the generator",
+      "layer": "infra",
+      "deps": [],
+      "acs": [],
+      "dod": "create-module.sh pipes nothing into grep -q, still refuses a module that only the host file names, and all eight verify scripts pass.",
+      "files_hint": [
+        ".template/module/create-module.sh"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t36-generator-reads-the-host-file-without-a-pipe.md",
+      "status": "todo"
+    },
+    {
+      "id": "T37",
+      "title": "Publish the full model-binding answers in the contract",
+      "layer": "docs",
+      "deps": [],
+      "acs": [
+        "AC-02",
+        "AC-07"
+      ],
+      "dod": "The productId example and the messages for a missing name and a missing lines match what the service answers.",
+      "files_hint": [
+        "docs/features/example-modules-catalog-orders/contracts/openapi.yaml"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t37-publish-the-full-model-binding-answers.md",
+      "status": "todo"
     }
   ]
 }

@@ -141,9 +141,13 @@ See [tracker.md](./tracker.md) for status. Machine contract: [tasks.json](../tas
 | T32 | [Catch the close spellings of a retired term](./t32-catch-close-spellings-of-a-retired-term.md) | tests | — | The search fails on each spelling the review names and passes on the repository. |
 | T33 | [Read script output without a pipe in the generator's verify scripts](./t33-make-the-verify-scripts-deterministic.md) | infra | T30 | No verify script pipes into grep -q, and all eight scripts pass. |
 | T34 | [Correct the documents and comments the second review names](./t34-correct-what-the-second-review-found.md) | docs | T30, T31, T32, T33 | Each statement the review names matches the code, and a search of the repository finds no second copy of it outside the frozen task files. |
+| T35 | [Read the sample's moment from TimeProvider instead of the request](./t35-sample-reads-the-time-from-the-system.md) | app | — | In a generated module, the request and the command carry no moment, the handler stores the time TimeProvider gives, and a test proves it. |
+| T36 | [Read the host file without a pipe in the generator](./t36-generator-reads-the-host-file-without-a-pipe.md) | infra | — | create-module.sh pipes nothing into grep -q, still refuses a module that only the host file names, and all eight verify scripts pass. |
+| T37 | [Publish the full model-binding answers in the contract](./t37-publish-the-full-model-binding-answers.md) | docs | — | The productId example and the messages for a missing name and a missing lines match what the service answers. |
 
 T21 to T29 resolve the findings of [the review of 2026-12-22](../_review/review-2026-12-22.md).
 T30 to T34 resolve the findings of [the second review](../_review/review-2026-12-22-2.md).
+T35 to T37 resolve the findings of [the third review](../_review/review-2026-12-22-3.md).
 
 ## Decisions this breakdown made
 
