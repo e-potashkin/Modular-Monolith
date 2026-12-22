@@ -9,8 +9,8 @@ files_hint: ["src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Entities/
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T11 — Return the refusal reason from Order.Confirm and Order.Cancel
@@ -122,10 +122,10 @@ Access: load one order by `Id`, tracked, with its lines → `PK_orders`. No sche
 
 ## Checklist
 
-- [ ] Change `Order.Confirm` and `Order.Cancel` to return `ErrorOr<Success>`: make the move and raise the event, or return `OrderErrors.StateTransitionNotAllowed` and change nothing. Remove the public `IsValidTransition` — `src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Entities/Order.cs`
-- [ ] Rewrite `ConfirmOrderCommandHandler` flat: load or `OrderNotFound`; call `order.Confirm`; return its error unchanged; one `SaveChangesAsync` — `src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/ConfirmOrder/`
-- [ ] Write `CancelOrderCommandHandler` the same way, by copying the steps. No shared base class and no shared helper class — `src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/CancelOrder/`
-- [ ] Rewrite the lifecycle unit tests against the returned value, and the handler tests — `src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests/`, `src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/`
+- [x] Change `Order.Confirm` and `Order.Cancel` to return `ErrorOr<Success>`: make the move and raise the event, or return `OrderErrors.StateTransitionNotAllowed` and change nothing. Remove the public `IsValidTransition` — `src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Entities/Order.cs`
+- [x] Rewrite `ConfirmOrderCommandHandler` flat: load or `OrderNotFound`; call `order.Confirm`; return its error unchanged; one `SaveChangesAsync` — `src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/ConfirmOrder/`
+- [x] Write `CancelOrderCommandHandler` the same way, by copying the steps. No shared base class and no shared helper class — `src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/CancelOrder/`
+- [x] Rewrite the lifecycle unit tests against the returned value, and the handler tests — `src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests/`, `src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/`
 
 ## Edge cases
 
@@ -139,9 +139,9 @@ Access: load one order by `Id`, tracked, with its lines → `PK_orders`. No sche
 
 ## Definition of Done
 
-- [ ] unit tests cover every pair of current state and move
-- [ ] handler tests cover the open, final and not-found branches, with the stored status asserted
-- [ ] neither handler mentions `IsValidTransition`, a base class or a catch
-- [ ] each command makes at most 2 database round trips before its commit
-- [ ] every Hard Rule inlined above still holds
-- [ ] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] unit tests cover every pair of current state and move
+- [x] handler tests cover the open, final and not-found branches, with the stored status asserted
+- [x] neither handler mentions `IsValidTransition`, a base class or a catch
+- [x] each command makes at most 2 database round trips before its commit
+- [x] every Hard Rule inlined above still holds
+- [x] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

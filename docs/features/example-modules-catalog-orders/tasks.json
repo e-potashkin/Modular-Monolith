@@ -253,7 +253,7 @@
         "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t11-order-transition-methods.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T12",

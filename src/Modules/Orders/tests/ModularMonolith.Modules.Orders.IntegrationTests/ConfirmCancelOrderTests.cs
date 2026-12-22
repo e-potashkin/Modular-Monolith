@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Errors;
 using ModularMonolith.Modules.Orders.Domain.Events;
@@ -9,7 +7,7 @@ using static ModularMonolith.Modules.Orders.IntegrationTests.TransitionTestKit;
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
 /// <summary>
-/// T9: confirming and cancelling through the real pipeline, dispatcher and PostgreSQL. Every
+/// Confirming and cancelling through the real pipeline, dispatcher and PostgreSQL. Every
 /// assertion on the order reads it back through a context of its own.
 /// </summary>
 [NotInParallel(nameof(OrdersDatabase))]
@@ -81,40 +79,23 @@ public sealed class ConfirmCancelOrderTests
         await Assert.That((await PlaceOrderHarness.StoredAsync(cancellationToken)).Count).IsEqualTo(0);
     }
 
+    /// <summary>Spec §6: at most two round trips, one read and one write.</summary>
+    /// <param name="confirm">Confirm when true, cancel when false.</param>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The running test.</returns>
     [Test]
     [Arguments(true)]
     [Arguments(false)]
-    public async Task A_refusal_writes_one_warning_with_the_code_and_the_identifier_and_no_caller_input(
-        bool confirm,
-        CancellationToken cancellationToken)
+    public async Task A_move_reads_once_and_writes_once(bool confirm, CancellationToken cancellationToken)
     {
         OrdersDatabase.SkipIfUnavailable();
-        await using var harness = PlaceOrderHarness.Create();
-        var confirmed = await SeedAsync(OrderStatus.Confirmed, cancellationToken);
-        var unknown = Guid.CreateVersion7();
+        var counter = new RoundTripCounter();
+        await using var harness = PlaceOrderHarness.Create(CountingOptions.Register(counter));
+        var id = await SeedAsync(OrderStatus.Placed, cancellationToken);
 
-        await SendAsync(harness, confirm, confirmed, cancellationToken);
-        await SendAsync(harness, confirm, unknown, cancellationToken);
+        await SendAsync(harness, confirm, id, cancellationToken);
 
-        var handlerName = confirm ? "ConfirmOrderCommandHandler" : "CancelOrderCommandHandler";
-        var warnings = harness.Logs.Entries
-            .Where(entry => entry.Level == LogLevel.Warning && entry.Category.Contains(handlerName, StringComparison.Ordinal))
-            .ToList();
-
-        // One per refusal: the refused transition, then the unknown identifier.
-        await Assert.That(warnings.Count).IsEqualTo(2);
-        await Assert.That(warnings[0].Everything).Contains("Orders.StateTransitionNotAllowed");
-        await Assert.That(warnings[0].Everything).Contains(confirmed.ToString());
-        await Assert.That(warnings[1].Everything).Contains("Orders.OrderNotFound");
-        await Assert.That(warnings[1].Everything).Contains(unknown.ToString());
-
-        foreach (var entry in harness.Logs.Entries)
-        {
-            foreach (var line in SeedLines)
-            {
-                await Assert.That(entry.Everything.Contains(line.ProductId.ToString(), StringComparison.OrdinalIgnoreCase)).IsFalse();
-            }
-        }
+        await Assert.That(counter.RoundTrips).IsEqualTo(2);
     }
 
     /// <summary>

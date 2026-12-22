@@ -27,7 +27,7 @@ case, named for the use case — so deleting a slice means deleting a folder. De
 
 | Convention | Where |
 |---|---|
-| A guard predicate a handler asks, rather than a rule inlined in the handler | `Order.IsValidTransition`, called by `ConfirmOrderCommandHandler` and `CancelOrderCommandHandler` |
+| A transition method that makes the move or returns the reason it is refused | `Order.Confirm` and `Order.Cancel`, called by `ConfirmOrderCommandHandler` and `CancelOrderCommandHandler` |
 | An aggregate owning a child collection | `Order.Lines`, mapped with `OwnsMany` in `OrderConfiguration` |
 | A raised domain event reaching a handler | `DomainEventDispatchInterceptor` **in the shared kernel** — this module registers no handler for its own events, by decision, so the only place to see one arrive is there |
 

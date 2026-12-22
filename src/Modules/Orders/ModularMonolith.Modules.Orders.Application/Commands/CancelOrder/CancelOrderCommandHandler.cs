@@ -4,22 +4,17 @@ using ModularMonolith.Modules.Orders.Domain.Errors;
 namespace ModularMonolith.Modules.Orders.Application.Commands.CancelOrder;
 
 /// <summary>
-/// Cancels the order: load it tracked, ask the aggregate whether the move is allowed, apply it,
-/// save once.
-/// <para>
-/// <see cref="ConfirmOrder.ConfirmOrderCommandHandler"/> has the same shape on purpose. A handler
-/// reads top to bottom with no base class to open, so a change to the shared steps is made in both.
-/// </para>
+/// Cancels the order: load it, move it, save once.
+/// <see cref="ConfirmOrder.ConfirmOrderCommandHandler"/> repeats these steps on purpose, so each handler
+/// reads top to bottom with no base class to open.
 /// </summary>
 /// <param name="repository">Reads and stores the aggregate.</param>
 /// <param name="unitOfWork">Commits the change and dispatches the raised events.</param>
-/// <param name="timeProvider">Supplies the moment of the change, which is the system's and never the caller's.</param>
-/// <param name="logger">Receives one warning per answer, with identifiers and codes only.</param>
+/// <param name="timeProvider">Supplies the moment of the change.</param>
 public sealed class CancelOrderCommandHandler(
     IRepository<Order> repository,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider,
-    ILogger<CancelOrderCommandHandler> logger)
+    TimeProvider timeProvider)
     : ICommandHandler<CancelOrderCommand>
 {
     /// <inheritdoc />
@@ -28,24 +23,17 @@ public sealed class CancelOrderCommandHandler(
         var order = await repository.GetByIdAsync(request.OrderId, cancellationToken);
         if (order is null)
         {
-            return Refuse(request.OrderId, OrderErrors.OrderNotFound);
+            return OrderErrors.OrderNotFound;
         }
 
-        if (!order.IsValidTransition(OrderStatus.Cancelled))
+        var cancelled = order.Cancel(timeProvider.GetUtcNow());
+        if (cancelled.IsError)
         {
-            return Refuse(order.Id, OrderErrors.StateTransitionNotAllowed);
+            return cancelled;
         }
-
-        order.Cancel(timeProvider.GetUtcNow());
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success;
-    }
-
-    private Error Refuse(Guid orderId, Error error)
-    {
-        CancelOrderCommandHandlerLogMessages.CancelRefused(logger, orderId, error.Code);
-        return error;
     }
 }

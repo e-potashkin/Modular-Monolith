@@ -1,8 +1,4 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.Extensions.DependencyInjection;
 using ModularMonolith.Modules.Orders.Domain.Entities;
-using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
@@ -27,7 +23,7 @@ public sealed class PlaceOrderRoundTripTests
     {
         OrdersDatabase.SkipIfUnavailable();
         var counter = new RoundTripCounter();
-        await using var harness = PlaceOrderHarness.Create(Counting(counter));
+        await using var harness = PlaceOrderHarness.Create(CountingOptions.Register(counter));
 
         counter.Reset();
         var result = await harness.PlaceAsync(TransitionTestKit.SeedLines, cancellationToken);
@@ -47,7 +43,7 @@ public sealed class PlaceOrderRoundTripTests
     {
         OrdersDatabase.SkipIfUnavailable();
         var counter = new RoundTripCounter();
-        await using var harness = PlaceOrderHarness.Create(Counting(counter));
+        await using var harness = PlaceOrderHarness.Create(CountingOptions.Register(counter));
         var lines = Enumerable.Range(1, 10)
             .Select(index => new OrderLine(Guid.CreateVersion7(), index))
             .ToArray();
@@ -57,26 +53,5 @@ public sealed class PlaceOrderRoundTripTests
 
         await Assert.That(result.IsError).IsFalse();
         await Assert.That(counter.RoundTrips).IsEqualTo(1);
-    }
-
-    /// <summary>
-    /// Puts the counter on the module's own context and on nothing else, through the seam EF
-    /// Core offers for exactly this: a further options configuration, applied after the module's.
-    /// Nothing in production changes to take the measurement.
-    /// </summary>
-    /// <param name="counter">The counter to register.</param>
-    /// <returns>The registration to hand to the harness.</returns>
-    private static Action<IServiceCollection> Counting(RoundTripCounter counter) =>
-        services => services.AddSingleton<IDbContextOptionsConfiguration<OrdersDbContext>>(
-            new CountingOptions(counter));
-
-    private sealed class CountingOptions(RoundTripCounter counter)
-        : IDbContextOptionsConfiguration<OrdersDbContext>
-    {
-        public void Configure(IServiceProvider serviceProvider, DbContextOptionsBuilder optionsBuilder)
-        {
-            ArgumentNullException.ThrowIfNull(optionsBuilder);
-            optionsBuilder.AddInterceptors(counter);
-        }
     }
 }
