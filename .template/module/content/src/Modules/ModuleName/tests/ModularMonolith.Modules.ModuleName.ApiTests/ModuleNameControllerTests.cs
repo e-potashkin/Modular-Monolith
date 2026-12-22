@@ -61,6 +61,21 @@ public sealed class ModuleNameControllerTests
         host.Repository.DidNotReceive().Add(Arg.Any<EntityName>());
     }
 
+    /// <summary>A missing moment must not be stored as the first day of year 1.</summary>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task A_request_without_the_moment_is_refused_and_names_the_field()
+    {
+        await using var host = await ModuleNameApiHost.StartAsync(withAuthenticationScheme: true);
+
+        var response = await host.Client.PostAsJsonAsync("api/v1/modulename", new { name = "item-1" });
+        var problem = await response.Content.ReadAsStringAsync();
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(problem).Contains("placedOn");
+        host.Repository.DidNotReceive().Add(Arg.Any<EntityName>());
+    }
+
     [Test]
     public async Task Controller_is_built_on_the_shared_base_controller()
     {

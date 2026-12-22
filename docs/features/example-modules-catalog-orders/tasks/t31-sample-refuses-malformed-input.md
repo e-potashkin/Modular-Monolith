@@ -9,8 +9,8 @@ files_hint: [".template/module/content/shared/ModularMonolith.Contracts/ModuleNa
 owner: "Eugene Potashkin"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T31 — Refuse a missing moment and a NUL character in the generator's sample
@@ -46,5 +46,5 @@ No DB changes.
 
 ## Definition of Done
 
-- [ ] In a generated module, a request without placedOn and a name with a NUL character each answer 400, and a test covers each.
-- [ ] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] In a generated module, a request without placedOn and a name with a NUL character each answer 400, and a test covers each.
+- [x] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

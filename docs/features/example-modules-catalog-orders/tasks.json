@@ -666,7 +666,7 @@
         ".template/module/content/src/Modules/ModuleName/tests/ModularMonolith.Modules.ModuleName.ApiTests/ModuleNameControllerTests.cs"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t31-sample-refuses-malformed-input.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T32",

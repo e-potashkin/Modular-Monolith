@@ -25,6 +25,16 @@ public sealed class PlaceEntityNameCommandValidatorTests
         await Assert.That(result.IsValid).IsFalse();
     }
 
+    /// <summary>PostgreSQL cannot store the character, so the validator is the last place to refuse it as a caller's mistake.</summary>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task Rejects_a_name_with_a_nul_character()
+    {
+        var result = new PlaceEntityNameCommandValidator().Validate(new PlaceEntityNameCommand("a\0b", PlacedOn));
+
+        await Assert.That(result.IsValid).IsFalse();
+    }
+
     [Test]
     [Arguments(1)]
     [Arguments(64)]
