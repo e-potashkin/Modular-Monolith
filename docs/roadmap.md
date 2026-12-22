@@ -21,29 +21,23 @@ its own isolation model — [ADR-0011](./adr/0011-tenancy-is-not-part-of-the-ske
 ## Steps
 
 **Status** is one of: `idea` (named, not yet specified) · `spec'd` (a written specification
-exists) · `building` (work in progress) · `built` (shipped on `main`) · `proven` (built *and*
-exercised by something that would fail if it broke) · `shipped` (delivered and verified; the row
-under [Shipped](#shipped) links it) · `closed` (will not be built; the row says why).
+exists) · `building` (work in progress) · `shipped` (delivered and verified; see
+[Shipped](#shipped)).
+
+Step numbers never change. A missing number is a dropped step, listed under
+[Out of scope](#out-of-scope). Documents written before 2026-11-27 cite an older numbering.
 
 | # | Step | Source | Size | Status |
 |---|---|---|:---:|---|
-| 1 | Bootable skeleton — solution, build configuration, API host, local infrastructure, continuous integration and the architecture-test harness | idea-brief.md §5 Out of scope | M | built |
-| 2 | Per-module persistence — one `DbContext` per module against one database, `core` schema, module-owned migrations with each history table in its own schema, `migrate` start mode and its failure policy | idea-brief.md §2 Problem | M | proven — Orders uses it, and `verify-migration.sh` applies and reverts two modules' migrations against a real server, asserting a history table per schema |
-| 3 | Module generator — one command creates a wired, building, migrating module, and produces the Orders module itself → [`docs/features/module-generator/`](./features/module-generator/) | idea-brief.md §5 Out of scope | M | proven — eight verification scripts and five continuous-integration jobs, including the generator on Windows and macOS |
+| 1 | Bootable skeleton — solution, build configuration, API host, local infrastructure, continuous integration and the architecture-test harness | idea-brief.md §5 Out of scope | M | shipped |
+| 2 | Per-module persistence — one `DbContext` per module against one database, `core` schema, module-owned migrations with each history table in its own schema, `migrate` start mode and its failure policy | idea-brief.md §2 Problem | M | shipped — both example modules use it, and `verify-migration.sh` applies and reverts two modules' migrations against a real server, asserting a history table per schema |
+| 3 | Module generator — one command creates a wired, building, migrating module, and produces the Orders module itself → [`docs/features/module-generator/`](./features/module-generator/) | idea-brief.md §5 Out of scope | M | shipped — eight verification scripts and five continuous-integration jobs, including the generator on Windows and macOS |
 | 4 | Orders module, write side — aggregate, domain events, repository, validation, own schema, own migrations, endpoints → [`docs/features/orders-write-side/`](./features/orders-write-side/) | idea-brief.md §7 Recommendation | L | shipped — merged as pull request #3. Step 10 then replaced the example it built |
 | 5 | Service-to-service messaging — integration events, outbox, broker, idempotent consumer. Two modules of one process do not use it | idea-brief.md §7 Recommendation | L | idea |
 | 6 | Cross-cutting toolkit — decide the feature set and the fidelity of each | idea-brief.md §5 Out of scope | S | idea |
 | 7 | Use-case template — command, query, handler and validator inside an existing module | idea-brief.md §5 Out of scope | S | idea |
-| 8 | Inventory module, read side — queries, pagination, caching, a stock projection fed by Orders | idea-brief.md §7 Recommendation | M | closed — superseded by step 10. The Catalog took the paginated read, and caching gets no example |
 | 9 | Cross-cutting toolkit — build it → see [Not yet specified](#not-yet-specified) | idea-brief.md §5 Out of scope | fog | idea |
 | 10 | Example modules reworked — Catalog (upstream) and Orders (downstream), one service contract call and one in-process module event between them, simple aggregates and flat handlers; removes the follow-up machinery, the caller reference and the concurrency token → [`docs/features/example-modules-catalog-orders/`](./features/example-modules-catalog-orders/) | owner review of step 4, 2026-12-22 | L | shipped |
-
-> **Step 10 was added on 2026-12-22 and reaches back into steps 4, 5 and 8.** The owner reviewed
-> the merged write side and found the example harder to read than the production code it follows.
-> Step 10 replaces the Orders example that step 4 built, and it demonstrates the module boundary
-> in process, through a service contract and a module event. The owner answered both questions about
-> earlier steps in its spec §8: step 5 stays and is renamed to service-to-service messaging, and
-> step 8 is closed as superseded.
 
 > **Tenancy left this roadmap on 2026-11-27.** Step 2 originally built multi-tenancy in full, and
 > that work is complete on the branch `feature/tenant-aware-persistence`. It was taken out of the
@@ -53,20 +47,6 @@ under [Shipped](#shipped) links it) · `closed` (will not be built; the row says
 > that work every project needs regardless of its isolation model. A multi-tenancy package, built
 > from that branch, is a separate piece of work and not a step of this skeleton.
 
-
-> **Renumbered on 2026-11-27, and the module generator moved ahead of Orders.** The original edge
-> ran the other way — the template had to mirror a real module. It is honoured in substance
-> instead of in order: the generator produces the Orders module itself, so the template is still
-> validated against a real module rather than a guess. The generator also narrowed to the module
-> template, and the use-case template became a step of its own. Because the generator changes the
-> host and the shared kernel's module contract it is not parallel-safe and takes a wave alone.
->
-> Step numbers follow execution order, so they were reassigned rather than left as they were:
-> the module generator 8 → 3, Orders 3 → 4, the asynchronous boundary 4 → 5, the use-case template
-> 9 → 7, Inventory 5 → 8, and the toolkit build 7 → 9. The toolkit recon stays 6. Documents
-> written before this date may cite the old numbers.
-> See [`docs/features/module-generator/spec.md`](./features/module-generator/spec.md) §1.
-
 Architecture tests are not a step. The harness ships in step 1, and every later step adds the
 rules its own code makes testable.
 
@@ -74,7 +54,7 @@ rules its own code makes testable.
 
 | Area | What we'd have to learn | Blocks | How it gets sharpened |
 |---|---|:---:|---|
-| Cross-cutting toolkit | Which of audit logging, correlation, telemetry, background jobs, distributed locking, export, the settings store, blob storage and health checks the skeleton ships, and what each should demonstrate in a skeleton that has no product domain. The features can be listed; what any of them should *show* cannot be stated yet. The tenant-scoped key helper that ADR-0003 once made mandatory here left with tenancy on 2026-11-27 and belongs to the multi-tenancy package instead. | 9 | Step 6 — a recon pass judging each feature against the first example module |
+| Cross-cutting toolkit | Which of audit logging, background jobs, distributed locking, export, the settings store and blob storage the skeleton ships, and what each should demonstrate in a skeleton that has no product domain. The features can be listed; what any of them should *show* cannot be stated yet. | 9 | Step 6 — a recon pass judging each feature against the two example modules |
 
 ## Out of scope
 
@@ -83,6 +63,7 @@ rules its own code makes testable.
 - Reproducing any particular authorization library's semantics — the skeleton ships a plain claims-and-policy layer.
 - Any company-identifying information in this repository — names, product names, package prefixes, internal paths, internal table names.
 - Product-domain modules — the example modules exist to demonstrate the pattern, not to be useful.
+- Step 8, an Inventory module with a stock projection and caching — dropped on 2026-12-22. The Catalog took the paginated read, and caching gets no example.
 
 ## Open decisions
 
@@ -90,8 +71,6 @@ None.
 
 Resolved — kept here as history, not as open work:
 
-- **D5: where is the stock invariant enforced?** Nowhere. The question fell away on 2026-12-22, when
-  step 8 was closed. No example module holds stock.
 - **Do two contexts' migration locks deadlock against one database?** No. Measured concurrent and
   sequential application on EF Core 11; both correct, no deadlock → [ADR-0004](./adr/0004-module-owned-migrations.md).
 - **Does a distinct history table name per module avoid a provider collision?** The collision does
@@ -142,14 +121,11 @@ flowchart LR
 
 ## Execution path
 
+Only the steps still ahead. Finished steps are under [Shipped](#shipped).
+
 | Wave | Steps | Zone per step (why parallel-safe) | Unlocks |
 |:---:|---|---|---|
-| 1 | 1 | repo root `(new)` | 2 |
-| 2 | 2 | `src/SharedKernel` + `src/Host` `(new)` | 3 |
-| 3 | 3 | `.template/`, `src/Host`, `src/SharedKernel` module contract, `tests/` — **not disjoint**, runs alone | 4, 7 |
-| 4 | 4 | `src/Modules/Orders`, produced by the generator, **plus** `src/SharedKernel` for the domain-event dispatcher — runs alone | 5, 6, 10 |
-| 5 | 10 | `src/Modules/Orders`, `src/Modules/Catalog` `(new)`, `src/SharedKernel`, `.template/`, `shared/`, the rule files and `tests/` — **not disjoint with anything**, runs alone | — |
-| 6 | 5 ∥ 6 ∥ 7 | 5: `src/SharedKernel` messaging `(new)` · 6: `docs/` `(new)` · 7: templates folder (disjoint) | 9 |
+| 1 | 5 ∥ 6 ∥ 7 | 5: `src/SharedKernel` messaging `(new)` · 6: `docs/` `(new)` · 7: templates folder (disjoint) | 9 |
 
 Step 9 holds no wave: it has no size and no shape until step 6 sharpens it.
 

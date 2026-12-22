@@ -43,8 +43,8 @@ C4Container
     Person(client, "API client", "Calls the service over HTTP")
     Container(host, "API host", "ASP.NET Core on .NET 11", "Registers modules, routes requests, applies migrations in migrate mode")
     Container(sk, "SharedKernel", "C# library set", "CQRS, persistence, messaging, tenancy, cross-cutting concerns")
-    Container(mod_a, "Orders", "C# library set", "Aggregate, commands, domain events, outbox")
-    Container(mod_b, "Inventory", "C# library set", "Queries, stock projection, caching")
+    Container(mod_a, "Orders", "C# library set", "Order aggregate; calls the Catalog and handles its module event")
+    Container(mod_b, "Catalog", "C# library set", "Product aggregate, service contract, module event")
     Container(bus, "Message broker", "RabbitMQ", "Integration events between modules")
     ContainerDb(pg, "Application database", "PostgreSQL", "One schema per module, plus core")
     ContainerDb(redis, "Cache", "Redis", "Distributed cache and locks")
@@ -59,26 +59,25 @@ C4Container
     Rel(sk, redis, "Distributed cache and locks")
     Rel(sk, mongo, "Settings documents")
     Rel(sk, blob, "Exported files")
-    Rel(mod_a, bus, "Publishes integration events")
-    Rel(bus, mod_b, "Delivers integration events")
+    Rel(mod_a, mod_b, "Asks what can be ordered, through the service contract")
+    Rel(mod_b, mod_a, "Publishes a module event, in memory")
 ```
 
 ## Module inventory
 
-The skeleton, the generator and one generated module, `Orders`, exist. The row marked *planned* is
-a roadmap step, not code: nothing under that path is written yet.
+The skeleton, the generator and two example modules, `Catalog` and `Orders`, exist.
 
 | Module | Path | Layers | Wired at | Responsibility |
 |---|---|---|---|---|
 | Host | `src/Host/ModularMonolith.Host` | api | `Program.cs` | HTTP host, module registration, `migrate` start mode |
 | SharedKernel | `src/SharedKernel/ModularMonolith.SharedKernel.{Domain,Application,Infrastructure,Api,TestUtilities}` | domain / app / infra / api | `DependencyInjection.cs` per layer | Cross-cutting concerns every module builds on |
-| Orders | `src/Modules/Orders` | domain / app / infra / api / contracts | `OrdersModule.cs` | Write-side example — order aggregate; it raises a domain event, which nothing dispatches yet |
-| Inventory *(planned)* | `src/Modules/Inventory` | domain / app / infra / api / contracts | `InventoryModule.cs` | Read-side example — stock projected from Orders' integration events. Needs the broker and the outbox dispatcher, neither of which is built |
+| Orders | `src/Modules/Orders` | domain / app / infra / api / contracts | `OrdersModule.cs` | Example — orders; it calls the Catalog's service contract and cancels open orders when a product is discontinued |
+| Catalog | `src/Modules/Catalog` | domain / app / infra / api / contracts | `CatalogModule.cs` | Example — products and prices; it offers a service contract and publishes a module event |
 | Architecture tests | `tests/ModularMonolith.ArchitectureTests` | tests | — | Enforces the boundary rules below |
 
 ## Conventions (the rules a new feature must match)
 
-The source exists now: the skeleton, the generator and one generated module, `Orders`. The paths
+The source exists now: the skeleton, the generator and two example modules, `Catalog` and `Orders`. The paths
 below are real. `reflects_commit` in the frontmatter still predates all of it — regenerating this
 map is `survey`'s job, not a hand edit.
 
@@ -121,7 +120,6 @@ map is `survey`'s job, not a hand edit.
 - **Migration behaviour, verified by prototype.** Two contexts sharing one database track their migrations independently, whether their history tables share a name or not, and concurrent application does not deadlock. Measured on EF Core 11 and the PostgreSQL provider 11; see [ADR-0004](./adr/0004-module-owned-migrations.md). Not measured: whether the migration lock serialises under long-running migrations.
 - **The `dotnet test` invocation needs the `--solution` switch**, because the repository opts into Microsoft.Testing.Platform in `global.json`. The older `dotnet test <solution>` form fails.
 - **Local infrastructure uses offset host ports** (55432, 55672, 56379, 57017, 50000) so the stack does not collide with another local stack on the default ports.
-- **The Inventory stock projection is eventually consistent**, so it cannot by itself prevent overselling. Where that invariant is enforced is open decision D5 in [roadmap](./roadmap.md); the example must answer it explicitly rather than leave the impression that a projection is a constraint.
 - **Migrations must be backward compatible.** The failure policy can leave the database part-migrated between a failure and its fix, so a migration that drops or renames a column breaks the version still running → [ADR-0006](./adr/0006-migration-failure-policy.md).
 - **No cross-schema foreign keys** means referential integrity between modules is the application's responsibility.
 - **Five external systems** means integration runs start five containers; expect a slow suite.
