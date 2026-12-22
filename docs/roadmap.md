@@ -33,7 +33,6 @@ Step numbers never change. A missing number is a dropped step, listed under
 | 2 | Per-module persistence — one `DbContext` per module against one database, `core` schema, module-owned migrations with each history table in its own schema, `migrate` start mode and its failure policy | idea-brief.md §2 Problem | M | shipped — both example modules use it, and `verify-migration.sh` applies and reverts two modules' migrations against a real server, asserting a history table per schema |
 | 3 | Module generator — one command creates a wired, building, migrating module, and produces the Orders module itself → [`docs/features/module-generator/`](./features/module-generator/) | idea-brief.md §5 Out of scope | M | shipped — eight verification scripts and five continuous-integration jobs, including the generator on Windows and macOS |
 | 4 | Orders module, write side — aggregate, domain events, repository, validation, own schema, own migrations, endpoints → [`docs/features/orders-write-side/`](./features/orders-write-side/) | idea-brief.md §7 Recommendation | L | shipped — merged as pull request #3. Step 10 then replaced the example it built |
-| 5 | Service-to-service messaging — integration events, outbox, broker, idempotent consumer. Two modules of one process do not use it | idea-brief.md §7 Recommendation | L | idea |
 | 6 | Cross-cutting toolkit — decide the feature set and the fidelity of each | idea-brief.md §5 Out of scope | S | idea |
 | 7 | Use-case template — command, query, handler and validator inside an existing module | idea-brief.md §5 Out of scope | S | idea |
 | 9 | Cross-cutting toolkit — build it → see [Not yet specified](#not-yet-specified) | idea-brief.md §5 Out of scope | fog | idea |
@@ -63,11 +62,14 @@ rules its own code makes testable.
 - Reproducing any particular authorization library's semantics — the skeleton ships a plain claims-and-policy layer.
 - Any company-identifying information in this repository — names, product names, package prefixes, internal paths, internal table names.
 - Product-domain modules — the example modules exist to demonstrate the pattern, not to be useful.
+- Step 5, service-to-service messaging: integration events, an outbox, a broker and an idempotent consumer — dropped by the owner on 2026-12-22, which reverses the answer in step 10's spec §8. Only step 8 needed it, and the two example modules show the boundary without a broker. A service that needs messaging brings its own.
 - Step 8, an Inventory module with a stock projection and caching — dropped on 2026-12-22. The Catalog took the paginated read, and caching gets no example.
 
 ## Open decisions
 
-None.
+| # | Question | Owner | Blocks |
+|---|---|:---:|:---:|
+| D6 | What happens to what step 5 leaves behind: the unused `core.outbox_messages` table, the unused MassTransit pins (8.x loses support on 2026-12-31), and RabbitMQ, which is only a container and a health check? | human | — |
 
 Resolved — kept here as history, not as open work:
 
@@ -112,7 +114,6 @@ flowchart LR
   s2 -->|the template encodes the module contract and the persistence registration| s3["3 · Module generator"]
   s3 -->|the generator produces the Orders module rather than copying a hand-written one| s4["4 · Orders, write side"]
   s3 -->|a use case is generated into a module the generator made| s7["7 · Use-case template"]
-  s4 -->|the outbox needs an aggregate that emits domain events| s5["5 · Service-to-service messaging"]
   s4 -->|the recon judges each feature against a real module| s6["6 · Toolkit recon"]
   s6 -->|the build cannot start until the feature set is named| s9["9 · Toolkit build"]
   s4 -->|the rework replaces the example step 4 built| s10["10 · Example modules reworked"]
@@ -125,7 +126,7 @@ Only the steps still ahead. Finished steps are under [Shipped](#shipped).
 
 | Wave | Steps | Zone per step (why parallel-safe) | Unlocks |
 |:---:|---|---|---|
-| 1 | 5 ∥ 6 ∥ 7 | 5: `src/SharedKernel` messaging `(new)` · 6: `docs/` `(new)` · 7: templates folder (disjoint) | 9 |
+| 1 | 6 ∥ 7 | 6: `docs/` `(new)` · 7: templates folder (disjoint) | 9 |
 
 Step 9 holds no wave: it has no size and no shape until step 6 sharpens it.
 

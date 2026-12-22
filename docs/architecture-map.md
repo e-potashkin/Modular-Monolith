@@ -45,7 +45,7 @@ C4Container
     Container(sk, "SharedKernel", "C# library set", "CQRS, persistence, messaging, tenancy, cross-cutting concerns")
     Container(mod_a, "Orders", "C# library set", "Order aggregate; calls the Catalog and handles its module event")
     Container(mod_b, "Catalog", "C# library set", "Product aggregate, service contract, module event")
-    Container(bus, "Message broker", "RabbitMQ", "Integration events between modules")
+    Container(bus, "Message broker", "RabbitMQ", "Health-checked only; no code publishes or consumes")
     ContainerDb(pg, "Application database", "PostgreSQL", "One schema per module, plus core")
     ContainerDb(redis, "Cache", "Redis", "Distributed cache and locks")
     ContainerDb(mongo, "Settings store", "MongoDB", "Configuration documents")
@@ -87,7 +87,7 @@ map is `survey`'s job, not a hand edit.
 - **Persistence / DB access:** one `DbContext` per module, registered scoped and **never pooled**, because a recycled context can carry state from one unit of work into the next. Repository plus unit of work over the context — `src/Modules/<M>/…Infrastructure/Persistence/`
 - **Migrations:** EF Core, owned by the module, in the module's Infrastructure project. One schema per module plus a `core` schema; each context's migrations-history table sits in its own schema under EF Core's default name. A shared entity mapped by more than one context is excluded from all but the owning context's migrations with `ExcludeFromMigrations` — `src/Modules/<M>/…Infrastructure/Persistence/Migrations/`
 - **Tests:** TUnit with TUnit.Assertions; unit tests beside the module, integration tests against real dependencies via Testcontainers, database state reset by Respawn — `src/Modules/<M>/tests/`
-- **Inter-module communication:** never a direct table read. Either a module contract (a synchronous in-process call through `…Contracts`) or an integration event over the broker — `src/Modules/<M>/…Contracts/`. The broker half is not built yet; the outbox table exists in `core`, the messaging does not. Do not confuse a module's `…Contracts` with `shared/ModularMonolith.Contracts`, which is the public HTTP wire contract and the only packable project
+- **Inter-module communication:** never a direct table read. Either a module contract (a synchronous in-process call through `…Contracts`) or a module event (asynchronous, in memory, through `IEventBus`) — `src/Modules/<M>/…Contracts/`. Service-to-service messaging is not part of the skeleton; the outbox table in `core` is unused. Do not confuse a module's `…Contracts` with `shared/ModularMonolith.Contracts`, which is the public HTTP wire contract and the only packable project
 - **Style:** StyleCop through `StyleCop.ruleset` at the repository root, with `TreatWarningsAsErrors`, so a violation fails the build. Extension methods are C# 14 extension blocks — `StyleCop.ruleset`, `Directory.Build.props`
 - **Observability:** Serilog from the `Serilog` configuration section; traces and log export over OTLP behind `OTEL_EXPORTER_OTLP_ENDPOINT`, unset meaning console only — `src/SharedKernel/…Api/Observability/Telemetry.cs`
 - **Boundary rules, enforced:** the suite runs three rules over every module present — every project under `src/Modules/` is a declared dependency of the host; a module's domain references neither the mediator nor the ORM; no module declares a project reference to another module's internals, though its `…Contracts` is open. Each fails against a deliberately broken fixture — `tests/ModularMonolith.ArchitectureTests/`
@@ -101,7 +101,7 @@ map is `survey`'s job, not a hand edit.
 | Cache and locks | Redis | StackExchange.Redis | Distributed cache; distributed locks |
 | Settings store | MongoDB | MongoDB driver | Configuration documents |
 | File storage | Object storage | Blob client | Exported files; Azurite in tests |
-| Message broker | RabbitMQ | MassTransit 8.x | Integration events between modules |
+| Message broker | RabbitMQ | — | Health-checked only. MassTransit 8.x is pinned, and no project references it |
 
 ## Frontend / UI foundation
 

@@ -5,7 +5,8 @@ application, several independent modules, strict boundaries between them.
 
 > **Status:** the skeleton boots, migrates and serves. Two example modules exist, `Catalog` and
 > `Orders`. Orders calls the Catalog through a service contract and reacts to its module event.
-> Service-to-service messaging is not built; see [docs/roadmap.md](docs/roadmap.md).
+> Service-to-service messaging is not part of the skeleton. The plan is in
+> [docs/roadmap.md](docs/roadmap.md).
 
 ## What this is
 
@@ -111,9 +112,9 @@ deliberate. Three recorded exceptions opt out so that an example can be called: 
 the Orders module and the endpoint the generator emits, which the author deletes with the rest of
 the sample.
 
-**Asynchronous messaging.** RabbitMQ is a health-checked dependency and MassTransit is pinned, but
-no broker code is written: integration events, the outbox and an idempotent consumer are the next
-roadmap step.
+**Service-to-service messaging.** RabbitMQ is a health-checked dependency and MassTransit is pinned,
+but no broker code is written and none is planned. A service that needs integration events brings its
+own broker code, outbox and idempotent consumer.
 
 **Caching.** Redis is a health-checked dependency only.
 
