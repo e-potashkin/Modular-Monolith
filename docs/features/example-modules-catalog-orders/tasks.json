@@ -38,7 +38,7 @@
         "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests/ClosedByDefaultTests.cs"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t2-unhandled-exception-handler.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T3",

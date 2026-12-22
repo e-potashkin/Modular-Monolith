@@ -27,6 +27,9 @@ if (MigrationStartMode.IsRequested(args))
 // Serving needs at least one module; the migration pass above is exempt.
 ModuleRegistry.EnsureAnyModuleRegistered(app.Services);
 
+// First, so it answers for everything behind it, authorization included.
+app.UseExceptionHandler();
+
 app.UseAuthentication();
 app.UseAuthorization();
 

@@ -6,6 +6,7 @@ using ModularMonolith.Modules.Orders.Api;
 using ModularMonolith.Modules.Orders.Api.Controllers.V1;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.SharedKernel.Api.ErrorHandling;
 using ModularMonolith.SharedKernel.Application;
 using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
@@ -84,12 +85,14 @@ internal sealed class OrdersApiHost : IAsyncDisposable
         }
 
         builder.Services.AddAuthorization();
+        builder.Services.AddUnhandledExceptionHandler();
         configureServices?.Invoke(builder.Services);
 
         var app = builder.Build();
 
         try
         {
+            app.UseExceptionHandler();
             app.UseAuthentication();
             app.UseAuthorization();
             app.MapControllers();

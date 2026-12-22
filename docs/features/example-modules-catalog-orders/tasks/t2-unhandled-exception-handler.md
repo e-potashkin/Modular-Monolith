@@ -9,8 +9,8 @@ files_hint: ["src/SharedKernel/ModularMonolith.SharedKernel.Api/ErrorHandling", 
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T2 — Answer every unhandled exception with one fixed 500 body
@@ -106,11 +106,11 @@ No DB changes.
 
 ## Checklist
 
-- [ ] Add one `IExceptionHandler` that writes the fixed `ProblemDetails` body and logs the exception in full — `src/SharedKernel/ModularMonolith.SharedKernel.Api/ErrorHandling/`
-- [ ] Register the handler and `UseExceptionHandler` in the host pipeline — `src/Host/ModularMonolith.Host/DependencyInjection.cs`, `Program.cs`
-- [ ] Add a host test: an endpoint that throws answers 500 with the fixed code, and the body does not contain the exception message — `tests/ModularMonolith.Host.Tests/`
-- [ ] Find every test that expects the missing-scheme exception to escape (`Throws<InvalidOperationException>` in `src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests/ClosedByDefaultTests.cs`). Where the test host runs the new handler, assert the 500 answer and the log entry that names the missing scheme
-- [ ] Do not add an authentication scheme and do not add `[AllowAnonymous]` to make a test pass
+- [x] Add one `IExceptionHandler` that writes the fixed `ProblemDetails` body and logs the exception in full — `src/SharedKernel/ModularMonolith.SharedKernel.Api/ErrorHandling/`
+- [x] Register the handler and `UseExceptionHandler` in the host pipeline — `src/Host/ModularMonolith.Host/DependencyInjection.cs`, `Program.cs`
+- [x] Add a host test: an endpoint that throws answers 500 with the fixed code, and the body does not contain the exception message — `tests/ModularMonolith.Host.Tests/`
+- [x] Find every test that expects the missing-scheme exception to escape (`Throws<InvalidOperationException>` in `src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests/ClosedByDefaultTests.cs`). Where the test host runs the new handler, assert the 500 answer and the log entry that names the missing scheme
+- [x] Do not add an authentication scheme and do not add `[AllowAnonymous]` to make a test pass
 
 ## Edge cases
 
@@ -123,8 +123,8 @@ No DB changes.
 
 ## Definition of Done
 
-- [ ] a host test asserts status 500, `code` = `Server.UnexpectedFailure` and a body without the exception message
-- [ ] a test asserts the full exception is logged on the server
-- [ ] the closed-default test passes without a new authentication scheme and without a new `[AllowAnonymous]`
-- [ ] every Hard Rule inlined above still holds
-- [ ] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] a host test asserts status 500, `code` = `Server.UnexpectedFailure` and a body without the exception message
+- [x] a test asserts the full exception is logged on the server
+- [x] the closed-default test passes without a new authentication scheme and without a new `[AllowAnonymous]`
+- [x] every Hard Rule inlined above still holds
+- [x] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
