@@ -419,6 +419,259 @@ sequenceDiagram
 The diagram draws the answer before the delivery. That order is the usual one and is not
 guaranteed: the reader can start as soon as the event is in the channel (§1, decision override).
 
+**Flows added by the `sequences` stage.** The two flows above stay as `design` drew them. The
+seven flows below use role names only: `client`, `service`, `data-store` and `message-bus`. The
+`client` is the calling service, except in the migration pass, where it is the operator. Each
+note that starts with "persists" or "Reads" tells `data-model` what a flow stores and looks up.
+
+### Add a product (US-01 — AC-01, AC-02)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as client
+    participant S as service
+    participant D as data-store
+
+    Note over C,S: Precondition: the client presents no credentials and holds a name and a price
+    C->>S: add a product with a name and a price
+    alt the name is blank or longer than 200 characters, or the price is negative
+        S-->>C: refusal naming the wrong field and what it must be
+        Note over S,D: nothing is read and nothing is stored
+    else the shape is valid
+        S->>S: build an active product through the factory, which raises product added
+        S->>D: store the product with one plain save
+        Note over S,D: persists product (identifier, name, price, product status)
+        D-->>S: committed
+        S-->>C: the new product identifier
+    end
+    Note over C,D: Postcondition: one active product is stored. A name that another product carries is accepted
+```
+
+### Browse the catalog (US-03 — AC-05, AC-05b)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as client
+    participant S as service
+    participant D as data-store
+
+    Note over C,D: Precondition: the catalog holds active and discontinued products
+    Note over C,D: Part 1 - read one product
+    C->>S: read one product by its identifier
+    S->>D: read the product by identifier
+    D-->>S: the product, or nothing
+    alt the catalog does not hold the product
+        S-->>C: product not found
+    else the catalog holds the product
+        S-->>C: the product with its name, its price and its product status
+    end
+    Note over C,D: Part 2 - list one page
+    C->>S: list products with a page number and a page size
+    alt the page number is below one, or the page size is below one or above 100
+        S-->>C: refusal saying what the page number or the page size must be
+        Note over S,D: nothing is read
+    else the shape is valid, with a page size of 20 when the client names none
+        S->>D: count all the products
+        D-->>S: the total
+        S->>D: read one page, ordered by name and then by product identifier
+        D-->>S: the products of that page, or none when the page is past the last one
+        S-->>C: the page, each product with its product status, and the total
+    end
+    Note over S,D: persists nothing. Reads product by identifier, and products ordered by name and then identifier
+```
+
+### Confirm or cancel an order (US-05 — AC-09, AC-10, AC-11)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as client
+    participant S as service
+    participant D as data-store
+
+    Note over C,S: Precondition: the client names an order and one move, confirm or cancel
+    C->>S: confirm the order, or cancel it
+    S->>D: load the order by identifier
+    D-->>S: the order, or nothing
+    alt the module does not hold the order
+        S-->>C: order not found
+    else the order is already confirmed or cancelled
+        S->>S: the transition method refuses and returns the reason
+        S-->>C: the order cannot make that move from its current state
+        Note over S,D: nothing is stored
+    else the order is open
+        S->>S: the transition method makes the move and raises the domain event
+        S->>D: store the order with one plain save
+        Note over S,D: persists order (state)
+        D-->>S: committed
+        S-->>C: done
+    end
+    Note over C,D: Postcondition: the order is confirmed or cancelled, and both are final. Two moves that race can both be stored (ADR-0007)
+```
+
+### Read an order back (US-06 — AC-12, AC-12b)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as client
+    participant S as service
+    participant D as data-store
+
+    Note over C,S: Precondition: the client names an order
+    C->>S: read one order by its identifier
+    S->>D: read the order and its lines by identifier
+    D-->>S: the order with its lines, or nothing
+    alt the module does not hold the order
+        S-->>C: order not found
+    else the module holds the order
+        S-->>C: the state, when the order was placed, and each line with its product, quantity and price snapshot
+    end
+    Note over S,D: persists nothing. Reads order with its lines by identifier
+```
+
+### Open orders follow a discontinued product — the reaction (US-07 — AC-13, AC-13b)
+
+This flow starts where critical flow 2 hands the module event to the event bus. It is the one
+asynchronous flow. It has no idempotency key, no retry and no dead-letter branch on purpose
+(ADR-0002, ADR-0003), and the diagram says so where each one would be.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant P as service (publishing module)
+    participant B as message-bus
+    participant S as service (reacting module)
+    participant D as data-store
+
+    Note over P,B: Trigger: the product is stored as discontinued. The publishing request does not wait
+    P->>B: publish product discontinued with the product identifier
+    alt the process stops before the delivery
+        Note over B,S: the event is lost. Every open order stays open and nothing repairs them later
+    else the event is delivered
+        B->>S: deliver product discontinued in a new scope
+        Note over S: no idempotency key. A repeated delivery finds no open order and changes nothing
+        S->>D: load the open orders that carry the product
+        D-->>S: the open orders only. Confirmed orders and orders without the product are not loaded
+        S->>S: cancel each loaded order through its transition method
+        alt the reaction fails
+            S-->>B: failure
+            B->>B: log the event type name and the handler type name
+            Note over B,S: no retry and no dead-letter. Every open order stays open
+        else the reaction succeeds
+            S->>D: store all the cancelled orders with one plain save
+            Note over S,D: persists order (state) for every loaded order, all or none. Reads open orders by product
+            D-->>S: committed
+        end
+    end
+    Note over P,D: Postcondition: within 5 s the open orders that carry the product are cancelled. An order placed or confirmed during the reaction can be missed
+```
+
+### Cross-cutting: a domain-event handler fails after the commit (US-09 — AC-16)
+
+Any command of either module follows this flow when its change raises a domain event that has a
+handler. The worked instance is the Catalog handler that publishes the module event.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as client
+    participant S as service
+    participant D as data-store
+
+    Note over C,S: Precondition: a command whose change raises a domain event that has a handler
+    C->>S: issue the command
+    S->>D: store the change with one plain save
+    Note over S,D: persists the aggregate that the command changed
+    D-->>S: committed
+    S->>S: dispatch the raised domain events, one handler after another
+    alt every handler succeeds
+        S-->>C: the normal answer of the command
+    else a handler fails
+        S->>S: stop. A handler or an event still waiting does not run
+        S->>S: log the event type name and the handler type name, with no event content
+        S->>S: raise the dispatch exception. The command handler holds no code for it
+        S-->>C: request failed, with a fixed code and no business reason
+        Note over S,D: the change stays stored and nothing delivers the event again
+    end
+    Note over C,D: Postcondition: the change is stored in both branches. Only the answer differs
+```
+
+### Run the migration pass (US-10 — AC-19)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as client
+    participant S as service
+    participant D as data-store
+
+    Note over C,D: Precondition: an empty database. The client is the operator at the command line
+    C->>S: run the migration pass
+    S->>D: prepare the platform tables in the platform schema
+    Note over S,D: persists the platform tables and the platform migration history
+    D-->>S: applied
+    S->>D: prepare the Catalog tables in the Catalog schema
+    Note over S,D: persists the Catalog tables and the Catalog migration history, both in the Catalog schema
+    D-->>S: applied
+    S->>D: prepare the Orders tables in the Orders schema
+    Note over S,D: persists the Orders tables and the Orders migration history, both in the Orders schema
+    D-->>S: applied
+    S-->>C: finished without error
+    Note over C,D: Postcondition: three schemas, each with its own migration history. No traffic was served
+```
+
+A failing target follows the existing failure policy (root ADR-0006), which this feature does not
+change. Reverting is not an operator step: a migration test checks it (QS-7).
+
+### Coverage of `spec.md` §4 and §5
+
+| User story | Flow |
+|---|---|
+| US-01 | Add a product |
+| US-02 | Critical flow 2 |
+| US-03 | Browse the catalog |
+| US-04 | Critical flow 1 |
+| US-05 | Confirm or cancel an order |
+| US-06 | Read an order back |
+| US-07 | Critical flow 2, and the reaction |
+| US-08 | Every command flow shows the shape: one handler, one plain save, a factory or a transition method |
+| US-09 | Cross-cutting: a domain-event handler fails after the commit, and the reaction (the event bus) |
+| US-10 | Run the migration pass |
+
+| Criterion | Where it is shown |
+|---|---|
+| AC-01 | Add a product, the valid branch |
+| AC-02 | Add a product, the refusal branch |
+| AC-04, AC-04b, AC-04c | Critical flow 2, the active branch and the refusal branch |
+| AC-05 | Browse the catalog, both parts |
+| AC-05b | Browse the catalog, the not-found branch and the refusal branch |
+| AC-06, AC-07, AC-08 | Critical flow 1 |
+| AC-09 | Confirm or cancel an order, the open branch |
+| AC-10 | Confirm or cancel an order, the refusal branch |
+| AC-11 | Confirm or cancel an order, the not-found branch |
+| AC-12, AC-12b | Read an order back |
+| AC-13 | Critical flow 2, and the reaction, the success branch |
+| AC-13b | The reaction, the lost-event branch and the failure branch |
+| AC-14 | No flow. An attribute on the controller decides access before any flow starts. Every flow above states that the client presents no credentials or needs none |
+| AC-15 | No flow. It is a statement about the source code, checked in `review` |
+| AC-16 | Cross-cutting: a domain-event handler fails after the commit. Critical flow 2 shows the worked instance |
+| AC-16b | No flow. A search test in the architecture suite checks it (QG-1) |
+| AC-17 | No flow. The boundary suite checks it when the tests run (QG-2) |
+| AC-18 | No flow. The generator and its verification scripts check it outside the service |
+| AC-19 | Run the migration pass. The revert half is a migration test (QS-7) |
+
+**Flagged by `sequences`, not decided here.**
+
+- The reaction is asynchronous and has no idempotency key, no retry and no dead-letter branch.
+  ADR-0002 and ADR-0003 already accept this, so no new ADR is needed.
+- The flows need no participant that §5 does not declare. The `message-bus` is the in-memory event
+  bus inside the shared kernel.
+- Lookups for `data-model` to index: open orders by product (the reaction), and products ordered
+  by name and then by product identifier (the list).
+
 ## 7. Deployment view
 
 The deployment unit does not change: one image, one process, one PostgreSQL database. The hosted
