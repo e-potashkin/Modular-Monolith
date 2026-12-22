@@ -343,7 +343,7 @@
         ".template/module"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t15-generator-sample-flat-shape.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T16",

@@ -115,13 +115,14 @@ assert_clean_output "$WORK/out2"
 # generator. The assertions were worth keeping; the parallel generation path was not.
 step "Every example source file opens with a sample-to-delete marker"
 # Example files: the module's non-test .cs files that are not skeleton — not the DI, the module
-# class, the context or its factory, and not a migration.
+# class, the context or its factory, the module's unit of work, and not a migration.
 MODDIR="$WORK/out1/src/Modules/Orders"
 EXAMPLES=()
 while IFS= read -r f; do EXAMPLES+=("$f"); done < <(
   find "$MODDIR" -name '*.cs' -not -path '*/tests/*' -not -path '*/obj/*' -not -path '*/bin/*' \
     -not -path '*/Migrations/*' -not -name 'DependencyInjection.cs' -not -name 'OrdersModule.cs' \
-    -not -name 'OrdersDbContext.cs' -not -name 'OrdersDbContextFactory.cs' | sort)
+    -not -name 'OrdersDbContext.cs' -not -name 'OrdersDbContextFactory.cs' \
+    -not -name 'IUnitOfWork.cs' | sort)
 [ "${#EXAMPLES[@]}" -gt 0 ] || fail "no example source files found: the example slice is missing"
 for f in "${EXAMPLES[@]}"; do
   head -n 1 "$f" | grep -Eiq '^//.*sample.*delete' \

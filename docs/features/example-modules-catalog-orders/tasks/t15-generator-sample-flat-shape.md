@@ -9,8 +9,8 @@ files_hint: [".template/module"]
 owner: "Eugene Potashkin"
 estimate: "L"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T15 — Rewrite the generator's sample to the flat shape
@@ -109,13 +109,13 @@ Internal — no API surface in this repository. The sample endpoint a generated 
 
 ## Checklist
 
-- [ ] Rewrite the sample aggregate: one factory that returns the aggregate and checks nothing, one transition method that returns `ErrorOr<Success>` — `.template/module/content/src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Domain/`
-- [ ] Rewrite the sample handler flat with one `SaveChangesAsync`; remove `IDomainEventDispatchResult`, the follow-up error and every comment about follow-up work — `…ModuleName.Application/Commands/`, `…ModuleName.Domain/Errors/`
-- [ ] Move the shape checks the factory held into the sample validator
-- [ ] Rewrite the sample tests to the new shape, including the closed-default test — `.template/module/content/src/Modules/ModuleName/tests/`
-- [ ] Rewrite the sample README: no follow-up report, no dispatch result, no retry-safe command — `.template/module/content/src/Modules/ModuleName/README.md`
-- [ ] Keep every sample marker; keep symbol substitution intact (`ModuleName`, `EntityName`)
-- [ ] Run every script: `for s in .template/module/verify/verify*.sh; do bash "$s" || echo "FAILED: $s"; done`, and `bash .template/module/ci-generate-and-build.sh`. Correct a script only where it asserts the retired shape
+- [x] Rewrite the sample aggregate: one factory that returns the aggregate and checks nothing, one transition method that returns `ErrorOr<Success>` — `.template/module/content/src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Domain/`
+- [x] Rewrite the sample handler flat with one `SaveChangesAsync`; remove `IDomainEventDispatchResult`, the follow-up error and every comment about follow-up work — `…ModuleName.Application/Commands/`, `…ModuleName.Domain/Errors/`
+- [x] Move the shape checks the factory held into the sample validator
+- [x] Rewrite the sample tests to the new shape, including the closed-default test — `.template/module/content/src/Modules/ModuleName/tests/`
+- [x] Rewrite the sample README: no follow-up report, no dispatch result, no retry-safe command — `.template/module/content/src/Modules/ModuleName/README.md`
+- [x] Keep every sample marker; keep symbol substitution intact (`ModuleName`, `EntityName`)
+- [x] Run every script: `for s in .template/module/verify/verify*.sh; do bash "$s" || echo "FAILED: $s"; done`, and `bash .template/module/ci-generate-and-build.sh`. Correct a script only where it asserts the retired shape
 
 ## Edge cases
 
@@ -129,9 +129,9 @@ Internal — no API surface in this repository. The sample endpoint a generated 
 
 ## Definition of Done
 
-- [ ] all eight `verify*.sh` scripts and `ci-generate-and-build.sh` exit 0
-- [ ] the generated sample handler has one `SaveChangesAsync`, no base class and no follow-up code
-- [ ] the generated sample aggregate has one factory and one transition method that returns `ErrorOr<Success>`
-- [ ] `grep -rniE 'IDomainEventDispatchResult|SaveReportingFollowUpFailure|FollowUp' .template` finds nothing
-- [ ] every Hard Rule inlined above still holds
-- [ ] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] all eight `verify*.sh` scripts and `ci-generate-and-build.sh` exit 0
+- [x] the generated sample handler has one `SaveChangesAsync`, no base class and no follow-up code
+- [x] the generated sample aggregate has one factory and one transition method that returns `ErrorOr<Success>`
+- [x] `grep -rniE 'IDomainEventDispatchResult|SaveReportingFollowUpFailure|FollowUp' .template` finds nothing
+- [x] every Hard Rule inlined above still holds
+- [x] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

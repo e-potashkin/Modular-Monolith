@@ -10,6 +10,6 @@ public sealed class PlaceEntityNameCommandValidator : AbstractValidator<PlaceEnt
     /// <summary>Declares the rules.</summary>
     public PlaceEntityNameCommandValidator()
     {
-        RuleFor(command => command.Reference).NotEmpty().MaximumLength(EntityName.ReferenceMaxLength);
+        RuleFor(command => command.Name).NotEmpty().MaximumLength(EntityName.NameMaxLength);
     }
 }

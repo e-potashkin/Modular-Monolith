@@ -9,15 +9,15 @@ public sealed class PlaceEntityNameCommandValidatorTests
     [Test]
     [Arguments("")]
     [Arguments("   ")]
-    public async Task Rejects_a_blank_reference(string reference)
+    public async Task Rejects_a_blank_name(string name)
     {
-        var result = new PlaceEntityNameCommandValidator().Validate(new PlaceEntityNameCommand(reference, PlacedOn));
+        var result = new PlaceEntityNameCommandValidator().Validate(new PlaceEntityNameCommand(name, PlacedOn));
 
         await Assert.That(result.IsValid).IsFalse();
     }
 
     [Test]
-    public async Task Rejects_a_reference_longer_than_64_characters()
+    public async Task Rejects_a_name_longer_than_64_characters()
     {
         var result = new PlaceEntityNameCommandValidator()
             .Validate(new PlaceEntityNameCommand(new string('x', 65), PlacedOn));
@@ -28,7 +28,7 @@ public sealed class PlaceEntityNameCommandValidatorTests
     [Test]
     [Arguments(1)]
     [Arguments(64)]
-    public async Task Accepts_a_reference_of_valid_length(int length)
+    public async Task Accepts_a_name_of_valid_length(int length)
     {
         var result = new PlaceEntityNameCommandValidator()
             .Validate(new PlaceEntityNameCommand(new string('x', length), PlacedOn));

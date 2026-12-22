@@ -8,7 +8,7 @@ namespace ModularMonolith.Modules.ModuleName.IntegrationTests;
 public sealed class EntityNameMappingTests
 {
     [Test]
-    public async Task Aggregate_maps_into_the_module_schema_with_a_bounded_required_reference()
+    public async Task Aggregate_maps_into_the_module_schema_with_a_bounded_required_name()
     {
         using var context = new ModuleNameDbContextFactory().CreateDbContext([]);
 
@@ -18,9 +18,9 @@ public sealed class EntityNameMappingTests
         await Assert.That(entity!.GetSchema() ?? context.Model.GetDefaultSchema())
             .IsEqualTo(ModuleNameDbContext.SchemaName);
 
-        var reference = entity.FindProperty(nameof(EntityName.Reference))!;
-        await Assert.That(reference.GetMaxLength()).IsEqualTo(64);
-        await Assert.That(reference.IsNullable).IsFalse();
+        var name = entity.FindProperty(nameof(EntityName.Name))!;
+        await Assert.That(name.GetMaxLength()).IsEqualTo(64);
+        await Assert.That(name.IsNullable).IsFalse();
         await Assert.That(entity.FindProperty(nameof(EntityName.PlacedOn))!.IsNullable).IsFalse();
         await Assert.That(entity.FindPrimaryKey()!.Properties.Single().Name).IsEqualTo(nameof(EntityName.Id));
     }

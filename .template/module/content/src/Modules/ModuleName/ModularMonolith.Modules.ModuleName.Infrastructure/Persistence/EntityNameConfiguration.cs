@@ -16,7 +16,8 @@ public sealed class EntityNameConfiguration : IEntityTypeConfiguration<EntityNam
         builder.ToTable("EntityTableName");
         builder.HasKey(aggregate => aggregate.Id);
         builder.Property(aggregate => aggregate.Id).ValueGeneratedNever();
-        builder.Property(aggregate => aggregate.Reference).IsRequired().HasMaxLength(EntityName.ReferenceMaxLength);
+        builder.Property(aggregate => aggregate.Name).IsRequired().HasMaxLength(EntityName.NameMaxLength);
         builder.Property(aggregate => aggregate.PlacedOn).IsRequired();
+        builder.Property(aggregate => aggregate.IsClosed).IsRequired();
     }
 }

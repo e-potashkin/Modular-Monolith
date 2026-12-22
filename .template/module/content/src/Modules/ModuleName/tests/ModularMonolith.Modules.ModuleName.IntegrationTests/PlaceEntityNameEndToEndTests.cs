@@ -44,7 +44,7 @@ public sealed class PlaceEntityNameEndToEndTests
 
         var response = await host.Client.PostAsJsonAsync(
             "api/v1/modulename",
-            new PlaceEntityNameRequest("REF-000123", DateTimeOffset.UtcNow),
+            new PlaceEntityNameRequest("item-1", DateTimeOffset.UtcNow),
             cancellationToken);
         var body = await response.Content.ReadFromJsonAsync<PlaceEntityNameResponse>(cancellationToken);
 
@@ -56,7 +56,7 @@ public sealed class PlaceEntityNameEndToEndTests
         var stored = await reading.Set<EntityName>().SingleAsync(cancellationToken);
 
         await Assert.That(stored.Id).IsEqualTo(body!.Id);
-        await Assert.That(stored.Reference).IsEqualTo("REF-000123");
+        await Assert.That(stored.Name).IsEqualTo("item-1");
     }
 
     /// <summary>

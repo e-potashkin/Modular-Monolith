@@ -109,7 +109,8 @@ has() { printf '%s' "$UP" | tr -s ' \n' ' ' | grep -Eq -- "$1" || fail "emitted 
 has 'EnsureSchema\( name: "orders"' 'EnsureSchema for schema "orders"'
 has 'CreateTable\( name: "orders", schema: "orders"' 'CreateTable name "orders" in schema "orders"'
 has 'Id = table\.Column<Guid>\(type: "uuid", nullable: false\)' 'Id as uuid, not null'
-has 'Reference = table\.Column<string>\(type: "character varying\(64\)", maxLength: 64, nullable: false\)' 'Reference as varchar(64) not null'
+has 'Name = table\.Column<string>\(type: "character varying\(64\)", maxLength: 64, nullable: false\)' 'Name as varchar(64) not null'
+has 'IsClosed = table\.Column<bool>\(type: "boolean", nullable: false\)' 'IsClosed as boolean not null'
 has 'PlacedOn = table\.Column<DateTimeOffset>\(type: "timestamp with time zone", nullable: false\)' 'PlacedOn as timestamptz not null'
 has 'table\.PrimaryKey\("PK_orders", x => x\.Id\)' 'primary key PK_orders on Id'
 

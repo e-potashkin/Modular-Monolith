@@ -19,13 +19,13 @@ namespace ModularMonolith.Modules.ModuleName.ApiTests;
 /// </summary>
 public sealed class ModuleNameControllerTests
 {
-    private static PlaceEntityNameRequest Valid => new("reference-1", DateTimeOffset.UtcNow);
+    private static PlaceEntityNameRequest Valid => new("item-1", DateTimeOffset.UtcNow);
 
     [Test]
     public async Task The_operation_answers_when_no_authentication_scheme_is_configured()
     {
         // The skeleton supplies no scheme. Without the sample's [AllowAnonymous] the inherited
-        // [Authorize] has nothing to challenge with, so the request raises rather than answering.
+        // [Authorize] has nothing to challenge with, so the request answers 500.
         await using var host = await ModuleNameApiHost.StartAsync(withAuthenticationScheme: false);
 
         var response = await host.Client.PostAsJsonAsync("api/v1/modulename", Valid);

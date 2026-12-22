@@ -1,15 +1,14 @@
 // SAMPLE: delete this file when you build your own module.
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using ModularMonolith.Modules.ModuleName.Api;
 using ModularMonolith.Modules.ModuleName.Api.Controllers.V1;
 using ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;
+using ModularMonolith.Modules.ModuleName.Application.Common;
 using ModularMonolith.Modules.ModuleName.Domain.Entities;
+using ModularMonolith.SharedKernel.Api.ErrorHandling;
 using ModularMonolith.SharedKernel.Application;
-using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
 using NSubstitute;
 
@@ -43,8 +42,11 @@ internal sealed class ModuleNameApiHost : IAsyncDisposable
     /// True registers a scheme that authenticates every caller, standing in for the scheme a
     /// deployment supplies. False leaves the skeleton's posture: authentication services, no scheme.
     /// </param>
+    /// <param name="configureServices">Runs last, so a test can replace a registration.</param>
     /// <returns>The started host.</returns>
-    public static async Task<ModuleNameApiHost> StartAsync(bool withAuthenticationScheme)
+    public static async Task<ModuleNameApiHost> StartAsync(
+        bool withAuthenticationScheme,
+        Action<IServiceCollection>? configureServices = null)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
@@ -54,10 +56,6 @@ internal sealed class ModuleNameApiHost : IAsyncDisposable
         builder.Services.AddSharedApplication(typeof(PlaceEntityNameCommand).Assembly);
         builder.Services.AddScoped(_ => repository);
         builder.Services.AddScoped(_ => Substitute.For<IUnitOfWork>());
-
-        // The handler reads this to learn whether a post-commit event handler failed (R7). No
-        // real dispatcher runs here, so nothing ever fails and the route is what is under test.
-        builder.Services.AddScoped<IDomainEventDispatchResult>(_ => new NoDispatchFailures());
         builder.Services.AddApi();
         builder.Services.AddControllers()
             .AddApplicationPart(typeof(ModuleNameController).Assembly)
@@ -70,11 +68,14 @@ internal sealed class ModuleNameApiHost : IAsyncDisposable
         }
 
         builder.Services.AddAuthorization();
+        builder.Services.AddUnhandledExceptionHandler();
+        configureServices?.Invoke(builder.Services);
 
         var app = builder.Build();
 
         try
         {
+            app.UseExceptionHandler();
             app.UseAuthentication();
             app.UseAuthorization();
             app.MapControllers();
@@ -98,12 +99,4 @@ internal sealed class ModuleNameApiHost : IAsyncDisposable
         Client.Dispose();
         await _app.DisposeAsync();
     }
-}
-
-/// <summary>A dispatch outcome with nothing to report: this host runs no real dispatcher.</summary>
-internal sealed class NoDispatchFailures : IDomainEventDispatchResult
-{
-    public int Succeeded => 0;
-
-    public IReadOnlyList<DomainEventHandlerFailure> Failures => [];
 }

@@ -22,7 +22,7 @@
 | T12 | Place an order through the Catalog's service contract with a price snapshot on each line | app | Eugene Potashkin | L | T8, T11 | todo | — |
 | T13 | Cancel the open orders for a discontinued product in one save | app | Eugene Potashkin | M | T1, T12 | todo | — |
 | T14 | Forbid cycles among module contract dependencies in the boundary suite | tests | Eugene Potashkin | M | T3 | todo | — |
-| T15 | Rewrite the generator's sample to the flat shape | app | Eugene Potashkin | L | T2, T3 | todo | — |
+| T15 | Rewrite the generator's sample to the flat shape | app | Eugene Potashkin | L | T2, T3 | done | COMMIT |
 | T16 | Prove both crossings and the migration pass end to end through the host | tests | Eugene Potashkin | M | T9, T13 | todo | — |
 | T17 | Count database round trips for every command and publish the latency figures | tests | Eugene Potashkin | M | T7, T9, T12 | todo | — |
 | T18 | Rewrite AGENTS.md and the rule files to describe the two modules | docs | Eugene Potashkin | M | T9, T13, T15 | todo | — |
