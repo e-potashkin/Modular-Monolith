@@ -1,18 +1,17 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
-namespace ModularMonolith.Modules.Catalog.IntegrationTests;
+namespace ModularMonolith.SharedKernel.TestUtilities;
 
 /// <summary>
 /// Counts the round trips a request's own context makes to the database — one per command the
-/// provider executes, however many statements that command carries.
+/// provider executes, however many statements that command carries. Counting statements instead
+/// would make the figure grow with the rows of one batched insert.
 ///
-/// What it does not see is as deliberate as what it does. It is registered on the module's
-/// context alone, so the work a domain-event handler does after the commit, on a context of its
-/// own, falls outside — as spec §6 says it must. The commit itself is not a command and is not
-/// counted either.
+/// It sees only the contexts it is attached to. The commit itself is not a command and is not
+/// counted, and neither is the work after it: that work runs on a context of its own.
 /// </summary>
-internal sealed class RoundTripCounter : DbCommandInterceptor
+public sealed class RoundTripCounter : DbCommandInterceptor
 {
     private int _roundTrips;
 

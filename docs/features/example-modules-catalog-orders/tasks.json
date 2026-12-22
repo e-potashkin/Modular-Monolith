@@ -389,7 +389,7 @@
         "src/SharedKernel/ModularMonolith.SharedKernel.TestUtilities"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t17-round-trips-and-latency.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T18",

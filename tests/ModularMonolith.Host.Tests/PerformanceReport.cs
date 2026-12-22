@@ -1,4 +1,4 @@
-namespace ModularMonolith.Modules.Orders.IntegrationTests;
+namespace ModularMonolith.Host.Tests;
 
 /// <summary>
 /// Where the measured figures go so a person can read them after a build.
@@ -10,7 +10,7 @@ namespace ModularMonolith.Modules.Orders.IntegrationTests;
 internal static class PerformanceReport
 {
     /// <summary>Where the report is written, relative to the repository root.</summary>
-    public const string RelativePath = "TestResults/orders-performance.md";
+    public const string RelativePath = "TestResults/example-modules-performance.md";
 
     private static readonly Lock Gate = new();
 
@@ -38,8 +38,8 @@ internal static class PerformanceReport
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
             if (!File.Exists(path))
             {
-                var header = "# Orders — measured performance\n\n"
-                    + "Published by the module's integration suite. A figure outside its budget does\n"
+                var header = "# Example modules — measured performance\n\n"
+                    + "Published by the host's test suite. A figure outside its budget does\n"
                     + "not fail the build: spec §6 makes these budgets a person reviews, not gates.\n\n"
                     + "| Figure | Measured | Budget (spec §6) | How |\n"
                     + "|---|---|---|---|\n";

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using ModularMonolith.Modules.Catalog.Contracts;
 using ModularMonolith.Modules.Catalog.Infrastructure.Persistence;
+using ModularMonolith.SharedKernel.TestUtilities;
 
 namespace ModularMonolith.Modules.Catalog.IntegrationTests;
 
@@ -60,8 +61,7 @@ public sealed class ProductCatalogTests
         CancellationToken cancellationToken)
     {
         var counter = new RoundTripCounter();
-        await using var host = await CatalogHttpHost.StartAsync(services =>
-            services.AddSingleton<IDbContextOptionsConfiguration<CatalogDbContext>>(new CountingOptions(counter)));
+        await using var host = await CatalogHttpHost.StartAsync(CountingOptions<CatalogDbContext>.Register(counter));
         await using var scope = host.Services.CreateAsyncScope();
 
         var verdicts = await scope.ServiceProvider.GetRequiredService<IProductCatalog>()

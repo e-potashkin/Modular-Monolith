@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using ModularMonolith.Contracts.Catalog.Requests;
 using ModularMonolith.Contracts.Catalog.Responses;
 using ModularMonolith.Modules.Catalog.Domain.Entities;
+using ModularMonolith.Modules.Catalog.Infrastructure.Persistence;
+using ModularMonolith.SharedKernel.TestUtilities;
 
 namespace ModularMonolith.Modules.Catalog.IntegrationTests;
 
@@ -48,6 +50,20 @@ public sealed class AddProductTests
 
         await Assert.That(second.StatusCode).IsEqualTo(HttpStatusCode.Created);
         await Assert.That((await StoredAsync(cancellationToken)).Count).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task Adding_a_product_makes_one_round_trip(CancellationToken cancellationToken)
+    {
+        CatalogDatabase.SkipIfUnavailable();
+        var counter = new RoundTripCounter();
+        await using var host = await CatalogHttpHost.StartAsync(CountingOptions<CatalogDbContext>.Register(counter));
+
+        var response = await host.Client.PostAsJsonAsync(
+            "api/v1/products", new AddProductRequest("Product 0001", 19.99m), cancellationToken);
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        await Assert.That(counter.RoundTrips).IsEqualTo(1);
     }
 
     [Test]

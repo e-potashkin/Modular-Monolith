@@ -4,6 +4,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -12,6 +14,7 @@ using Microsoft.Extensions.Options;
 using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Infrastructure.HealthChecks;
 using ModularMonolith.SharedKernel.Infrastructure.Messaging;
+using ModularMonolith.SharedKernel.TestUtilities;
 using Npgsql;
 
 namespace ModularMonolith.Host.Tests;
@@ -26,24 +29,18 @@ public sealed class ExampleModulesTests
 {
     private const string ReactedEvent = "ProductDiscontinuedModuleEvent";
 
-    [Before(Class)]
-    public static Task StartAsync(CancellationToken cancellationToken) => ExampleModulesHost.StartAsync(cancellationToken);
-
-    [After(Class)]
-    public static Task StopAsync() => ExampleModulesHost.StopAsync();
-
     [Test]
     public async Task Open_orders_follow_a_discontinued_product_within_five_seconds(CancellationToken cancellationToken)
     {
         ExampleModulesHost.SkipIfUnavailable();
         await using var factory = ExampleModulesHost.Create();
         using var client = factory.CreateClient();
-        var discontinued = await AddProductAsync(client, cancellationToken);
-        var kept = await AddProductAsync(client, cancellationToken);
-        var first = await PlaceOrderAsync(client, cancellationToken, discontinued, kept);
-        var second = await PlaceOrderAsync(client, cancellationToken, discontinued);
-        var confirmed = await PlaceOrderAsync(client, cancellationToken, discontinued);
-        var other = await PlaceOrderAsync(client, cancellationToken, kept);
+        var discontinued = await ExampleModulesHost.AddProductAsync(client, cancellationToken);
+        var kept = await ExampleModulesHost.AddProductAsync(client, cancellationToken);
+        var first = await ExampleModulesHost.PlaceOrderAsync(client, cancellationToken, discontinued, kept);
+        var second = await ExampleModulesHost.PlaceOrderAsync(client, cancellationToken, discontinued);
+        var confirmed = await ExampleModulesHost.PlaceOrderAsync(client, cancellationToken, discontinued);
+        var other = await ExampleModulesHost.PlaceOrderAsync(client, cancellationToken, kept);
         await PostAsync(client, $"api/v1/orders/{confirmed}/confirm", cancellationToken);
 
         await PostAsync(client, $"api/v1/products/{discontinued}/discontinue", cancellationToken);
@@ -67,9 +64,9 @@ public sealed class ExampleModulesTests
             services.AddSingleton<ILogger<ModuleEventReader>>(log);
         });
         using var client = factory.CreateClient();
-        var product = await AddProductAsync(client, cancellationToken);
-        var first = await PlaceOrderAsync(client, cancellationToken, product);
-        var second = await PlaceOrderAsync(client, cancellationToken, product);
+        var product = await ExampleModulesHost.AddProductAsync(client, cancellationToken);
+        var first = await ExampleModulesHost.PlaceOrderAsync(client, cancellationToken, product);
+        var second = await ExampleModulesHost.PlaceOrderAsync(client, cancellationToken, product);
 
         await PostAsync(client, $"api/v1/products/{product}/discontinue", cancellationToken);
 
@@ -92,12 +89,12 @@ public sealed class ExampleModulesTests
         await using var factory = ExampleModulesHost.Create();
         using var client = factory.CreateClient();
         var unknown = Guid.CreateVersion7();
-        var active = await AddProductAsync(client, cancellationToken);
-        var discontinued = await AddProductAsync(client, cancellationToken);
+        var active = await ExampleModulesHost.AddProductAsync(client, cancellationToken);
+        var discontinued = await ExampleModulesHost.AddProductAsync(client, cancellationToken);
         await PostAsync(client, $"api/v1/products/{discontinued}/discontinue", cancellationToken);
 
         using var response = await client.PostAsJsonAsync(
-            "api/v1/orders", OrderFor(unknown, active, discontinued), cancellationToken);
+            "api/v1/orders", ExampleModulesHost.OrderFor(unknown, active, discontinued), cancellationToken);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
@@ -107,6 +104,37 @@ public sealed class ExampleModulesTests
             $$"""{"productId":"{{unknown}}","reason":"notHeld"}""",
             $$"""{"productId":"{{discontinued}}","reason":"discontinued"}""",
         ]);
+    }
+
+    /// <summary>
+    /// The budget is two round trips before the commit. Placement spends one on the Catalog's read
+    /// and one on the write of the order and its lines, however many products the order names.
+    /// </summary>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task A_placement_makes_one_read_through_the_catalog_and_one_write(CancellationToken cancellationToken)
+    {
+        ExampleModulesHost.SkipIfUnavailable();
+        var counters = new Dictionary<string, RoundTripCounter>(StringComparer.Ordinal);
+        await using var factory = ExampleModulesHost.Create(services => CountEveryModuleContext(services, counters));
+        using var client = factory.CreateClient();
+        var products = new List<Guid>();
+        for (var index = 0; index < 5; index++)
+        {
+            products.Add(await ExampleModulesHost.AddProductAsync(client, cancellationToken));
+        }
+
+        foreach (var counter in counters.Values)
+        {
+            counter.Reset();
+        }
+
+        await ExampleModulesHost.PlaceOrderAsync(client, cancellationToken, [.. products]);
+
+        await Assert.That(counters["CatalogDbContext"].RoundTrips).IsEqualTo(1);
+        await Assert.That(counters["OrdersDbContext"].RoundTrips).IsEqualTo(1);
+        await Assert.That(counters.Values.Sum(counter => counter.RoundTrips)).IsEqualTo(2);
     }
 
     [Test]
@@ -155,24 +183,6 @@ public sealed class ExampleModulesTests
         await Assert.That(ready).IsEquivalentTo(["postgres", "rabbitmq", "redis", "mongo", "blob", "started"]);
     }
 
-    private static async Task<Guid> AddProductAsync(HttpClient client, CancellationToken cancellationToken) =>
-        await CreateAsync(client, "api/v1/products", new { name = "Example product", price = 12.50m }, cancellationToken);
-
-    private static async Task<Guid> PlaceOrderAsync(HttpClient client, CancellationToken cancellationToken, params Guid[] products) =>
-        await CreateAsync(client, "api/v1/orders", OrderFor(products), cancellationToken);
-
-    private static object OrderFor(params Guid[] products) =>
-        new { lines = products.Select(productId => new { productId, quantity = 1 }) };
-
-    private static async Task<Guid> CreateAsync(HttpClient client, string path, object body, CancellationToken cancellationToken)
-    {
-        using var response = await client.PostAsJsonAsync(path, body, cancellationToken);
-        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Created);
-
-        var created = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
-        return created.GetProperty("id").GetGuid();
-    }
-
     private static async Task PostAsync(HttpClient client, string path, CancellationToken cancellationToken)
     {
         using var response = await client.PostAsync(new Uri(path, UriKind.Relative), null, cancellationToken);
@@ -193,6 +203,25 @@ public sealed class ExampleModulesTests
             await Assert.That(waited.Elapsed).IsLessThan(TimeSpan.FromSeconds(5))
                 .Because("open orders must follow a discontinued product within five seconds");
             await Task.Delay(20, cancellationToken);
+        }
+    }
+
+    private static void CountEveryModuleContext(IServiceCollection services, Dictionary<string, RoundTripCounter> counters)
+    {
+        var contexts = services
+            .Select(descriptor => descriptor.ServiceType)
+            .Where(type => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(DbContextOptions<>))
+            .Select(type => type.GenericTypeArguments[0])
+            .Where(context => context.FullName!.Contains(".Modules.", StringComparison.Ordinal))
+            .Distinct()
+            .ToList();
+
+        foreach (var context in contexts)
+        {
+            var counter = counters[context.Name] = new RoundTripCounter();
+            services.AddSingleton(
+                typeof(IDbContextOptionsConfiguration<>).MakeGenericType(context),
+                Activator.CreateInstance(typeof(CountingOptions<>).MakeGenericType(context), counter)!);
         }
     }
 

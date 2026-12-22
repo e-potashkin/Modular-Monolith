@@ -1,3 +1,6 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -14,7 +17,7 @@ namespace ModularMonolith.Host.Tests;
 /// Without a reachable Docker daemon the tests report that they did not run. Setting
 /// <c>REQUIRE_DATABASE=1</c> forbids that; the automated build sets it.
 /// </summary>
-internal static class ExampleModulesHost
+public static class ExampleModulesHost
 {
     private static PostgreSqlContainer? _container;
     private static string? _unavailable;
@@ -30,6 +33,7 @@ internal static class ExampleModulesHost
     /// <summary>Starts the container and runs the migration pass on the empty database.</summary>
     /// <param name="cancellationToken">Observed throughout.</param>
     /// <returns>The running start.</returns>
+    [Before(Assembly)]
     public static async Task StartAsync(CancellationToken cancellationToken)
     {
         try
@@ -49,6 +53,7 @@ internal static class ExampleModulesHost
 
     /// <summary>Stops the container.</summary>
     /// <returns>The running stop.</returns>
+    [After(Assembly)]
     public static async Task StopAsync()
     {
         if (_container is not null)
@@ -75,6 +80,36 @@ internal static class ExampleModulesHost
             builder.UseSetting("ConnectionStrings:Postgres", ConnectionString);
             builder.ConfigureServices(services => configureServices?.Invoke(services));
         });
+
+    /// <summary>Adds a product over HTTP.</summary>
+    /// <param name="client">The host's client.</param>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The product's identifier.</returns>
+    public static Task<Guid> AddProductAsync(HttpClient client, CancellationToken cancellationToken) =>
+        CreateAsync(client, "api/v1/products", new { name = "Example product", price = 12.50m }, cancellationToken);
+
+    /// <summary>Places an order over HTTP for one of each product.</summary>
+    /// <param name="client">The host's client.</param>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <param name="products">The products to order.</param>
+    /// <returns>The order's identifier.</returns>
+    public static Task<Guid> PlaceOrderAsync(HttpClient client, CancellationToken cancellationToken, params Guid[] products) =>
+        CreateAsync(client, "api/v1/orders", OrderFor(products), cancellationToken);
+
+    /// <summary>The body that places an order for one of each product.</summary>
+    /// <param name="products">The products to order.</param>
+    /// <returns>The body.</returns>
+    public static object OrderFor(params Guid[] products) =>
+        new { lines = products.Select(productId => new { productId, quantity = 1 }) };
+
+    private static async Task<Guid> CreateAsync(HttpClient client, string path, object body, CancellationToken cancellationToken)
+    {
+        using var response = await client.PostAsJsonAsync(path, body, cancellationToken);
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Created);
+
+        var created = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+        return created.GetProperty("id").GetGuid();
+    }
 
     private static bool DatabaseRequired =>
         Environment.GetEnvironmentVariable("REQUIRE_DATABASE") is "1" or "true";

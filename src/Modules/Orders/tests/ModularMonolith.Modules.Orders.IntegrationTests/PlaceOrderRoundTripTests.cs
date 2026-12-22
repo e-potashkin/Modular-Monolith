@@ -1,4 +1,6 @@
 using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
+using ModularMonolith.SharedKernel.TestUtilities;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
@@ -23,7 +25,7 @@ public sealed class PlaceOrderRoundTripTests
     {
         OrdersDatabase.SkipIfUnavailable();
         var counter = new RoundTripCounter();
-        await using var harness = PlaceOrderHarness.Create(CountingOptions.Register(counter));
+        await using var harness = PlaceOrderHarness.Create(CountingOptions<OrdersDbContext>.Register(counter));
 
         counter.Reset();
         var result = await harness.PlaceAsync(TransitionTestKit.SeedLines, cancellationToken);
@@ -43,7 +45,7 @@ public sealed class PlaceOrderRoundTripTests
     {
         OrdersDatabase.SkipIfUnavailable();
         var counter = new RoundTripCounter();
-        await using var harness = PlaceOrderHarness.Create(CountingOptions.Register(counter));
+        await using var harness = PlaceOrderHarness.Create(CountingOptions<OrdersDbContext>.Register(counter));
         var lines = Enumerable.Range(1, 10)
             .Select(index => new OrderLine(Guid.CreateVersion7(), index, FakeProductCatalog.Price))
             .ToArray();

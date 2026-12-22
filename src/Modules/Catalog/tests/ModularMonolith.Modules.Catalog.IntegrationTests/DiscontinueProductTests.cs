@@ -9,6 +9,7 @@ using ModularMonolith.Modules.Catalog.Contracts;
 using ModularMonolith.Modules.Catalog.Domain.Entities;
 using ModularMonolith.Modules.Catalog.Infrastructure.Persistence;
 using ModularMonolith.SharedKernel.Application.Messaging;
+using ModularMonolith.SharedKernel.TestUtilities;
 
 namespace ModularMonolith.Modules.Catalog.IntegrationTests;
 
@@ -28,8 +29,7 @@ public sealed class DiscontinueProductTests
         await ProductFixtures.StoreAsync(cancellationToken, product);
         var bus = new RecordingEventBus();
         var counter = new RoundTripCounter();
-        await using var host = await StartAsync(bus, services =>
-            services.AddSingleton<IDbContextOptionsConfiguration<CatalogDbContext>>(new CountingOptions(counter)));
+        await using var host = await StartAsync(bus, CountingOptions<CatalogDbContext>.Register(counter));
 
         var response = await DiscontinueAsync(host, product.Id, cancellationToken);
 

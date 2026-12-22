@@ -13,6 +13,7 @@ using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Infrastructure;
 using ModularMonolith.SharedKernel.Infrastructure.Messaging;
+using ModularMonolith.SharedKernel.TestUtilities;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
@@ -112,7 +113,7 @@ public sealed class ProductDiscontinuedReactionTests
         var probe = new TransitionProbe();
         var counter = new RoundTripCounter();
         await using var harness = PlaceOrderHarness.Create(
-            OnTheBus + TransitionTestKit.WithTransitionHandler(probe) + CountingOptions.Register(counter));
+            OnTheBus + TransitionTestKit.WithTransitionHandler(probe) + CountingOptions<OrdersDbContext>.Register(counter));
         for (var index = 0; index < 5; index++)
         {
             await TransitionTestKit.SeedAsync(OrderStatus.Placed, WithProduct, cancellationToken);

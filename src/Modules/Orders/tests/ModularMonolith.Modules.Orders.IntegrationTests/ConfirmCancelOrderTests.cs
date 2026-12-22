@@ -1,7 +1,9 @@
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Errors;
 using ModularMonolith.Modules.Orders.Domain.Events;
+using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 using ModularMonolith.SharedKernel.Application.Messaging;
+using ModularMonolith.SharedKernel.TestUtilities;
 using static ModularMonolith.Modules.Orders.IntegrationTests.TransitionTestKit;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
@@ -90,7 +92,7 @@ public sealed class ConfirmCancelOrderTests
     {
         OrdersDatabase.SkipIfUnavailable();
         var counter = new RoundTripCounter();
-        await using var harness = PlaceOrderHarness.Create(CountingOptions.Register(counter));
+        await using var harness = PlaceOrderHarness.Create(CountingOptions<OrdersDbContext>.Register(counter));
         var id = await SeedAsync(OrderStatus.Placed, cancellationToken);
 
         await SendAsync(harness, confirm, id, cancellationToken);
