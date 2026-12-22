@@ -75,18 +75,22 @@ public sealed partial class ContractFidelityTests
             new([new PlaceOrderLine(product, 1), new PlaceOrderLine(product, 2)]),
         ];
 
-        return [.. invalid
-            .SelectMany(command => validator.Validate(command).Errors)
-            .Select((ValidationFailure failure) => failure.ErrorMessage)];
+        return [
+            .. invalid
+                .SelectMany(command => validator.Validate(command).Errors)
+                .Select((ValidationFailure failure) => failure.ErrorMessage)
+        ];
     }
 
     /// <summary>The code and description of every static entry in the catalog.</summary>
     private static HashSet<(string Code, string Title)> CatalogErrors() =>
-        [.. typeof(OrderErrors)
-            .GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
-            .Select(property => property.GetValue(null))
-            .OfType<ErrorOr.Error>()
-            .Select(error => (error.Code, error.Description))];
+        [
+            .. typeof(OrderErrors)
+                .GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+                .Select(property => property.GetValue(null))
+                .OfType<ErrorOr.Error>()
+                .Select(error => (error.Code, error.Description))
+        ];
 
     /// <summary>The part of the contract that describes this module's operations.</summary>
     private static string OrdersPaths()

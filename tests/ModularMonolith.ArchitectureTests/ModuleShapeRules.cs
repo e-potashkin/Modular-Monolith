@@ -20,10 +20,12 @@ public static partial class ModuleShapeRules
     {
         ArgumentNullException.ThrowIfNull(types);
 
-        return [.. types
-            .Where(type => type.IsClass && type.GetInterfaces().Any(IsCommandHandler))
-            .Where(type => type.BaseType != typeof(object))
-            .Select(type => $"Command handler '{type.Name}' derives from '{type.BaseType!.Name}'.")];
+        return [
+            .. types
+                .Where(type => type.IsClass && type.GetInterfaces().Any(IsCommandHandler))
+                .Where(type => type.BaseType != typeof(object))
+                .Select(type => $"Command handler '{type.Name}' derives from '{type.BaseType!.Name}'.")
+        ];
     }
 
     /// <summary>An aggregate has one factory, no public constructor and no public setter.</summary>
@@ -66,11 +68,13 @@ public static partial class ModuleShapeRules
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(types);
 
-        string[] rows = [.. document
-            .Split('\n')
-            .SkipWhile(line => !line.StartsWith("| Convention | Where |", StringComparison.Ordinal))
-            .Skip(2)
-            .TakeWhile(line => line.StartsWith('|'))];
+        string[] rows = [
+            .. document
+                .Split('\n')
+                .SkipWhile(line => !line.StartsWith("| Convention | Where |", StringComparison.Ordinal))
+                .Skip(2)
+                .TakeWhile(line => line.StartsWith('|'))
+        ];
 
         string[] violations = [.. rows.SelectMany(row => ViolationsOf(row, types))];
         return (rows.Length, violations);

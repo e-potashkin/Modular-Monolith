@@ -34,10 +34,12 @@ public static class ModuleDiscovery
         ArgumentNullException.ThrowIfNull(context);
         loader ??= Assembly.Load;
 
-        return [.. context.RuntimeLibraries
-            .Where(library => library.Type == ProjectType
-                && library.Name.Contains(ModuleNameMarker, StringComparison.Ordinal))
-            .Select(library => Load(library.Name, loader))];
+        return [
+            .. context.RuntimeLibraries
+                .Where(library => library.Type == ProjectType
+                    && library.Name.Contains(ModuleNameMarker, StringComparison.Ordinal))
+                .Select(library => Load(library.Name, loader))
+        ];
     }
 
     private static Assembly Load(string name, Func<AssemblyName, Assembly> loader)

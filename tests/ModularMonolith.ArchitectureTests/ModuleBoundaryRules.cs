@@ -39,10 +39,12 @@ public static class ModuleBoundaryRules
     {
         var declared = hostProjectReferences.Select(FileNameOf).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        return [.. moduleProjectsOnDisk
-            .Select(FileNameOf)
-            .Where(name => !declared.Contains(name))
-            .Select(name => $"{WiringRule}: module project '{Path.GetFileNameWithoutExtension(name)}' is not a ProjectReference of the host.")];
+        return [
+            .. moduleProjectsOnDisk
+                .Select(FileNameOf)
+                .Where(name => !declared.Contains(name))
+                .Select(name => $"{WiringRule}: module project '{Path.GetFileNameWithoutExtension(name)}' is not a ProjectReference of the host.")
+        ];
     }
 
     /// <summary>A module's Domain assembly references neither MediatR nor Microsoft.EntityFrameworkCore.</summary>
@@ -53,8 +55,10 @@ public static class ModuleBoundaryRules
             .HaveDependencyOnAny(ForbiddenInDomain)
             .GetResult();
 
-        return [.. (result.FailingTypeNames ?? [])
-            .Select(type => $"{DomainPurityRule}: module '{moduleName}' domain type '{type}' depends on MediatR or Microsoft.EntityFrameworkCore.")];
+        return [
+            .. (result.FailingTypeNames ?? [])
+                .Select(type => $"{DomainPurityRule}: module '{moduleName}' domain type '{type}' depends on MediatR or Microsoft.EntityFrameworkCore.")
+        ];
     }
 
     /// <summary>
@@ -105,12 +109,14 @@ public static class ModuleBoundaryRules
 
         // A cycle is reported once, from its first module in ordinal order: the search from a module
         // never visits an earlier one.
-        return [.. arrows
-            .Select(group => group.Key)
-            .Order(StringComparer.Ordinal)
-            .Select(start => PathBackTo(start, start, arrows, []))
-            .OfType<string>()
-            .Select(path => $"{ContractCycleRule}: {path}. Use a module event for one direction.")];
+        return [
+            .. arrows
+                .Select(group => group.Key)
+                .Order(StringComparer.Ordinal)
+                .Select(start => PathBackTo(start, start, arrows, []))
+                .OfType<string>()
+                .Select(path => $"{ContractCycleRule}: {path}. Use a module event for one direction.")
+        ];
     }
 
     private static string? PathBackTo(string start, string module, ILookup<string, string> arrows, HashSet<string> visited)
@@ -204,11 +210,13 @@ public static class ModuleBoundaryRules
         return projects
             .ToDictionary(
                 path => Path.GetFileNameWithoutExtension(path),
-                path => (IReadOnlyCollection<string>)[.. XDocument.Load(path)
-                    .Descendants("ProjectReference")
-                    .Select(element => (string?)element.Attribute("Include") ?? string.Empty)
-                    .Where(include => include.Length > 0)
-                    .Select(include => Path.GetFileNameWithoutExtension(FileNameOf(include)))],
+                path => (IReadOnlyCollection<string>)[
+                    .. XDocument.Load(path)
+                        .Descendants("ProjectReference")
+                        .Select(element => (string?)element.Attribute("Include") ?? string.Empty)
+                        .Where(include => include.Length > 0)
+                        .Select(include => Path.GetFileNameWithoutExtension(FileNameOf(include)))
+                ],
                 StringComparer.Ordinal);
     }
 
@@ -262,13 +270,15 @@ public static class ModuleBoundaryRules
     {
         ArgumentNullException.ThrowIfNull(roots);
 
-        return [.. roots
-            .Where(Directory.Exists)
-            .SelectMany(root => Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
-            .Where(IsReadableSource)
-            .Where(file => File.ReadAllText(file).Contains(SampleMarker, StringComparison.Ordinal))
-            .Order(StringComparer.Ordinal)
-            .Select(file => $"{SampleMarkerRule}: '{file}' still carries the sample marker — replace the sample.")];
+        return [
+            .. roots
+                .Where(Directory.Exists)
+                .SelectMany(root => Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+                .Where(IsReadableSource)
+                .Where(file => File.ReadAllText(file).Contains(SampleMarker, StringComparison.Ordinal))
+                .Order(StringComparer.Ordinal)
+                .Select(file => $"{SampleMarkerRule}: '{file}' still carries the sample marker — replace the sample.")
+        ];
     }
 
     private static bool IsReadableSource(string path) =>

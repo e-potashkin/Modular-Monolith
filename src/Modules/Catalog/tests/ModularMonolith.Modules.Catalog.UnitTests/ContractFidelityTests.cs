@@ -66,11 +66,13 @@ public sealed partial class ContractFidelityTests
 
     /// <summary>The code and description of every static entry in the catalog.</summary>
     private static HashSet<(string Code, string Title)> CatalogErrors() =>
-        [.. typeof(ProductErrors)
-            .GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
-            .Select(property => property.GetValue(null))
-            .OfType<ErrorOr.Error>()
-            .Select(error => (error.Code, error.Description))];
+        [
+            .. typeof(ProductErrors)
+                .GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+                .Select(property => property.GetValue(null))
+                .OfType<ErrorOr.Error>()
+                .Select(error => (error.Code, error.Description))
+        ];
 
     /// <summary>The part of the contract that describes this module's operations.</summary>
     private static string ProductsPaths()

@@ -135,9 +135,11 @@ public sealed class ProductDiscontinuedReactionTests
         // The reader logs from its own thread, and the capture guards its list with itself.
         lock (harness.Logs.Entries)
         {
-            return [.. harness.Logs.Entries
-                .Where(entry => entry.Level == LogLevel.Error && entry.Category == typeof(ModuleEventReader).FullName)
-                .Select(entry => entry.Everything)];
+            return [
+                .. harness.Logs.Entries
+                    .Where(entry => entry.Level == LogLevel.Error && entry.Category == typeof(ModuleEventReader).FullName)
+                    .Select(entry => entry.Everything)
+            ];
         }
     }
 

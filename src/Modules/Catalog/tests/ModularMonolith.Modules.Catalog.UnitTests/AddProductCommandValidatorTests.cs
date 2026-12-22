@@ -33,7 +33,9 @@ public sealed class AddProductCommandValidatorTests
     }
 
     private static string[] Messages(string name, decimal price) =>
-        [.. new AddProductCommandValidator()
-            .Validate(new AddProductCommand(name, price))
-            .Errors.Select(failure => $"{failure.PropertyName}: {failure.ErrorMessage}")];
+        [
+            .. new AddProductCommandValidator()
+                .Validate(new AddProductCommand(name, price))
+                .Errors.Select(failure => $"{failure.PropertyName}: {failure.ErrorMessage}")
+        ];
 }
