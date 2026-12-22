@@ -9,8 +9,8 @@ files_hint: ["src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/Co
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T6 — Add a product through a flat handler and an open endpoint
@@ -119,11 +119,11 @@ This task delivers the whole story: a calling service adds a product and gets it
 
 ## Checklist
 
-- [ ] Add `AddProductCommand`, `AddProductCommandValidator` (name not blank and at most 200 characters; price not negative) and `AddProductCommandHandler` — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/Commands/AddProduct/`
-- [ ] Write the handler flat: `Product.Add`, `repository.Add`, `unitOfWork.SaveChangesAsync`, return the identifier. No base class, no try/catch
-- [ ] Add `AddProductRequest` and `AddProductResponse` — `shared/ModularMonolith.Contracts/Catalog/`
-- [ ] Add `ProductsController` with `[AllowAnonymous]` on the class and the `POST` action that returns 201 with `Location` — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Api/Controllers/V1/`
-- [ ] Write validator tests — `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.UnitTests/`; handler and end-to-end tests — `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests/`; controller and closed-default tests — `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.ApiTests/`
+- [x] Add `AddProductCommand`, `AddProductCommandValidator` (name not blank and at most 200 characters; price not negative) and `AddProductCommandHandler` — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/Commands/AddProduct/`
+- [x] Write the handler flat: `Product.Add`, `repository.Add`, `unitOfWork.SaveChangesAsync`, return the identifier. No base class, no try/catch
+- [x] Add `AddProductRequest` and `AddProductResponse` — `shared/ModularMonolith.Contracts/Catalog/`
+- [x] Add `ProductsController` with `[AllowAnonymous]` on the class and the `POST` action that returns 201 with `Location` — `src/Modules/Catalog/ModularMonolith.Modules.Catalog.Api/Controllers/V1/`
+- [x] Write validator tests — `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.UnitTests/`; handler and end-to-end tests — `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests/`; controller and closed-default tests — `src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.ApiTests/`
 
 ## Edge cases
 
@@ -138,10 +138,10 @@ This task delivers the whole story: a calling service adds a product and gets it
 
 ## Definition of Done
 
-- [ ] an end-to-end test stores an active product, gets 201 with `id` and `Location`, and reads `ProductAdded` on the aggregate
-- [ ] validator tests cover blank, 200, 201 characters, price 0 and a negative price
-- [ ] a test proves a duplicate name is accepted
-- [ ] the closed-default test of the Catalog API project still passes
-- [ ] the handler has one `SaveChangesAsync`, no base class and no catch
-- [ ] every Hard Rule inlined above still holds
-- [ ] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] an end-to-end test stores an active product, gets 201 with `id` and `Location`, and reads `ProductAdded` on the aggregate
+- [x] validator tests cover blank, 200, 201 characters, price 0 and a negative price
+- [x] a test proves a duplicate name is accepted
+- [x] the closed-default test of the Catalog API project still passes
+- [x] the handler has one `SaveChangesAsync`, no base class and no catch
+- [x] every Hard Rule inlined above still holds
+- [x] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

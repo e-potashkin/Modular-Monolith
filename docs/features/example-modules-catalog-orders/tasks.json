@@ -131,7 +131,7 @@
         "src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.ApiTests"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t6-add-product.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T7",
