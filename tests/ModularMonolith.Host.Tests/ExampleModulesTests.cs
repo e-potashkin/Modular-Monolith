@@ -81,6 +81,36 @@ public sealed class ExampleModulesTests
         await Assert.That(entry).DoesNotContain(product.ToString());
     }
 
+    /// <summary>
+    /// AC-06: each line carries the Catalog's own price at the moment of the placement. The Catalog
+    /// offers no price change, so the test changes the row itself to show that the line is a copy.
+    /// </summary>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task Each_order_line_keeps_the_price_the_catalog_had_when_the_order_was_placed(CancellationToken cancellationToken)
+    {
+        ExampleModulesHost.SkipIfUnavailable();
+        await using var factory = ExampleModulesHost.Create();
+        using var client = factory.CreateClient();
+        var cheap = await ExampleModulesHost.AddProductAsync(client, 3.25m, cancellationToken);
+        var dear = await ExampleModulesHost.AddProductAsync(client, 980.10m, cancellationToken);
+        var order = await ExampleModulesHost.PlaceOrderAsync(client, cancellationToken, cheap, dear);
+        var expected = new Dictionary<Guid, decimal> { [cheap] = 3.25m, [dear] = 980.10m };
+
+        await Assert.That(await LinePricesAsync(client, order, cancellationToken)).IsEquivalentTo(expected);
+
+        await using (var connection = new NpgsqlConnection(ExampleModulesHost.ConnectionString))
+        {
+            await connection.OpenAsync(cancellationToken);
+            await using var change = new NpgsqlCommand("""UPDATE catalog.products SET "Price" = 1 WHERE "Id" = @id""", connection);
+            change.Parameters.AddWithValue("id", dear);
+            await Assert.That(await change.ExecuteNonQueryAsync(cancellationToken)).IsEqualTo(1);
+        }
+
+        await Assert.That(await LinePricesAsync(client, order, cancellationToken)).IsEquivalentTo(expected);
+    }
+
     [Test]
     public async Task An_order_the_catalog_refuses_names_every_refused_product(CancellationToken cancellationToken)
     {
@@ -192,6 +222,14 @@ public sealed class ExampleModulesTests
     {
         var read = await client.GetFromJsonAsync<JsonElement>($"api/v1/{resource}/{id}", cancellationToken);
         return read.GetProperty("status").GetString();
+    }
+
+    private static async Task<Dictionary<Guid, decimal>> LinePricesAsync(HttpClient client, Guid order, CancellationToken cancellationToken)
+    {
+        var read = await client.GetFromJsonAsync<JsonElement>($"api/v1/orders/{order}", cancellationToken);
+        return read.GetProperty("lines").EnumerateArray().ToDictionary(
+            line => line.GetProperty("productId").GetGuid(),
+            line => line.GetProperty("price").GetDecimal());
     }
 
     private static async Task EventuallyAsync(Func<Task<bool>> condition, CancellationToken cancellationToken)

@@ -86,7 +86,15 @@ public static class ExampleModulesHost
     /// <param name="cancellationToken">Observed throughout.</param>
     /// <returns>The product's identifier.</returns>
     public static Task<Guid> AddProductAsync(HttpClient client, CancellationToken cancellationToken) =>
-        CreateAsync(client, "api/v1/products", new { name = "Example product", price = 12.50m }, cancellationToken);
+        AddProductAsync(client, 12.50m, cancellationToken);
+
+    /// <summary>Adds a product with a price of the test's choice over HTTP.</summary>
+    /// <param name="client">The host's client.</param>
+    /// <param name="price">The product's price.</param>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The product's identifier.</returns>
+    public static Task<Guid> AddProductAsync(HttpClient client, decimal price, CancellationToken cancellationToken) =>
+        CreateAsync(client, "api/v1/products", new { name = "Example product", price }, cancellationToken);
 
     /// <summary>Places an order over HTTP for one of each product.</summary>
     /// <param name="client">The host's client.</param>

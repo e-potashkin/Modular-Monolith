@@ -9,8 +9,8 @@ files_hint: ["tests/ModularMonolith.Host.Tests/ExampleModulesTests.cs", "src/Mod
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T27 — Pin the price snapshot across the modules and the Catalog's published contract
@@ -76,5 +76,5 @@ No DB changes.
 
 ## Definition of Done
 
-- [ ] A host test reads each line's real Catalog price and reads it again after the product row changes; Catalog tests pin the JSON field names and compare the published strings with openapi.yaml.
-- [ ] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] A host test reads each line's real Catalog price and reads it again after the product row changes; Catalog tests pin the JSON field names and compare the published strings with openapi.yaml.
+- [x] the build, every test and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

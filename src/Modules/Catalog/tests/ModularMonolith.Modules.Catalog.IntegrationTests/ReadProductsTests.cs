@@ -32,6 +32,32 @@ public sealed class ReadProductsTests
             .IsEqualTo(new ProductResponse(discontinued.Id, "Product 0002", 5m, "discontinued"));
     }
 
+    /// <summary>
+    /// The field names <c>openapi.yaml</c> publishes, read as text. Every other test reads the same
+    /// records the service writes, so a renamed field would pass all of them.
+    /// </summary>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task The_answers_carry_exactly_the_fields_the_contract_names(CancellationToken cancellationToken)
+    {
+        CatalogDatabase.SkipIfUnavailable();
+        await using var host = await CatalogHttpHost.StartAsync();
+
+        using var response = await host.Client.PostAsJsonAsync(
+            "api/v1/products", new { name = "Product 0001", price = 19.99m }, cancellationToken);
+        var added = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+        var product = await host.Client.GetFromJsonAsync<JsonElement>($"api/v1/products/{added.GetProperty("id").GetGuid()}", cancellationToken);
+        var page = await host.Client.GetFromJsonAsync<JsonElement>("api/v1/products", cancellationToken);
+
+        await Assert.That(FieldsOf(added)).IsEquivalentTo(["id"]);
+        await Assert.That(FieldsOf(product)).IsEquivalentTo(["id", "name", "price", "status"]);
+        await Assert.That(FieldsOf(page)).IsEquivalentTo(["items", "total"]);
+        await Assert.That(FieldsOf(page.GetProperty("items")[0])).IsEquivalentTo(["id", "name", "price", "status"]);
+        await Assert.That(product.GetProperty("price").ValueKind).IsEqualTo(JsonValueKind.Number);
+        await Assert.That(product.GetProperty("status").GetString()).IsEqualTo("active");
+    }
+
     [Test]
     public async Task A_product_the_catalog_does_not_hold_answers_404(CancellationToken cancellationToken)
     {
@@ -161,6 +187,8 @@ public sealed class ReadProductsTests
 
         await Assert.That(await CatalogDatabase.RowVersionsAsync(cancellationToken)).IsEquivalentTo(before);
     }
+
+    private static string[] FieldsOf(JsonElement body) => [.. body.EnumerateObject().Select(field => field.Name)];
 
     private static async Task<ProductPageResponse> ListAsync(CatalogHttpHost host, string query, CancellationToken cancellationToken) =>
         (await host.Client.GetFromJsonAsync<ProductPageResponse>($"api/v1/products{query}", cancellationToken))!;

@@ -585,7 +585,7 @@
         "src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests/ReadProductsTests.cs"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t27-catalog-price-and-contract-tests.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T28",
