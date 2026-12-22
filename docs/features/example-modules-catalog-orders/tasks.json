@@ -1,0 +1,463 @@
+{
+  "slug": "example-modules-catalog-orders",
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Deliver module events through an in-memory event bus with a hosted reader",
+      "layer": "infra",
+      "deps": [],
+      "acs": [
+        "AC-13b"
+      ],
+      "dod": "Unit tests prove that a published module event reaches every registered handler in a new scope, that publishing does not wait for a handler, and that a throwing handler is logged by type names only and stops nothing.",
+      "files_hint": [
+        "src/SharedKernel/ModularMonolith.SharedKernel.Application/Messaging/IntegrationEvents.cs",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Application/Messaging/ModuleEvents.cs",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Messaging",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/DependencyInjection.cs",
+        "tests/ModularMonolith.SharedKernel.Tests/Messaging"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t1-in-memory-event-bus.md",
+      "status": "todo"
+    },
+    {
+      "id": "T2",
+      "title": "Answer every unhandled exception with one fixed 500 body",
+      "layer": "ports",
+      "deps": [],
+      "acs": [
+        "AC-16",
+        "AC-14"
+      ],
+      "dod": "A host test proves an unhandled exception answers 500 with code Server.UnexpectedFailure and no exception text, and the closed-default test asserts the 500 answer plus the log entry that names the missing scheme.",
+      "files_hint": [
+        "src/SharedKernel/ModularMonolith.SharedKernel.Api/ErrorHandling",
+        "src/Host/ModularMonolith.Host/DependencyInjection.cs",
+        "src/Host/ModularMonolith.Host/Program.cs",
+        "tests/ModularMonolith.Host.Tests",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests/ClosedByDefaultTests.cs"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t2-unhandled-exception-handler.md",
+      "status": "todo"
+    },
+    {
+      "id": "T3",
+      "title": "Stop domain-event dispatch at the first failure and delete the follow-up machinery from the kernel",
+      "layer": "infra",
+      "deps": [],
+      "acs": [
+        "AC-16",
+        "AC-16b"
+      ],
+      "dod": "Kernel tests prove the dispatcher stops at the first failing handler, logs type names only and throws DomainEventDispatchException with the change stored, and no file under src/ or tests/ArchitectureTests mentions the dispatch result, the follow-up save or rule R7.",
+      "files_hint": [
+        "src/SharedKernel/ModularMonolith.SharedKernel.Application/Messaging/DomainEventDispatch.cs",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Application/Persistence/UnitOfWorkExtensions.cs",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Persistence/DomainEventDispatchInterceptor.cs",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Persistence/DomainEventDispatchResult.cs",
+        "src/SharedKernel/ModularMonolith.SharedKernel.Infrastructure/Persistence/ModuleDataAccess.cs",
+        "tests/ModularMonolith.SharedKernel.Tests/Persistence",
+        "tests/ModularMonolith.ArchitectureTests/ModuleBoundaryRules.cs",
+        "tests/ModularMonolith.ArchitectureTests/ModuleBoundaryTests.cs",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Errors/OrderErrors.cs",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests/OrdersApiHost.cs"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t3-stop-and-throw-dispatch.md",
+      "status": "todo"
+    },
+    {
+      "id": "T4",
+      "title": "Scaffold the Catalog module and model the Product aggregate",
+      "layer": "domain",
+      "deps": [
+        "T3"
+      ],
+      "acs": [
+        "AC-15",
+        "AC-04b"
+      ],
+      "dod": "Unit tests prove Product.Add returns an active product and raises ProductAdded, and Product.Discontinue makes the move once and returns Catalog.ProductAlreadyDiscontinued the second time; the solution builds with the Catalog module discovered by the host and no sample marker under src/.",
+      "files_hint": [
+        "src/Modules/Catalog",
+        "ModularMonolith.slnx",
+        "src/Host/ModularMonolith.Host/ModularMonolith.Host.csproj",
+        "solution-filters/Catalog.slnf"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t4-catalog-module-and-product.md",
+      "status": "todo"
+    },
+    {
+      "id": "T5",
+      "title": "Create the Catalog module's initial migration",
+      "layer": "migration",
+      "deps": [
+        "T4"
+      ],
+      "acs": [
+        "AC-19"
+      ],
+      "dod": "The generated InitialCreate migration matches the staged 01_create_products DDL, and the Catalog migration test applies and reverts it against a real server with zero failures and a history table in the catalog schema.",
+      "files_hint": [
+        "docs/features/example-modules-catalog-orders/migrations/01_create_products.up.sql",
+        "docs/features/example-modules-catalog-orders/migrations/01_create_products.down.sql",
+        "src/Modules/Catalog/ModularMonolith.Modules.Catalog.Infrastructure/Persistence/Migrations",
+        "src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t5-catalog-initial-migration.md",
+      "status": "todo"
+    },
+    {
+      "id": "T6",
+      "title": "Add a product through a flat handler and an open endpoint",
+      "layer": "app",
+      "deps": [
+        "T5"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-02",
+        "AC-14"
+      ],
+      "dod": "Tests prove POST /api/v1/products stores an active product and answers 201 with its identifier for a caller without credentials, refuses a blank or 201-character name and a negative price with a field-level 400 and nothing stored, and the command makes one database round trip.",
+      "files_hint": [
+        "src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/Commands/AddProduct",
+        "src/Modules/Catalog/ModularMonolith.Modules.Catalog.Api/Controllers/V1",
+        "shared/ModularMonolith.Contracts/Catalog",
+        "src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.UnitTests",
+        "src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests",
+        "src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.ApiTests"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t6-add-product.md",
+      "status": "todo"
+    },
+    {
+      "id": "T7",
+      "title": "Read one product and list products by page number with a total",
+      "layer": "app",
+      "deps": [
+        "T5"
+      ],
+      "acs": [
+        "AC-05",
+        "AC-05b"
+      ],
+      "dod": "Tests prove a single read returns the product with its status or 404, a list returns one page ordered by name then identifier with the total of active and discontinued products, the default page size is 20, a page past the end is empty with the same total, and page 0 or page size 0 or 101 is refused before any read.",
+      "files_hint": [
+        "src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/Queries",
+        "src/Modules/Catalog/ModularMonolith.Modules.Catalog.Api/Controllers/V1",
+        "shared/ModularMonolith.Contracts/Catalog",
+        "src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.UnitTests",
+        "src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests",
+        "src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.ApiTests"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t7-read-and-list-products.md",
+      "status": "todo"
+    },
+    {
+      "id": "T8",
+      "title": "Publish the Catalog contracts and answer one verdict per product",
+      "layer": "app",
+      "deps": [
+        "T5"
+      ],
+      "acs": [
+        "AC-08"
+      ],
+      "dod": "An integration test proves GetVerdictsAsync answers one verdict per requested product — can be ordered with its price, not held, or discontinued — in exactly one database round trip, and Catalog.Contracts has zero project references.",
+      "files_hint": [
+        "src/Modules/Catalog/ModularMonolith.Modules.Catalog.Contracts",
+        "src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/ProductCatalog",
+        "src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/DependencyInjection.cs",
+        "src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/ModularMonolith.Modules.Catalog.Application.csproj",
+        "src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests/ProductCatalogTests.cs",
+        "src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.UnitTests/ProductVerdictTests.cs"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t8-catalog-service-contract.md",
+      "status": "todo"
+    },
+    {
+      "id": "T9",
+      "title": "Discontinue a product and publish the module event from a domain-event handler",
+      "layer": "app",
+      "deps": [
+        "T1",
+        "T2",
+        "T6",
+        "T8"
+      ],
+      "acs": [
+        "AC-04",
+        "AC-04b",
+        "AC-04c",
+        "AC-16"
+      ],
+      "dod": "Integration tests prove discontinuing an active product stores it as discontinued, answers 204 and puts one ProductDiscontinuedModuleEvent on the event bus; a missing product answers 404 and a discontinued one 409 with nothing published; and when the publishing handler fails the product stays discontinued and the request answers 500 with the fixed code.",
+      "files_hint": [
+        "src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/Commands/DiscontinueProduct",
+        "src/Modules/Catalog/ModularMonolith.Modules.Catalog.Api/Controllers/V1",
+        "src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.UnitTests",
+        "src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests",
+        "src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.ApiTests"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t9-discontinue-product-and-publish.md",
+      "status": "todo"
+    },
+    {
+      "id": "T10",
+      "title": "Remove the caller reference, the follow-up mark and the concurrency token from Orders",
+      "layer": "domain",
+      "deps": [
+        "T3"
+      ],
+      "acs": [
+        "AC-16b",
+        "AC-19"
+      ],
+      "dod": "No file under src/Modules/Orders or shared/ModularMonolith.Contracts/Orders mentions a caller reference, a follow-up mark, a re-raise or a concurrency token; Orders has exactly one migration; its migration test applies and reverts with zero failures; and the whole solution's tests pass.",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Domain",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/Persistence",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Api/Controllers/V1",
+        "shared/ModularMonolith.Contracts/Orders",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t10-orders-remove-reference-mark-token.md",
+      "status": "todo"
+    },
+    {
+      "id": "T11",
+      "title": "Return the refusal reason from Order.Confirm and Order.Cancel",
+      "layer": "domain",
+      "deps": [
+        "T10"
+      ],
+      "acs": [
+        "AC-09",
+        "AC-10",
+        "AC-11",
+        "AC-15"
+      ],
+      "dod": "Unit tests prove Order.Confirm and Order.Cancel make the move and raise the event from the placed state and return Orders.StateTransitionNotAllowed from a final state with nothing changed; handler tests prove 204, 404 and 409; and each of the two handlers is one method with one plain save, no base class and no catch.",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Entities/Order.cs",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Errors/OrderErrors.cs",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/ConfirmOrder",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Commands/CancelOrder",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t11-order-transition-methods.md",
+      "status": "todo"
+    },
+    {
+      "id": "T12",
+      "title": "Place an order through the Catalog's service contract with a price snapshot on each line",
+      "layer": "app",
+      "deps": [
+        "T8",
+        "T11"
+      ],
+      "acs": [
+        "AC-06",
+        "AC-07",
+        "AC-08",
+        "AC-12",
+        "AC-12b"
+      ],
+      "dod": "Tests prove placement asks IProductCatalog exactly once, stores a placed order whose lines carry the verdict prices, refuses an invalid shape with 400 before asking the Catalog, answers 409 listing every refused product with its own reason and nothing stored, reads an order back with its price snapshots or 404, and makes at most 2 database round trips; the regenerated migration matches the staged 02_create_orders DDL.",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Domain",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Infrastructure/Persistence",
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Api/Controllers/V1",
+        "shared/ModularMonolith.Contracts/Orders",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.ApiTests",
+        "docs/features/example-modules-catalog-orders/migrations/02_create_orders.up.sql",
+        "docs/features/example-modules-catalog-orders/migrations/02_create_orders.down.sql"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t12-place-order-against-catalog.md",
+      "status": "todo"
+    },
+    {
+      "id": "T13",
+      "title": "Cancel the open orders for a discontinued product in one save",
+      "layer": "app",
+      "deps": [
+        "T1",
+        "T12"
+      ],
+      "acs": [
+        "AC-13",
+        "AC-13b"
+      ],
+      "dod": "Integration tests publish ProductDiscontinuedModuleEvent on the event bus and prove, by polling within 5 s, that both open orders carrying the product are cancelled and record the move while a confirmed order with the product and an open order without it are unchanged; a second delivery changes nothing; and a failing save leaves every order open.",
+      "files_hint": [
+        "src/Modules/Orders/ModularMonolith.Modules.Orders.Application/ModuleEvents",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.UnitTests",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t13-cancel-open-orders-reaction.md",
+      "status": "todo"
+    },
+    {
+      "id": "T14",
+      "title": "Forbid cycles among module contract dependencies in the boundary suite",
+      "layer": "tests",
+      "deps": [
+        "T3"
+      ],
+      "acs": [
+        "AC-17"
+      ],
+      "dod": "The boundary suite passes over the modules present and fails against each of four deliberately broken fixtures — a Catalog-to-Orders reference, an Orders reference into Catalog internals, a two-module contract cycle and a three-module ring — with a message that names the modules on the cycle.",
+      "files_hint": [
+        "tests/ModularMonolith.ArchitectureTests/ModuleBoundaryRules.cs",
+        "tests/ModularMonolith.ArchitectureTests/ModuleBoundaryTests.cs",
+        "tests/ModularMonolith.ArchitectureTests/ModuleReferenceReadingTests.cs"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t14-contract-cycle-rule.md",
+      "status": "todo"
+    },
+    {
+      "id": "T15",
+      "title": "Rewrite the generator's sample to the flat shape",
+      "layer": "app",
+      "deps": [
+        "T2",
+        "T3"
+      ],
+      "acs": [
+        "AC-18",
+        "AC-16b"
+      ],
+      "dod": "Every script under .template/module/verify and ci-generate-and-build.sh passes; a generated module builds with a flat sample handler that has one plain save and an aggregate with a factory and a transition method; and no file under .template/ mentions the dispatch result, the follow-up save or a follow-up error.",
+      "files_hint": [
+        ".template/module"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t15-generator-sample-flat-shape.md",
+      "status": "todo"
+    },
+    {
+      "id": "T16",
+      "title": "Prove both crossings and the migration pass end to end through the host",
+      "layer": "tests",
+      "deps": [
+        "T9",
+        "T13"
+      ],
+      "acs": [
+        "AC-13",
+        "AC-13b",
+        "AC-19",
+        "AC-14"
+      ],
+      "dod": "Host tests prove over HTTP and without credentials that discontinuing a product cancels both open orders carrying it within 5 s and leaves a confirmed order and an unrelated open order unchanged, that a failing reaction leaves the product discontinued, the answer 204 and the orders open, and that the migration pass prepares core first and then catalog and orders each with its own history table.",
+      "files_hint": [
+        "tests/ModularMonolith.Host.Tests"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t16-cross-module-end-to-end.md",
+      "status": "todo"
+    },
+    {
+      "id": "T17",
+      "title": "Count database round trips for every command and publish the latency figures",
+      "layer": "tests",
+      "deps": [
+        "T7",
+        "T9",
+        "T12"
+      ],
+      "acs": [
+        "AC-06",
+        "AC-08"
+      ],
+      "dod": "A round-trip test for every command of both modules fails on a third database round trip before the commit, with placement counted as one read through the service contract and one write, and both integration suites publish p95 figures for placing an order, reading one order, reading one product and listing 50 of 10,000 products after 20 warm-up and 200 measured requests.",
+      "files_hint": [
+        "src/Modules/Catalog/tests/ModularMonolith.Modules.Catalog.IntegrationTests/Performance",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/OrdersPerformanceTests.cs",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/PlaceOrderRoundTripTests.cs",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/RoundTripCounter.cs",
+        "src/Modules/Orders/tests/ModularMonolith.Modules.Orders.IntegrationTests/PerformanceReport.cs",
+        "src/SharedKernel/ModularMonolith.SharedKernel.TestUtilities"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t17-round-trips-and-latency.md",
+      "status": "todo"
+    },
+    {
+      "id": "T18",
+      "title": "Rewrite AGENTS.md and the rule files to describe the two modules",
+      "layer": "docs",
+      "deps": [
+        "T9",
+        "T13",
+        "T15"
+      ],
+      "acs": [
+        "AC-15",
+        "AC-16b",
+        "AC-14"
+      ],
+      "dod": "AGENTS.md and the six rule files named in AC-16b, plus csharp.md, carry each of the eight override points of sad.md §2, the conventions table names a worked instance for all six conventions, three opt-outs are recorded, and a search of the seven files finds no concurrency token, concurrency-failure handler, caller reference, dispatch result, follow-up report or retry-safe-command rule.",
+      "files_hint": [
+        "AGENTS.md",
+        ".claude/rules/system-design.md",
+        ".claude/rules/security.md",
+        ".claude/rules/testing.md",
+        ".claude/rules/database.md",
+        ".claude/rules/performance.md",
+        ".claude/rules/csharp.md"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t18-rewrite-rule-files.md",
+      "status": "todo"
+    },
+    {
+      "id": "T19",
+      "title": "Write the Catalog and Orders READMEs and mark the old spec superseded",
+      "layer": "docs",
+      "deps": [
+        "T9",
+        "T13"
+      ],
+      "acs": [
+        "AC-14",
+        "AC-15"
+      ],
+      "dod": "Both module READMEs list what the module shows, its endpoints and contracts, the four accepted costs and the statement that every endpoint is open by a recorded decision and must not be deployed where it can be reached; neither mentions a retired term; and orders-write-side/spec.md is marked Superseded.",
+      "files_hint": [
+        "src/Modules/Catalog/README.md",
+        "src/Modules/Orders/README.md",
+        "docs/features/orders-write-side/spec.md"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t19-module-readmes.md",
+      "status": "todo"
+    },
+    {
+      "id": "T20",
+      "title": "Fail the build when a retired term reappears",
+      "layer": "tests",
+      "deps": [
+        "T13",
+        "T15",
+        "T18",
+        "T19"
+      ],
+      "acs": [
+        "AC-16b"
+      ],
+      "dod": "An architecture test scans src/, shared/, .template/ and the six rule files for the retired terms, passes on the repository, names file and line on failure, and fails against a fixture that holds one retired term.",
+      "files_hint": [
+        "tests/ModularMonolith.ArchitectureTests/RetiredTermsTests.cs"
+      ],
+      "file": "docs/features/example-modules-catalog-orders/tasks/t20-retired-terms-search-test.md",
+      "status": "todo"
+    }
+  ]
+}
