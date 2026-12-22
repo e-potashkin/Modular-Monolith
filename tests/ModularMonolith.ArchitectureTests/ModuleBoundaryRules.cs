@@ -17,6 +17,9 @@ public static class ModuleBoundaryRules
     public const string FolderLayoutRule = "R5 folder layout";
     public const string SampleMarkerRule = "R6 no sample markers outside the template";
 
+    /// <summary>R7 was removed with the type it named, so its number is not used again.</summary>
+    public const string ContractCycleRule = "R8 no cycle among module contracts";
+
     /// <summary>
     /// The line the generator heads each sample file with, so a module author knows what to
     /// delete. It belongs in <c>.template/module/content/</c> and nowhere else.
@@ -79,6 +82,55 @@ public static class ModuleBoundaryRules
         }
 
         return violations;
+    }
+
+    /// <summary>
+    /// The references modules declare to each other's <c>Contracts</c> form no cycle of any length.
+    /// Two modules that must talk both ways use a module event for one direction (ADR-0013).
+    /// </summary>
+    /// <param name="dependenciesByProject">Project name to the names of the projects it references.</param>
+    /// <returns>One message per cycle found, naming the modules on it.</returns>
+    public static IReadOnlyList<string> CheckContractCycles(
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>> dependenciesByProject)
+    {
+        ArgumentNullException.ThrowIfNull(dependenciesByProject);
+
+        var arrows = dependenciesByProject
+            .SelectMany(project => project.Value, (project, dependency) => (Project: project.Key, Dependency: dependency))
+            .Where(arrow => ModuleOf(arrow.Project) is { } from
+                && ModuleOf(arrow.Dependency) is { } to
+                && from != to
+                && LayerOf(arrow.Dependency) == "Contracts")
+            .ToLookup(arrow => ModuleOf(arrow.Project)!, arrow => ModuleOf(arrow.Dependency)!, StringComparer.Ordinal);
+
+        // A cycle is reported once, from its first module in ordinal order: the search from a module
+        // never visits an earlier one.
+        return [.. arrows
+            .Select(group => group.Key)
+            .Order(StringComparer.Ordinal)
+            .Select(start => PathBackTo(start, start, arrows, []))
+            .OfType<string>()
+            .Select(path => $"{ContractCycleRule}: {path}. Use a module event for one direction.")];
+    }
+
+    private static string? PathBackTo(string start, string module, ILookup<string, string> arrows, HashSet<string> visited)
+    {
+        foreach (var next in arrows[module].Order(StringComparer.Ordinal))
+        {
+            if (next == start)
+            {
+                return $"{module} -> {start}";
+            }
+
+            if (string.CompareOrdinal(next, start) > 0
+                && visited.Add(next)
+                && PathBackTo(start, next, arrows, visited) is { } rest)
+            {
+                return $"{module} -> {rest}";
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

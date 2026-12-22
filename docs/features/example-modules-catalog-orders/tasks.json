@@ -324,7 +324,7 @@
         "tests/ModularMonolith.ArchitectureTests/ModuleReferenceReadingTests.cs"
       ],
       "file": "docs/features/example-modules-catalog-orders/tasks/t14-contract-cycle-rule.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T15",

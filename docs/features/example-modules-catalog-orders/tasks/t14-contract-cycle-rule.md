@@ -9,8 +9,8 @@ files_hint: ["tests/ModularMonolith.ArchitectureTests/ModuleBoundaryRules.cs", "
 owner: "Eugene Potashkin"
 estimate: "M"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T14 — Forbid cycles among module contract dependencies in the boundary suite
@@ -76,10 +76,10 @@ Internal — no API surface.
 
 ## Checklist
 
-- [ ] Add the rule: build a graph with one node per module and one arrow for each declared reference to another module's `Contracts` project; fail on a cycle of any length; name the modules on the cycle in the message — `tests/ModularMonolith.ArchitectureTests/ModuleBoundaryRules.cs`
-- [ ] Read declared project references, as the isolation rule R3 does. Reuse its reader
-- [ ] Add the test over every module present, and four broken fixtures: the Catalog references Orders' contracts while Orders references the Catalog's; Orders references a Catalog project that is not `Contracts`; two modules reference each other's contracts; three modules form a ring — `tests/ModularMonolith.ArchitectureTests/ModuleBoundaryTests.cs`
-- [ ] Give the rule the next free number in the suite's comments, and keep each existing rule's fixture test
+- [x] Add the rule: build a graph with one node per module and one arrow for each declared reference to another module's `Contracts` project; fail on a cycle of any length; name the modules on the cycle in the message — `tests/ModularMonolith.ArchitectureTests/ModuleBoundaryRules.cs`
+- [x] Read declared project references, as the isolation rule R3 does. Reuse its reader
+- [x] Add the test over every module present, and four broken fixtures: the Catalog references Orders' contracts while Orders references the Catalog's; Orders references a Catalog project that is not `Contracts`; two modules reference each other's contracts; three modules form a ring — `tests/ModularMonolith.ArchitectureTests/ModuleBoundaryTests.cs`
+- [x] Give the rule the next free number in the suite's comments, and keep each existing rule's fixture test
 
 ## Edge cases
 
@@ -94,9 +94,9 @@ Internal — no API surface.
 
 ## Definition of Done
 
-- [ ] the cycle rule passes over every module present
-- [ ] each of the four broken fixtures makes its rule fail, and a test asserts that failure
-- [ ] the failure message names the modules on the cycle
-- [ ] the remaining rules R1 to R6 and their fixture tests still pass
-- [ ] every Hard Rule inlined above still holds
-- [ ] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean
+- [x] the cycle rule passes over every module present
+- [x] each of the four broken fixtures makes its rule fail, and a test asserts that failure
+- [x] the failure message names the modules on the cycle
+- [x] the remaining rules R1 to R6 and their fixture tests still pass
+- [x] every Hard Rule inlined above still holds
+- [x] `dotnet build ModularMonolith.slnx` and `dotnet format ModularMonolith.slnx --verify-no-changes` are clean

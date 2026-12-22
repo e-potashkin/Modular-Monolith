@@ -232,7 +232,95 @@ public sealed class ModuleBoundaryTests
         await Assert.That(violations).IsEmpty().Because(string.Join("; ", violations));
     }
 
+    [Test]
+    [Arguments("Domain")]
+    [Arguments("Application")]
+    [Arguments("Infrastructure")]
+    [Arguments("Api")]
+    public async Task Isolation_flags_orders_reaching_past_the_catalogs_contracts(string layer)
+    {
+        var violations = ModuleBoundaryRules.CheckIsolation(References(("Orders", $"Catalog.{layer}")));
+
+        await Assert.That(violations.Single()).Contains($"ModularMonolith.Modules.Catalog.{layer}");
+    }
+
+    // ---- R8 contract cycles ----
+    [Test]
+    public async Task Contract_cycles_flags_a_catalog_that_references_the_contracts_of_orders()
+    {
+        var violations = ModuleBoundaryRules.CheckContractCycles(
+            References(("Orders", "Catalog.Contracts"), ("Catalog", "Orders.Contracts")));
+
+        await Assert.That(violations).Count().IsEqualTo(1);
+        await Assert.That(violations[0]).Contains(ModuleBoundaryRules.ContractCycleRule);
+        await Assert.That(violations[0]).Contains("Catalog -> Orders -> Catalog");
+    }
+
+    [Test]
+    public async Task Contract_cycles_flags_any_two_modules_that_reference_each_other()
+    {
+        // The references sit in different layers: the graph has one node per module, not per project.
+        var dependencies = new Dictionary<string, IReadOnlyCollection<string>>
+        {
+            ["ModularMonolith.Modules.Billing.Api"] = ["ModularMonolith.Modules.Shipping.Contracts"],
+            ["ModularMonolith.Modules.Shipping.Contracts"] = ["ModularMonolith.Modules.Billing.Contracts"],
+        };
+
+        var violations = ModuleBoundaryRules.CheckContractCycles(dependencies);
+
+        await Assert.That(violations.Single()).Contains("Billing -> Shipping -> Billing");
+    }
+
+    [Test]
+    public async Task Contract_cycles_flags_a_ring_of_three_modules_and_leaves_out_the_module_beside_it()
+    {
+        var violations = ModuleBoundaryRules.CheckContractCycles(References(
+            ("Billing", "Shipping.Contracts"),
+            ("Shipping", "Orders.Contracts"),
+            ("Orders", "Billing.Contracts"),
+            ("Audit", "Billing.Contracts")));
+
+        await Assert.That(violations.Single()).Contains("Billing -> Shipping -> Orders -> Billing");
+        await Assert.That(violations.Single()).DoesNotContain("Audit");
+    }
+
+    [Test]
+    public async Task Contract_cycles_allows_one_way_references_and_a_modules_own_contracts()
+    {
+        var violations = ModuleBoundaryRules.CheckContractCycles(References(
+            ("Orders", "Orders.Contracts"),
+            ("Orders", "Catalog.Contracts"),
+            ("Shipping", "Orders.Contracts"),
+            ("Shipping", "Catalog.Contracts")));
+
+        await Assert.That(violations).IsEmpty();
+    }
+
+    [Test]
+    public async Task Contract_cycles_holds_for_every_module_on_disk()
+    {
+        var dependencies = ModuleBoundaryRules.ProjectDependencies(
+            Path.Combine(RepositoryRoot(), "src", "Modules"));
+
+        // Orders asks the Catalog, so an empty graph would mean the reader stopped finding references.
+        await Assert.That(dependencies[OrdersApp]).Contains("ModularMonolith.Modules.Catalog.Contracts");
+
+        var violations = ModuleBoundaryRules.CheckContractCycles(dependencies);
+
+        await Assert.That(violations).IsEmpty().Because(string.Join("; ", violations));
+    }
+
     // ---- helpers ----
+
+    /// <summary>Declared references, each from a module's Application project to a project of another module.</summary>
+    private static Dictionary<string, IReadOnlyCollection<string>> References(params (string From, string To)[] references) =>
+        references
+            .GroupBy(reference => reference.From, StringComparer.Ordinal)
+            .ToDictionary(
+                group => $"ModularMonolith.Modules.{group.Key}.Application",
+                group => (IReadOnlyCollection<string>)[.. group.Select(reference => $"ModularMonolith.Modules.{reference.To}")],
+                StringComparer.Ordinal);
+
     private static IReadOnlyList<Assembly> DiscoveredModuleAssemblies() => ModuleDiscovery.DiscoverAssemblies();
 
     private static string ModuleNameOf(string assemblyName)

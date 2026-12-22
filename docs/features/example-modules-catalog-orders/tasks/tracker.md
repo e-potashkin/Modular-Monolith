@@ -21,7 +21,7 @@
 | T11 | Return the refusal reason from Order.Confirm and Order.Cancel | domain | Eugene Potashkin | M | T10 | done | COMMIT |
 | T12 | Place an order through the Catalog's service contract with a price snapshot on each line | app | Eugene Potashkin | L | T8, T11 | done | COMMIT |
 | T13 | Cancel the open orders for a discontinued product in one save | app | Eugene Potashkin | M | T1, T12 | done | COMMIT |
-| T14 | Forbid cycles among module contract dependencies in the boundary suite | tests | Eugene Potashkin | M | T3 | todo | — |
+| T14 | Forbid cycles among module contract dependencies in the boundary suite | tests | Eugene Potashkin | M | T3 | done | COMMIT |
 | T15 | Rewrite the generator's sample to the flat shape | app | Eugene Potashkin | L | T2, T3 | done | COMMIT |
 | T16 | Prove both crossings and the migration pass end to end through the host | tests | Eugene Potashkin | M | T9, T13 | todo | — |
 | T17 | Count database round trips for every command and publish the latency figures | tests | Eugene Potashkin | M | T7, T9, T12 | todo | — |
