@@ -1,6 +1,6 @@
 ---
 status: living
-updated_at: "2026-11-30"
+updated_at: "2026-12-22"
 ---
 
 # Roadmap — Modular-Monolith
@@ -35,6 +35,15 @@ exercised by something that would fail if it broke).
 | 7 | Use-case template — command, query, handler and validator inside an existing module | idea-brief.md §5 Out of scope | S | idea |
 | 8 | Inventory module, read side — queries, pagination, caching, a stock projection fed by Orders | idea-brief.md §7 Recommendation | M | idea |
 | 9 | Cross-cutting toolkit — build it → see [Not yet specified](#not-yet-specified) | idea-brief.md §5 Out of scope | fog | idea |
+| 10 | Example modules reworked — Catalog (upstream) and Orders (downstream), one service contract call and one in-process module event between them, simple aggregates and flat handlers; removes the follow-up machinery, the caller reference and the concurrency token → [`docs/features/example-modules-catalog-orders/`](./features/example-modules-catalog-orders/) | owner review of step 4, 2026-12-22 | L | building |
+
+> **Step 10 was added on 2026-12-22 and reaches back into steps 4, 5 and 8.** The owner reviewed
+> the merged write side and found the example harder to read than the production code it follows.
+> Step 10 replaces the Orders example that step 4 built, and it demonstrates the module boundary
+> in process, through a service contract and a module event. Two questions about earlier steps
+> are open in its spec §8 and are **not** decided here: whether step 5 stays, renamed to
+> service-to-service messaging, and whether step 8 is closed as superseded now that the Catalog
+> takes the paginated read. Until they are answered, the rows for steps 5 and 8 stand as written.
 
 > **Tenancy left this roadmap on 2026-11-27.** Step 2 originally built multi-tenancy in full, and
 > that work is complete on the branch `feature/tenant-aware-persistence`. It was taken out of the
@@ -79,7 +88,7 @@ rules its own code makes testable.
 
 | # | Question | Type | Owner | Blocks |
 |---|---|:---:|:---:|:---:|
-| D5 | Where is the stock invariant enforced, given that the Inventory projection is eventually consistent and therefore cannot prevent overselling? | grilling | human | 8 |
+| D5 | Where is the stock invariant enforced, given that the Inventory projection is eventually consistent and therefore cannot prevent overselling? Moot if step 8 is closed as superseded — see step 10's spec §8. | grilling | human | 8 |
 
 Resolved during the scaffold stage — kept here as history, not as open work:
 
@@ -126,6 +135,8 @@ flowchart LR
   s4 -->|the recon judges each feature against a real module| s6["6 · Toolkit recon"]
   s5 -->|the stock projection consumes Orders' integration events| s8["8 · Inventory, read side"]
   s6 -->|the build cannot start until the feature set is named| s9["9 · Toolkit build"]
+  s4 -->|the rework replaces the example step 4 built| s10["10 · Example modules reworked"]
+  s3 -->|the generator's sample changes with the example| s10
 ```
 
 ## Execution path
@@ -138,6 +149,7 @@ flowchart LR
 | 4 | 4 | `src/Modules/Orders`, produced by the generator, **plus** `src/SharedKernel` for the domain-event dispatcher — runs alone | 5, 6 |
 | 5 | 5 ∥ 6 ∥ 7 | 5: `src/SharedKernel` messaging `(new)` · 6: `docs/` `(new)` · 7: templates folder (disjoint) | 8, 9 |
 | 6 | 8 | `src/Modules/Inventory` `(new)` | — |
+| 7 | 10 | `src/Modules/Orders`, `src/Modules/Catalog` `(new)`, `src/SharedKernel`, `.template/`, `shared/`, the rule files and `tests/` — **not disjoint with anything**, runs alone. Ordered here by when it was added, not by priority: the owner intends it next | — |
 
 Step 9 holds no wave: it has no size and no shape until step 6 sharpens it.
 
