@@ -53,17 +53,17 @@ public sealed class MigrationFailurePolicyTests
     }
 
     [Test]
-    public async Task Targets_are_applied_in_declared_order_with_core_first()
+    public async Task Targets_are_applied_in_declared_order()
     {
         var applied = new List<string>();
         var runner = RunnerWith(
             Succeeds("orders", 2, applied),
-            Succeeds("core", 0, applied),
+            Succeeds("billing", 0, applied),
             Succeeds("catalog", 1, applied));
 
         await runner.RunAsync();
 
-        await Assert.That(applied).IsEquivalentTo(new[] { "core", "catalog", "orders" });
+        await Assert.That(applied).IsEquivalentTo(new[] { "billing", "catalog", "orders" });
     }
 
     private static MigrationRunner RunnerWith(params MigrationTarget[] targets) =>

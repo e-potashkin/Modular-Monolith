@@ -12,7 +12,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 TEMPLATE="$(cd "$HERE/.." && pwd -P)"
 REPO="$(cd "$HERE/../../.." && pwd -P)"
 
-# A name no tracked module or reserved schema uses; create-module.sh refuses a collision (exit 3).
+# A name no tracked module uses; create-module.sh refuses a collision (exit 3).
 MODULE="${1:-ParityProbe}"
 ENTITY="${2:-ProbeItem}"
 SCHEMA="$(printf '%s' "$MODULE" | tr '[:upper:]' '[:lower:]')"

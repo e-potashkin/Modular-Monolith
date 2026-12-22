@@ -44,7 +44,7 @@ C4Container
     Container(sk, "SharedKernel", "C# library set", "CQRS, persistence, messaging, tenancy, cross-cutting concerns")
     Container(mod_a, "Orders", "C# library set", "Order aggregate; calls the Catalog and handles its module event")
     Container(mod_b, "Catalog", "C# library set", "Product aggregate, service contract, module event")
-    ContainerDb(pg, "Application database", "PostgreSQL", "One schema per module, plus core")
+    ContainerDb(pg, "Application database", "PostgreSQL", "One schema per module")
     ContainerDb(redis, "Cache", "Redis", "Distributed cache and locks")
     ContainerDb(mongo, "Settings store", "MongoDB", "Configuration documents")
     ContainerDb(blob, "Blob storage", "Object storage", "Exported files")
@@ -83,7 +83,7 @@ map is `survey`'s job, not a hand edit.
 - **Error handling:** handlers return `ErrorOr<T>`; no exceptions for expected failures. One base controller maps error type to status code, puts `code` in the `ProblemDetails` extensions, copies error metadata through, and folds validation errors into `ValidationProblemDetails` — `src/SharedKernel/…Api/Controllers/ApiController.cs`
 - **IDs:** GUID version 7, generated in the application with `Guid.CreateVersion7()`, never database-generated — `src/SharedKernel/…Domain/Abstractions/`
 - **Persistence / DB access:** one `DbContext` per module, registered scoped and **never pooled**, because a recycled context can carry state from one unit of work into the next. Repository plus unit of work over the context — `src/Modules/<M>/…Infrastructure/Persistence/`
-- **Migrations:** EF Core, owned by the module, in the module's Infrastructure project. One schema per module plus a `core` schema; each context's migrations-history table sits in its own schema under EF Core's default name. A shared entity mapped by more than one context is excluded from all but the owning context's migrations with `ExcludeFromMigrations` — `src/Modules/<M>/…Infrastructure/Persistence/Migrations/`
+- **Migrations:** EF Core, owned by the module, in the module's Infrastructure project. One schema per module; each context's migrations-history table sits in its own schema under EF Core's default name. A shared entity mapped by more than one context is excluded from all but the owning context's migrations with `ExcludeFromMigrations` — `src/Modules/<M>/…Infrastructure/Persistence/Migrations/`
 - **Tests:** TUnit with TUnit.Assertions; unit tests beside the module, integration tests against real dependencies via Testcontainers, database state reset by Respawn — `src/Modules/<M>/tests/`
 - **Inter-module communication:** never a direct table read. Either a module contract (a synchronous in-process call through `…Contracts`) or a module event (asynchronous, in memory, through `IEventBus`) — `src/Modules/<M>/…Contracts/`. Service-to-service messaging is not part of the skeleton. Do not confuse a module's `…Contracts` with `shared/ModularMonolith.Contracts`, which is the public HTTP wire contract and the only packable project
 - **Style:** StyleCop through `StyleCop.ruleset` at the repository root, with `TreatWarningsAsErrors`, so a violation fails the build. Extension methods are C# 14 extension blocks — `StyleCop.ruleset`, `Directory.Build.props`
@@ -95,7 +95,7 @@ map is `survey`'s job, not a hand edit.
 
 | Store | Engine | Accessed via | Notes |
 |---|---|---|---|
-| Application database | PostgreSQL | EF Core / Npgsql | One schema per module, plus `core` |
+| Application database | PostgreSQL | EF Core / Npgsql | One schema per module |
 | Cache and locks | Redis | StackExchange.Redis | Distributed cache; distributed locks |
 | Settings store | MongoDB | MongoDB driver | Configuration documents |
 | File storage | Object storage | Blob client | Exported files; Azurite in tests |

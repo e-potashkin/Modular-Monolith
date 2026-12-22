@@ -52,13 +52,12 @@ public sealed class ModuleBaseTests
     }
 
     [Test]
-    public async Task Migration_order_is_one_shared_default_after_the_platform_tables()
+    public async Task Migration_order_is_one_shared_default()
     {
         IModule orders = new OrdersFixtureModule();
         IModule billing = new BillingFixtureModule();
 
-        // The core schema is applied at 0; every module shares one default after it.
-        await Assert.That(orders.MigrationOrder).IsGreaterThan(0);
+        await Assert.That(orders.MigrationOrder).IsEqualTo(ModuleBase.DefaultMigrationOrder);
         await Assert.That(billing.MigrationOrder).IsEqualTo(orders.MigrationOrder);
     }
 }

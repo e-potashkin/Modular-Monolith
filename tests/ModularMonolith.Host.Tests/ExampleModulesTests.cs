@@ -167,18 +167,17 @@ public sealed class ExampleModulesTests
     }
 
     [Test]
-    public async Task The_migration_pass_prepares_the_platform_first_and_each_module_in_its_own_schema(CancellationToken cancellationToken)
+    public async Task The_migration_pass_prepares_each_module_in_its_own_schema(CancellationToken cancellationToken)
     {
         ExampleModulesHost.SkipIfUnavailable();
 
         await Assert.That(ExampleModulesHost.Pass!.Failed).IsEmpty();
-        await Assert.That(ExampleModulesHost.Pass.Succeeded[0]).IsEqualTo("core");
-        await Assert.That(ExampleModulesHost.Pass.Succeeded).IsEquivalentTo(["core", "Catalog", "Orders"]);
+        await Assert.That(ExampleModulesHost.Pass.Succeeded).IsEquivalentTo(["Catalog", "Orders"]);
 
         await using var connection = new NpgsqlConnection(ExampleModulesHost.ConnectionString);
         await connection.OpenAsync(cancellationToken);
         await using var command = new NpgsqlCommand(
-            "SELECT table_schema || '.' || table_name FROM information_schema.tables WHERE table_schema IN ('core', 'catalog', 'orders', 'public')",
+            "SELECT table_schema || '.' || table_name FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog', 'information_schema')",
             connection);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var tables = new List<string>();
@@ -189,11 +188,9 @@ public sealed class ExampleModulesTests
 
         await Assert.That(tables.Where(table => table.EndsWith("__EFMigrationsHistory", StringComparison.Ordinal))).IsEquivalentTo(
         [
-            "core.__EFMigrationsHistory",
             "catalog.__EFMigrationsHistory",
             "orders.__EFMigrationsHistory",
         ]);
-        await Assert.That(tables.Count(table => table.StartsWith("core.", StringComparison.Ordinal))).IsEqualTo(1);
         await Assert.That(tables).Contains("catalog.products");
         await Assert.That(tables).Contains("orders.orders");
         await Assert.That(tables).Contains("orders.order_lines");

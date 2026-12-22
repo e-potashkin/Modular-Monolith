@@ -26,7 +26,7 @@ Dockerfile, docker-compose*.yml        the image, and two compose projects
 
 ## The rules that matter
 
-1. **A module owns its schema.** One PostgreSQL schema per module, plus `core` for platform tables.
+1. **A module owns its schema.** One PostgreSQL schema per module, and no shared one.
 2. **A module owns its migrations.** They live in the module's Infrastructure project, never in a
    central migrations project.
 3. **Each context's migrations-history table lives in its own schema**, under EF Core's default
@@ -75,9 +75,8 @@ the module's own Infrastructure project. `verify-migration.sh` runs that same co
 generated modules and asserts the result, so the rule is checked where it now lives — in the
 command and the README rather than in the generator.
 
-Rule 3 is also no longer only a measurement: that script applies and reverts against a real server
-and asserts the platform's tables migrate before every module. ADR-0004 still records the original
-measurement.
+Rule 3 is also no longer only a measurement: that script applies and reverts against a real server.
+ADR-0004 still records the original measurement.
 
 Rules 6 and 7 remain conventions that nothing checks, as does the second half of rule 5: a module's
 presentation layer could use another module's folder in the shared wire contract and no test would

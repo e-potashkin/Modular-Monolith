@@ -15,7 +15,6 @@ SLNX="$REPO/ModularMonolith.slnx"
 HOST_CSPROJ="$REPO/src/Host/ModularMonolith.Host/ModularMonolith.Host.csproj"
 MODULES_DIR="$REPO/src/Modules"
 SHARED_CONTRACTS_DIR="$REPO/shared/ModularMonolith.Contracts"
-SCHEMAS_CS="$(find "$REPO/src/SharedKernel" -name Schemas.cs -print -quit 2>/dev/null || true)"
 
 die() { # code message
   echo "create-module: $2" >&2
@@ -47,17 +46,7 @@ validate_name() { # exit 2, writes nothing
   if ! [[ "$NAME" =~ ^[A-Z][a-z0-9]*([A-Z][a-z0-9]*)*$ ]]; then
     die 2 "'$NAME' is not a capitalised name: use one capitalised word, optionally followed by further capitalised words and digits (for example Orders or OrderItems)."
   fi
-  local reserved r lname; lname="$(lower "$NAME")"
-  # Fail closed. If this file moves, an empty list would accept every reserved name in silence,
-  # and a generator that drops a rule without saying so is worse than one that stops.
-  [ -n "$SCHEMAS_CS" ] && [ -f "$SCHEMAS_CS" ] \
-    || die 2 "cannot read the platform's reserved schema names: no Schemas.cs under src/SharedKernel."
-  reserved="$(sed -nE 's/.*const string [A-Za-z]+ = "([^"]+)".*/\1/p' "$SCHEMAS_CS")"
-  [ -n "$reserved" ] || die 2 "cannot read the platform's reserved schema names: $SCHEMAS_CS declares none."
-  while IFS= read -r r; do
-    [ -n "$r" ] || continue
-    [ "$(lower "$r")" = "$lname" ] && die 2 "'$NAME' is a reserved name: the platform uses '$r' for its own schema."
-  done <<<"$reserved"
+  local lname; lname="$(lower "$NAME")"
   # The sample names the entity's type directly — `IRepository<Order>`, not an alias — because an
   # alias hides the one domain name a reader is looking for. That only works while the entity's
   # name differs from the module's: inside `ModularMonolith.Modules.Billing`, a type also called

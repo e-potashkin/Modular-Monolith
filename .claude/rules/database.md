@@ -9,7 +9,7 @@ paths:
 
 ## Topology
 
-- One PostgreSQL database. **One schema per module**, plus `core` for platform tables. The schema is the module name lower-cased, derived by `ModuleBase` — never written into a shared constants file.
+- One PostgreSQL database. **One schema per module**, and no shared one. The schema is the module name lower-cased, derived by `ModuleBase` — never written into a shared constants file.
 - One `DbContext` per module, registered **scoped, never pooled**.
 - Each context's migrations-history table lives in its own schema under EF Core's default name, so two contexts in one database track their migrations independently. This was measured, not assumed — see `docs/adr/0004-module-owned-migrations.md`.
 - **There is no multi-tenancy here.** The skeleton has no tenant registry, no per-request tenant and no per-tenant connection, by decision (`docs/adr/0011-tenancy-is-not-part-of-the-skeleton.md`). Do not add tenant plumbing to a module; a service that needs it brings it as a package.

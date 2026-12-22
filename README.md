@@ -76,8 +76,7 @@ is the **public wire contract** its HTTP callers bind to.
 
 ## Principles
 
-1. A module owns its schema. One PostgreSQL schema per module, plus a `core` schema for
-   platform tables.
+1. A module owns its schema. One PostgreSQL schema per module, and no shared one.
 2. A module owns its migrations. They live in the module, not in a central project, and each
    context keeps its migrations-history table in its own schema.
 3. A module never reads another module's tables. Cross-module data moves through a service

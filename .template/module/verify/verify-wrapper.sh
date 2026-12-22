@@ -25,12 +25,6 @@ trap cleanup EXIT
 [ -f "$TEMPLATE/create-module.sh" ] || fail "$TEMPLATE/create-module.sh does not exist"
 command -v dotnet >/dev/null || fail "dotnet not found"
 
-# The reserved names are read from the repo: every const string in the Schemas class, lower-cased.
-SCHEMAS_CS="$(find "$REPO/src/SharedKernel" -name Schemas.cs -print -quit)"
-[ -n "$SCHEMAS_CS" ] || fail "Schemas.cs not found under src/SharedKernel"
-RESERVED="$(sed -nE 's/.*const string [A-Za-z]+ = "([^"]+)".*/\1/p' "$SCHEMAS_CS")"
-[ -n "$RESERVED" ] || fail "no reserved schema names found in $SCHEMAS_CS"
-
 step "Build the scratch copy of the repository"
 BASE="$SCRATCH/base"
 mkdir -p "$BASE/src"
@@ -78,10 +72,6 @@ expect_refusal "space"                 2 'capitalised' "My Module"
 expect_refusal "newline in the name"   2 'capitalised' "$(printf 'Orders\nEvil')"
 expect_refusal "regex metacharacters"  2 'capitalised' 'Orders.*'
 expect_refusal "leading newline"       2 'capitalised' "$(printf '\nOrders')"
-for r in $RESERVED; do
-  cap="$(printf '%s' "${r:0:1}" | tr '[:lower:]' '[:upper:]')${r:1}"
-  expect_refusal "reserved name $cap"  2 'reserved' "$cap"
-done
 
 step "Exit 3: collisions, each site on its own"
 API="ModularMonolith.Modules.Orders.Api"

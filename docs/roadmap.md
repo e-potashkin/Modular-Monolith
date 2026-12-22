@@ -30,7 +30,7 @@ Step numbers never change. A missing number is a dropped step, listed under
 | # | Step | Source | Size | Status |
 |---|---|---|:---:|---|
 | 1 | Bootable skeleton — solution, build configuration, API host, local infrastructure, continuous integration and the architecture-test harness | idea-brief.md §5 Out of scope | M | shipped |
-| 2 | Per-module persistence — one `DbContext` per module against one database, `core` schema, module-owned migrations with each history table in its own schema, `migrate` start mode and its failure policy | idea-brief.md §2 Problem | M | shipped — both example modules use it, and `verify-migration.sh` applies and reverts two modules' migrations against a real server, asserting a history table per schema |
+| 2 | Per-module persistence — one `DbContext` per module against one database, module-owned migrations with each history table in its own schema, `migrate` start mode and its failure policy | idea-brief.md §2 Problem | M | shipped — both example modules use it, and `verify-migration.sh` applies and reverts two modules' migrations against a real server, asserting a history table per schema |
 | 3 | Module generator — one command creates a wired, building, migrating module, and produces the Orders module itself → [`docs/features/module-generator/`](./features/module-generator/) | idea-brief.md §5 Out of scope | M | shipped — eight verification scripts and five continuous-integration jobs, including the generator on Windows and macOS |
 | 4 | Orders module, write side — aggregate, domain events, repository, validation, own schema, own migrations, endpoints → [`docs/features/orders-write-side/`](./features/orders-write-side/) | idea-brief.md §7 Recommendation | L | shipped — merged as pull request #3. Step 10 then replaced the example it built |
 | 6 | Cross-cutting toolkit — decide the feature set and the fidelity of each | idea-brief.md §5 Out of scope | S | idea |
@@ -71,8 +71,8 @@ None.
 
 Resolved — kept here as history, not as open work:
 
-- **What happens to what step 5 leaves behind?** Removed on 2026-12-22: the outbox table, the
-  MassTransit pins and RabbitMQ.
+- **What happens to what step 5 leaves behind?** Removed on 2026-12-22: the outbox table and
+  its `core` schema, the MassTransit pins and RabbitMQ.
 - **Do two contexts' migration locks deadlock against one database?** No. Measured concurrent and
   sequential application on EF Core 11; both correct, no deadlock → [ADR-0004](./adr/0004-module-owned-migrations.md).
 - **Does a distinct history table name per module avoid a provider collision?** The collision does
@@ -90,7 +90,7 @@ Resolved — kept here as history, not as open work:
 
 - Cross-cutting capabilities are rebuilt on open source behind stable interfaces → [`docs/idea-brief.md`](./idea-brief.md)
 - Tenancy is not part of the skeleton; the database-per-tenant decision that preceded it was reversed → [`docs/adr/0011-tenancy-is-not-part-of-the-skeleton.md`](./adr/0011-tenancy-is-not-part-of-the-skeleton.md)
-- One schema per module plus a `core` schema; no cross-module table mapping, no cross-schema foreign keys → [`docs/idea-brief.md`](./idea-brief.md)
+- One schema per module and no shared one (the `core` schema was removed on 2026-12-22, because it held no table); no cross-module table mapping, no cross-schema foreign keys → [`docs/idea-brief.md`](./idea-brief.md)
 - Each module owns its migrations; the runner lives in the API host as a start mode → [`docs/idea-brief.md`](./idea-brief.md)
 - Two example modules with one real boundary between them → [`docs/idea-brief.md`](./idea-brief.md)
 - Target framework `net11.0`, accepted knowing it shares an end-of-support date with the current long-term release → [`docs/idea-brief.md`](./idea-brief.md)

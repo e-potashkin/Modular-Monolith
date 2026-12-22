@@ -3,8 +3,8 @@ using Microsoft.Extensions.Logging;
 namespace ModularMonolith.SharedKernel.Infrastructure.Migrations;
 
 /// <summary>
-/// Applies every registered migration target to the service's database, in a fixed order: the
-/// core schema first, then each module by its declared order.
+/// Applies every registered migration target to the service's database, in a fixed order: by
+/// declared order, then by name.
 /// </summary>
 /// <param name="services">The root service provider, used to open a scope per target.</param>
 /// <param name="targets">Every registered target.</param>

@@ -2,7 +2,7 @@
 # Verifies T11 (AC-13): a generated module's FIRST migration — the one its author creates, with the
 # command the module README gives — matches the DDL the sample entity (EntityName.cs in the template)
 # maps to, applies and reverts against a real Postgres container,
-# keeps its history table in its own schema, and migrates after the platform's core schema.
+# keeps its history table in its own schema.
 # The generator does not create that migration: it does not know the schema the author is about to
 # design. This script therefore does what the author does, and then asserts the rest.
 # AC-13 is given MORE THAN ONE module in the same service, so a second module is generated and both
@@ -142,9 +142,6 @@ set -e
 [ "$(psql "select count(*) from \"$SCHEMA\".\"__EFMigrationsHistory\"")" -ge 1 ] || fail "module history table has no rows"
 [ "$(psql "select count(*) from information_schema.tables where table_schema='public' and table_name='__EFMigrationsHistory'")" = 0 ] \
   || fail "a history table landed in the public schema"
-[ "$(psql "select count(*) from core.\"__EFMigrationsHistory\"")" -ge 1 ] || fail "the platform's core schema was not migrated"
-[ "$(psql "select count(*) from information_schema.tables where table_schema='core' and table_name='__EFMigrationsHistory'")" = 1 ] \
-  || fail "the core history table is not in the core schema"
 
 step "Both modules track their migrations in their own schema (AC-13)"
 [ "$(psql "select count(*) from information_schema.tables where table_schema='$SECOND_SCHEMA' and table_name='invoices'")" = 1 ] \
@@ -153,19 +150,10 @@ step "Both modules track their migrations in their own schema (AC-13)"
   || fail "history table $SECOND_SCHEMA.\"__EFMigrationsHistory\" is not in the module's own schema"
 [ "$(psql "select count(*) from \"$SECOND_SCHEMA\".\"__EFMigrationsHistory\"")" -ge 1 ] \
   || fail "$SECOND history table has no rows"
-# Three history tables, one per schema: core, and one for each module. Each context tracks its own
+# Two history tables, one per module schema. Each context tracks its own
 # migrations, so no module's migration waits on another having been applied (ADR-0004).
-[ "$(psql "select count(distinct table_schema) from information_schema.tables where table_name='__EFMigrationsHistory'")" = 3 ] \
-  || fail "expected three migration-history tables, one per schema (core, $SCHEMA, $SECOND_SCHEMA)"
-
-step "Check that core migrated before the module (AC-13)"
-CORE_LINE="$(grep -n 'Migrating ' "$SCRATCH/migrate.log" | grep -i 'core' | head -1 | cut -d: -f1 || true)"
-MOD_LINE="$(grep -n 'Migrating ' "$SCRATCH/migrate.log" | grep "$MODULE" | head -1 | cut -d: -f1 || true)"
-SECOND_LINE="$(grep -n 'Migrating ' "$SCRATCH/migrate.log" | grep "$SECOND" | head -1 | cut -d: -f1 || true)"
-[ -n "$CORE_LINE" ] && [ -n "$MOD_LINE" ] || fail "migration log does not show both core and $MODULE being migrated"
-[ -n "$SECOND_LINE" ] || fail "migration log does not show $SECOND being migrated"
-[ "$CORE_LINE" -lt "$MOD_LINE" ] || fail "core was not migrated before $MODULE"
-[ "$CORE_LINE" -lt "$SECOND_LINE" ] || fail "core was not migrated before $SECOND"
+[ "$(psql "select count(distinct table_schema) from information_schema.tables where table_name='__EFMigrationsHistory'")" = 2 ] \
+  || fail "expected two migration-history tables, one per schema ($SCHEMA, $SECOND_SCHEMA)"
 
 step "Revert the migration"
 (cd "$W" && dotnet ef database update 0 \

@@ -2,7 +2,7 @@
 status: Accepted
 owner: "Eugene Potashkin"
 reviewers: []
-updated_at: "2026-11-27"
+updated_at: "2026-12-22"
 feature_size: "XL"
 ticket: ""
 ---
@@ -12,6 +12,10 @@ ticket: ""
 - **Status:** Accepted
 - **Date:** 2026-11-27
 - **Deciders:** Eugene Potashkin
+- **Amended:** 2026-12-22. The `core` schema is gone, so the first target is now the first module, by
+  declared order and then by name. The policy is unchanged. One consequence is new: if that module
+  fails, the pass stops and no other module migrates. Where this record names `core`, read "the
+  first module".
 - **Reworded:** 2026-11-27, when tenancy left the skeleton
   ([ADR-0011](./0011-tenancy-is-not-part-of-the-skeleton.md)). The policy is unchanged; what it
   iterates over is not. It was decided over tenant databases and now applies to migration

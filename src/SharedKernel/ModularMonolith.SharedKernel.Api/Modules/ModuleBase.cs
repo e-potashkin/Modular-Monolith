@@ -10,7 +10,7 @@ namespace ModularMonolith.SharedKernel.Api.Modules;
 /// </summary>
 public abstract class ModuleBase : IModule
 {
-    /// <summary>The migration order every module shares by default. The platform schema uses 0.</summary>
+    /// <summary>The migration order every module shares by default.</summary>
     public const int DefaultMigrationOrder = 100;
 
     private const string TypeSuffix = "Module";
@@ -21,7 +21,7 @@ public abstract class ModuleBase : IModule
     /// </summary>
     public virtual string Name => GetType().GetCustomAttribute<ModuleAttribute>()?.Name ?? NameFromType(GetType());
 
-    /// <summary>The name lower-cased (invariant culture), matching the platform schema's spelling.</summary>
+    /// <summary>The name lower-cased (invariant culture).</summary>
     public virtual string Schema => Name.ToLower(CultureInfo.InvariantCulture);
 
     /// <summary>The assembly of the concrete module type.</summary>
