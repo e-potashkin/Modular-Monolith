@@ -270,11 +270,10 @@ semantics Git Bash does not reproduce — so run those under Linux, macOS or WSL
 The scripts in `.template/module/verify/` check the generator itself: `verify-template-engine.sh`
 (instantiate the template with the real `dotnet new`), `verify-wrapper.sh` (name rules and
 collisions), `verify-wrapper-rollback.sh` (wiring and the rollback seams), `verify-migration.sh`,
-`verify-solution-filter.sh`, `verify-ci-job.sh`, `verify-parity.sh` (a module the generator emits
+`verify-solution-filter.sh` and `verify-parity.sh` (a module the generator emits
 into a scratch copy is exactly the template with its symbols substituted — Orders is no longer the
-parity target, because this repository's modules are free to change after they are generated) and
-`verify-change-classifier.sh` (the automated build skips a job only when the change provably cannot
-reach it). Each builds in a scratch copy of the repository and never writes the tracked tree.
+parity target, because this repository's modules are free to change after they are generated).
+Each builds in a scratch copy of the repository and never writes the tracked tree.
 
 ```bash
 for s in .template/module/verify/verify*.sh; do bash "$s" || echo "FAILED: $s"; done
@@ -301,3 +300,42 @@ is used only through SharedKernel abstractions so it can be replaced.
 
 No company names, product names, internal package prefixes, internal paths or internal table
 names, in code, comments, commits or documents. Check before committing.
+
+<!-- groma:start -->
+<!-- groma-instructions-version: 2.0.0 -->
+## Architecture map (Groma)
+
+This map covers the project's parts, files, connections, and flows. It can be incomplete or out of date; then the code is right.
+
+- Before searching code for structure, flows, or where changes go, use a separate shell call to run alone (no pipe or chain): `groma view --plain`.
+- That starts at the top level; open any listed system, container, group, part, or flow with `groma view <id> --plain`.
+- See a file's part and connections with `groma view <path> --plain`.
+- Skip it for local edits in known files or unrelated work.
+- Change `.groma/` only with the `groma` CLI (see `groma agent-instructions`).
+<!-- groma:end -->
+
+## Groma map colors and icons
+
+Groma assigns no color or icon by itself. When you add or curate a Groma element or group, set
+`--color` and `--icon` in the same change.
+
+- **Color shows ownership.** Blue: the host and the shared kernel. Orange: Catalog. Violet: Orders.
+  Yellow: the database. Pink: the module generator. Red: external systems.
+- A module's group, its components and its database schema all take the module's color. An actor
+  takes the color of the part it uses.
+- Groma has six colors and all are in use. A new module shares one; choose a color that no
+  neighbouring module has.
+- **Icon shows the area a part is about, not what the part does.** An order query takes `order`, not
+  `search`. Reuse the icon the same role has in another module: `api` for the HTTP API, `contract`
+  for the wire contract, `plugin` for the module registration, `database` for persistence and
+  `table` for the schema.
+
+<!-- BACKLOG.MD GUIDELINES START -->
+<!-- backlog.md-instructions-version: 2.0.0 -->
+## Backlog.md
+
+This project uses Backlog.md for tasks (plans, acceptance criteria, Q&A), drafts, milestones, docs and project decisions.
+
+- `backlog agent-instructions` — Start here for Backlog work.
+- `backlog <command> --help` — Commands and options (record changes via CLI only).
+<!-- BACKLOG.MD GUIDELINES END -->

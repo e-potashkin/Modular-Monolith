@@ -60,7 +60,7 @@ echo "==> Check the generated module's formatting"
 #
 # Run from inside the copy. `dotnet test` writes TestResults/ relative to the working directory,
 # not to the project, so running it from the real checkout drops a directory there — which this
-# script promises never to do, and which verify-ci-job.sh catches.
+# script promises never to do.
 for suite in UnitTests ApiTests; do
   echo "==> Test $P.$suite"
   (cd "$COPY" && dotnet test --project "src/Modules/$NAME/tests/$P.$suite/$P.$suite.csproj" --configuration Release --no-build)

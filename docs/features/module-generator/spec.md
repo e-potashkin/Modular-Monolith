@@ -326,7 +326,7 @@ generator's output had to be corrected is fixed in the generator as well
 | Generated module build cleanliness | 0 warnings and 0 formatting differences | the build and formatting steps of the automated build |
 | Added duration of the automated build | ≤ 5 min for the generate-and-build job | job duration in the build history |
 | Wiring completeness | 100% of generated modules are discovered and routed at startup | the generate-and-build job asserts the module is registered |
-| Operating systems the generator runs on | Linux, macOS and Windows — the last through Git Bash or WSL, since the wrapper is a shell script | the generator-cross-os job generates a module and builds it on Windows and macOS |
+| Operating systems the generator runs on | Linux, macOS and Windows — the last through Git Bash or WSL, since the wrapper is a shell script | the generate-and-build job covers Linux and the generator-windows job covers Windows. No job covers macOS since 2026-12-23, because hosted macOS runners are often unavailable; it is checked by hand |
 
 > The generate-and-build target was 3 minutes until 2026-11-29. The review of 2026-11-28 required
 > that job to do strictly more — build the whole solution so a host that cannot compile with the

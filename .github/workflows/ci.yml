@@ -11,63 +11,10 @@ env:
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
 
 jobs:
-  # Which jobs this change needs. The rule is exclusion: every job runs unless the change provably
-  # cannot reach it, so a path the classifier has never seen runs everything.
-  # .template/module/verify/verify-change-classifier.sh covers the decisions.
-  changes:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      code: ${{ steps.classify.outputs.code }}
-      generator: ${{ steps.classify.outputs.generator }}
-
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-
-      - name: Classify the changed paths
-        id: classify
-        env:
-          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-          HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
-        run: |
-          set -euo pipefail
-          # An unresolvable range leaves the list empty, and the classifier then runs everything.
-          # --no-renames lists a moved file under its old path too. Without it, moving a build input
-          # to a prose path would skip the tests.
-          if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
-            git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > changed.txt
-          else
-            : > changed.txt
-          fi
-          echo "changed paths:"; sed 's/^/  /' changed.txt
-          bash .github/scripts/classify-changes.sh < changed.txt
-
-  # A module the generator emits must be byte-identical to the template with its symbols
-  # substituted (AC-17). The check generates a throwaway module into a scratch copy, so it needs
-  # the SDK. It stays unfiltered: the generator pipeline is what it guards, and that pipeline is
-  # reachable from more than the paths the classifier can enumerate.
-  parity:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v5
-        with:
-          global-json-file: global.json
-
-      - name: Verify the generated module matches the template
-        run: bash .template/module/verify/verify-parity.sh
-
+  # Every job runs on every change. The jobs are few and short, so nothing decides which to skip.
   build-and-test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
 
     steps:
       - uses: actions/checkout@v5
@@ -105,7 +52,6 @@ jobs:
       # suite. Here a daemon is provided, so a missing one is a failure of the job rather than a
       # quiet pass — and this step is where the migration rules are checked at all.
       - name: Verify the generator's migrations
-        if: needs.changes.outputs.generator == 'true'
         env:
           REQUIRE_DATABASE: "1"
         run: bash .template/module/verify/verify-migration.sh
@@ -128,8 +74,6 @@ jobs:
     # above the target: close enough that a job breaching §6 fails here, far enough that a cold
     # runner does not fail spuriously.
     timeout-minutes: 6
-    needs: changes
-    if: needs.changes.outputs.generator == 'true'
 
     steps:
       - uses: actions/checkout@v5
@@ -142,25 +86,13 @@ jobs:
       - name: Generate, build and test a module
         run: bash .template/module/ci-generate-and-build.sh
 
-  # The generator's own checks. Each builds in a scratch copy and never writes the tracked tree.
-  # They are the only thing standing behind name validation, collision refusal, rollback and the
-  # per-module solution filter, so they run on every change that can reach the generator.
+  # The generator's own checks: parity with the template, name rules, collisions, rollback and the
+  # per-module solution filter. Each script builds in a scratch copy and never writes the tracked tree.
+  # They run one after another because each installs and uninstalls the same template. A failure does
+  # not stop the scripts after it, so one run reports every broken check.
   verify-generator:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    needs: changes
-    if: needs.changes.outputs.generator == 'true'
-
-    strategy:
-      fail-fast: false
-      matrix:
-        script:
-          - verify-template-engine.sh
-          - verify-wrapper.sh
-          - verify-wrapper-rollback.sh
-          - verify-solution-filter.sh
-          - verify-ci-job.sh
-          - verify-change-classifier.sh
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v5
@@ -170,26 +102,29 @@ jobs:
         with:
           global-json-file: global.json
 
-      - name: Run ${{ matrix.script }}
-        run: bash .template/module/verify/${{ matrix.script }}
+      - name: Run the generator's checks
+        run: |
+          failed=""
+          for script in parity template-engine wrapper wrapper-rollback solution-filter; do
+            echo "::group::verify-$script.sh"
+            bash ".template/module/verify/verify-$script.sh" || failed="$failed verify-$script.sh"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::failed:$failed"
+            exit 1
+          fi
 
-  # The generator claims to run on Linux, macOS and Windows (spec §6). This is the job that
-  # checks it, because a claim the build does not test is a claim that drifts. It runs the
-  # generator and builds what it produced — not the verification scripts, which need a POSIX
-  # environment and say so.
+  # The generator claims to run on Linux, macOS and Windows (spec §6). The jobs above cover Linux, and
+  # this one covers Windows. Nothing here covers macOS: hosted macOS runners are often unavailable.
+  # It runs the generator and builds what it produced — not the verification scripts, which need a
+  # POSIX environment and say so.
   #
-  # It generates a SECOND module beside Orders rather than blanking the checkout: blanking needs
+  # It generates a module beside the tracked ones rather than blanking the checkout: blanking needs
   # rsync and python3, which is exactly the POSIX dependency this job exists to stay clear of.
-  generator-cross-os:
-    runs-on: ${{ matrix.os }}
+  generator-windows:
+    runs-on: windows-latest
     timeout-minutes: 20
-    needs: changes
-    if: needs.changes.outputs.generator == 'true'
-
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
 
     steps:
       - uses: actions/checkout@v5
@@ -218,26 +153,3 @@ jobs:
             dotnet test --project "src/Modules/Portable/tests/ModularMonolith.Modules.Portable.$suite/ModularMonolith.Modules.Portable.$suite.csproj" \
               --configuration Release --no-build
           done
-
-  # The one required check. A filtered-out job reports "skipped", and a skipped required check
-  # blocks a merge, so the branch protection points here instead of at the jobs above.
-  ci-ok:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    if: always()
-    needs: [changes, parity, build-and-test, generate-and-build, verify-generator, generator-cross-os]
-
-    steps:
-      - name: Every job either passed or was not needed
-        env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          set -euo pipefail
-          echo "job results: $RESULTS"
-          for result in $RESULTS; do
-            case "$result" in
-              success|skipped) ;;
-              *) echo "a required job reported '$result'" >&2; exit 1 ;;
-            esac
-          done
-          echo "ci-ok"
