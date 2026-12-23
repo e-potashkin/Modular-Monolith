@@ -270,12 +270,10 @@ semantics Git Bash does not reproduce — so run those under Linux, macOS or WSL
 The scripts in `.template/module/verify/` check the generator itself: `verify-template-engine.sh`
 (instantiate the template with the real `dotnet new`), `verify-wrapper.sh` (name rules and
 collisions), `verify-wrapper-rollback.sh` (wiring and the rollback seams), `verify-migration.sh`,
-`verify-solution-filter.sh`, `verify-ci-job.sh`, `verify-parity.sh` (a module the generator emits
+`verify-solution-filter.sh` and `verify-parity.sh` (a module the generator emits
 into a scratch copy is exactly the template with its symbols substituted — Orders is no longer the
-parity target, because this repository's modules are free to change after they are generated),
-`verify-change-classifier.sh` (the automated build skips a job only when the change provably cannot
-reach it) and `verify-job-results.sh` (the `ci-ok` gate forgives only a macOS job that never got a
-runner). None of them writes the tracked tree; those that build do so in a scratch copy.
+parity target, because this repository's modules are free to change after they are generated).
+Each builds in a scratch copy of the repository and never writes the tracked tree.
 
 ```bash
 for s in .template/module/verify/verify*.sh; do bash "$s" || echo "FAILED: $s"; done

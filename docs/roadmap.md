@@ -104,7 +104,7 @@ Resolved — kept here as history, not as open work:
 - The generator runs on Linux, macOS and Windows — the last through Git Bash or WSL; the verification scripts beside it need a POSIX environment → [`module-generator/spec.md`](./features/module-generator/spec.md) §6
 - Two modules of one process talk through a service contract or an in-memory module event; integration events are for service-to-service messaging only → [`example-modules-catalog-orders/adr/0001`](./features/example-modules-catalog-orders/adr/0001-return-a-verdict-per-product-from-one-batch-service-contract-call.md), [`0002`](./features/example-modules-catalog-orders/adr/0002-deliver-module-events-through-an-in-memory-channel-and-a-hosted-reader.md)
 - Contract dependencies between modules form no cycle → [`example-modules-catalog-orders/adr/0013`](./features/example-modules-catalog-orders/adr/0013-forbid-cycles-among-module-contract-dependencies.md)
-- The automated build skips a job only when the change provably cannot reach it, and one always-running `ci-ok` job is the single required check → `.github/scripts/classify-changes.sh`
+- The automated build runs four jobs, and every job runs on every change. The change classifier, the `ci-ok` gate and the macOS job were dropped on 2026-12-23: they cost more upkeep than they saved → `.github/workflows/ci.yml`
 
 ## Dependency graph
 
