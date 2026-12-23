@@ -29,7 +29,8 @@ frontend: ""
 - Mediator: **MediatR 12.5.0**, pinned below the commercial line → [ADR-0005](./adr/0005-pin-free-library-versions.md)
 - Results and errors: **ErrorOr**, mapped centrally to `ProblemDetails`
 - Validation: **FluentValidation**, run as a mediator pipeline behaviour
-- Cache and locks: **Redis**; settings store: **MongoDB**; file storage: **blob storage**
+- Health-checked only: **Redis**, **MongoDB** and **blob storage**. The readiness probe checks each one when its
+  connection string is configured. No code reads or writes data in them
 - Tests: **TUnit** with **TUnit.Assertions**, **NSubstitute**, **Testcontainers**, **Respawn**
 - Build / test / lint: see the machine keys in the frontmatter
 - Solution format: `.slnx`; central package management via `Directory.Packages.props`
@@ -45,18 +46,18 @@ C4Container
     Container(mod_a, "Orders", "C# library set", "Order aggregate; calls the Catalog and handles its module event")
     Container(mod_b, "Catalog", "C# library set", "Product aggregate, service contract, module event")
     ContainerDb(pg, "Application database", "PostgreSQL", "One schema per module")
-    ContainerDb(redis, "Cache", "Redis", "Distributed cache and locks")
-    ContainerDb(mongo, "Settings store", "MongoDB", "Configuration documents")
-    ContainerDb(blob, "Blob storage", "Object storage", "Exported files")
+    ContainerDb(redis, "Redis", "Redis", "Health-checked only; holds no data of this service")
+    ContainerDb(mongo, "MongoDB", "MongoDB", "Health-checked only; holds no data of this service")
+    ContainerDb(blob, "Blob storage", "Object storage", "Health-checked only; holds no data of this service")
     Rel(client, host, "HTTP")
     Rel(host, mod_a, "Registers and routes to")
     Rel(host, mod_b, "Registers and routes to")
     Rel(mod_a, sk, "Uses")
     Rel(mod_b, sk, "Uses")
     Rel(sk, pg, "EF Core")
-    Rel(sk, redis, "Distributed cache and locks")
-    Rel(sk, mongo, "Settings documents")
-    Rel(sk, blob, "Exported files")
+    Rel(sk, redis, "Probes readiness")
+    Rel(sk, mongo, "Probes readiness")
+    Rel(sk, blob, "Probes readiness")
     Rel(mod_a, mod_b, "Asks what can be ordered, through the service contract")
     Rel(mod_b, mod_a, "Publishes a module event, in memory")
 ```
@@ -96,9 +97,9 @@ map is `survey`'s job, not a hand edit.
 | Store | Engine | Accessed via | Notes |
 |---|---|---|---|
 | Application database | PostgreSQL | EF Core / Npgsql | One schema per module |
-| Cache and locks | Redis | StackExchange.Redis | Distributed cache; distributed locks |
-| Settings store | MongoDB | MongoDB driver | Configuration documents |
-| File storage | Object storage | Blob client | Exported files; Azurite in tests |
+| Redis | Redis | Readiness probe only | No code reads or writes data in it |
+| MongoDB | MongoDB | Readiness probe only | No code reads or writes data in it |
+| Blob storage | Object storage | Readiness probe only | No code reads or writes data in it; the local stack runs Azurite |
 
 ## Frontend / UI foundation
 
