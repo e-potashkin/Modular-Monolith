@@ -15,7 +15,7 @@ groma:
     - scanner: csharp
       file: src/Modules/Catalog/ModularMonolith.Modules.Catalog.Contracts/ProductVerdict.cs
   color: orange
-  icon: check
+  icon: store
 description: Tells other modules which products can be ordered, and at what price.
 ---
 

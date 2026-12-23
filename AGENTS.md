@@ -314,3 +314,19 @@ This map covers the project's parts, files, connections, and flows. It can be in
 - Skip it for local edits in known files or unrelated work.
 - Change `.groma/` only with the `groma` CLI (see `groma agent-instructions`).
 <!-- groma:end -->
+
+## Groma map colors and icons
+
+Groma assigns no color or icon by itself. When you add or curate a Groma element or group, set
+`--color` and `--icon` in the same change.
+
+- **Color shows ownership.** Blue: the host and the shared kernel. Orange: Catalog. Violet: Orders.
+  Yellow: the database. Pink: the module generator. Red: external systems.
+- A module's group, its components and its database schema all take the module's color. An actor
+  takes the color of the part it uses.
+- Groma has six colors and all are in use. A new module shares one; choose a color that no
+  neighbouring module has.
+- **Icon shows the area a part is about, not what the part does.** An order query takes `order`, not
+  `search`. Reuse the icon the same role has in another module: `api` for the HTTP API, `contract`
+  for the wire contract, `plugin` for the module registration, `database` for persistence and
+  `table` for the schema.

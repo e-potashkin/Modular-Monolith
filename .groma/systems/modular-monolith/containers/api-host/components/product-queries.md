@@ -28,7 +28,7 @@ groma:
       file: src/Modules/Catalog/ModularMonolith.Modules.Catalog.Application/Common/ProductDetails.cs
       symbol: ProductDetails
   color: orange
-  icon: search
+  icon: inventory
 description: Reads one product or a page of products.
 ---
 

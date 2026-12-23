@@ -13,7 +13,7 @@ groma:
       file: src/Host/ModularMonolith.Host/Program.cs
       symbol: Program
   color: blue
-  icon: power
+  icon: server
 description: Assembles the application and selects serve or migrate mode.
 ---
 

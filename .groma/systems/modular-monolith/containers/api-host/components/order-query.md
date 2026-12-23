@@ -19,7 +19,7 @@ groma:
       file: src/Modules/Orders/ModularMonolith.Modules.Orders.Application/Queries/GetOrder/OrderLineDetails.cs
       symbol: OrderLineDetails
   color: violet
-  icon: search
+  icon: order
 description: Reads one order with its lines.
 ---
 
