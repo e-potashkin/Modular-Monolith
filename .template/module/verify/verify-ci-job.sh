@@ -144,7 +144,8 @@ if not re.search(r"shell:\s*bash", cross_body):
     err("the generator-cross-os job does not pin shell: bash, which is Git Bash on the Windows runner")
 for required in ("verify-wrapper.sh", "verify-wrapper-rollback.sh",
                  "verify-solution-filter.sh", "verify-template-engine.sh",
-                 "verify-ci-job.sh", "verify-change-classifier.sh"):
+                 "verify-ci-job.sh", "verify-change-classifier.sh",
+                 "verify-job-results.sh"):
     if not re.search(r"^\s*-\s*%s\s*$" % re.escape(required), gen_body, re.M):
         err("the verify-generator matrix does not run %s" % required)
 if re.search(r"^    services:", body, re.M): err("job '%s' declares services:" % cands[0])
@@ -169,6 +170,12 @@ if not re.search(r"^    if:\s*always\(\)", gate_body, re.M):
 for needed in ("changes", "parity", "build-and-test", "generate-and-build", "verify-generator", "generator-cross-os"):
     if not re.search(r"^    needs:.*\b%s\b" % re.escape(needed), gate_body, re.M):
         err("the ci-ok gate job does not depend on '%s'" % needed)
+# The decision lives in a script so that verify-job-results.sh can check it. The script reads the run's
+# job list to tell a runner that never came from a job that failed, and that needs its own permission.
+if "bash .github/scripts/check-job-results.sh" not in gate_body:
+    err("the ci-ok gate job does not run .github/scripts/check-job-results.sh")
+if not re.search(r"^      actions:\s*read\s*$", gate_body, re.M):
+    err("the ci-ok gate job lacks 'actions: read', so it cannot read the run's job list")
 
 # Parity is seconds and guards AC-17 exactly when a module-only change filters the rest out.
 parity = blocks.get("parity")

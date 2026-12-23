@@ -272,9 +272,10 @@ The scripts in `.template/module/verify/` check the generator itself: `verify-te
 collisions), `verify-wrapper-rollback.sh` (wiring and the rollback seams), `verify-migration.sh`,
 `verify-solution-filter.sh`, `verify-ci-job.sh`, `verify-parity.sh` (a module the generator emits
 into a scratch copy is exactly the template with its symbols substituted — Orders is no longer the
-parity target, because this repository's modules are free to change after they are generated) and
+parity target, because this repository's modules are free to change after they are generated),
 `verify-change-classifier.sh` (the automated build skips a job only when the change provably cannot
-reach it). Each builds in a scratch copy of the repository and never writes the tracked tree.
+reach it) and `verify-job-results.sh` (the `ci-ok` gate forgives only a macOS job that never got a
+runner). None of them writes the tracked tree; those that build do so in a scratch copy.
 
 ```bash
 for s in .template/module/verify/verify*.sh; do bash "$s" || echo "FAILED: $s"; done

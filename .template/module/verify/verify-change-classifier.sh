@@ -86,6 +86,15 @@ expect false false docs/adr/0001-one-deployable-several-modules.md .vscode/setti
 expect false false docs/features/orders-write-side/spec.md
 expect false false docs/features/orders-write-side/sad.md
 
+step "The architecture map and the task board reach no build, because nothing in the build reads them"
+expect false false .groma/project.md
+expect false false .groma/config.json
+expect false false .groma/systems/modular-monolith/containers/api-host/components/place-order.md
+expect false false backlog/config.yml
+expect false false "backlog/tasks/task-1 - Example.md" .groma/index.md
+expect true false .groma/project.md AGENTS.md
+expect true true backlog/config.yml src/Host/ModularMonolith.Host/Program.cs
+
 step "One unrecognised path in the set runs everything"
 expect true true README.md src/SharedKernel/Anything.cs
 expect true true docs/architecture-map.md Dockerfile

@@ -161,6 +161,7 @@ jobs:
           - verify-solution-filter.sh
           - verify-ci-job.sh
           - verify-change-classifier.sh
+          - verify-job-results.sh
 
     steps:
       - uses: actions/checkout@v5
@@ -227,17 +228,18 @@ jobs:
     if: always()
     needs: [changes, parity, build-and-test, generate-and-build, verify-generator, generator-cross-os]
 
+    # The gate reads this run's job list, which the default token may not do on its own.
+    permissions:
+      contents: read
+      actions: read
+
     steps:
+      - uses: actions/checkout@v5
+
+      # One exception: a macOS job no hosted runner ever picked up is a warning, not a failure.
+      # .template/module/verify/verify-job-results.sh covers the decision.
       - name: Every job either passed or was not needed
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          set -euo pipefail
-          echo "job results: $RESULTS"
-          for result in $RESULTS; do
-            case "$result" in
-              success|skipped) ;;
-              *) echo "a required job reported '$result'" >&2; exit 1 ;;
-            esac
-          done
-          echo "ci-ok"
+          NEEDS: ${{ toJSON(needs) }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/check-job-results.sh

@@ -64,7 +64,8 @@ else
         CODE=true
         ;;
       # Prose and editor settings. They reach no build.
-      docs/*|.claude/*|.vscode/*|.idea/*)
+      # .groma/ is the architecture map and backlog/ is the task board. Only their own tools read them.
+      docs/*|.claude/*|.vscode/*|.idea/*|.groma/*|backlog/*)
         ;;
       # Any other nested path: the shared kernel, the host, the shared wire contract, the
       # repository's own tests, the workflows, or something this script has never seen.
