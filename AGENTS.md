@@ -22,6 +22,7 @@ tests/ModularMonolith.Host.Tests       the skeleton smoke test, both modules tog
 new-module                             the short spelling of the generator's wrapper
 solution-filters/<Module>.slnf         one per module; template content, so `dotnet new` writes it
 Dockerfile, docker-compose*.yml        the image, and two compose projects
+deploy/                                the home server deployment: compose file, scripts, guide
 ```
 
 ## The rules that matter
