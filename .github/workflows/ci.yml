@@ -5,8 +5,8 @@ on:
     branches: [main]
   pull_request:
 
-# Runs on main queue behind each other, so an older commit can never deploy over a newer one.
-# Every other run gets its own group.
+# Runs on main queue behind each other, so a push cannot deploy over a newer push. Re-running an
+# old run by hand still deploys its old commit. Every other run gets its own group.
 concurrency:
   group: ${{ github.ref == 'refs/heads/main' && 'main-deploy' || github.run_id }}
   cancel-in-progress: false

@@ -70,6 +70,9 @@ The VM needs Docker with the Compose plugin.
    ssh -t <user>@<VM_HOST> 'sudo ./deploy/setup-server.sh deploy_key.pub'
    ```
 
+   If `sudo sshd -T | grep -i allow` prints an `AllowUsers` or `AllowGroups` line on the VM, add
+   `deploy` to it.
+
 4. Check the key. The command must answer `rejected: the input is not a commit SHA`:
 
    ```bash
@@ -107,10 +110,10 @@ the pull, open the package on GitHub, set its visibility to **Public** and run t
 ## 5. Backup
 
 One job copies the whole VM every day and keeps 7 copies. Run this once on the Proxmox host
-(`<PVE_HOST>`), with the ID of your VM:
+(`<PVE_HOST>`). Replace `<VM_ID>` with the ID of your VM:
 
 ```bash
-pvesh create /cluster/backup --id daily-ubuntu --vmid 100 --storage local \
+pvesh create /cluster/backup --id daily-ubuntu --vmid <VM_ID> --storage local \
   --schedule "03:00" --mode snapshot --compress zstd --prune-backups keep-last=7 --enabled 1
 ```
 
@@ -133,5 +136,13 @@ Then check `http://<VM_HOST>:58080/health/ready`. It must answer `Healthy`.
   sudo sh -c 'cd /opt/modular-monolith && IMAGE_TAG=$(cat state/current-tag) docker compose logs app'
   ```
 
-- After a change in this folder, repeat step 3 of [The VM](#2-the-vm) with the same public key.
-  A deployment does not update these files.
+- **Re-running an old workflow run deploys that old commit.** Re-run only the latest run on `main`.
+- Do not re-run the deploy job with debug logging. The Tailscale action then prints network details
+  into the public log.
+- A deployment does not update the files in this folder. After a change here, copy the folder to the
+  VM again, read the public key back from the VM and run the setup:
+
+  ```bash
+  scp -r deploy <user>@<VM_HOST>:
+  ssh -t <user>@<VM_HOST> "sudo sed 's/^.*restrict //' /home/deploy/.ssh/authorized_keys > deploy_key.pub && sudo ./deploy/setup-server.sh deploy_key.pub"
+  ```

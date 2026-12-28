@@ -1,6 +1,6 @@
 # Design: deploy to a home server on merge to main
 
-Status: waiting for approval.
+Status: approved.
 
 This repository is public. This document uses placeholders for every address and host name.
 
