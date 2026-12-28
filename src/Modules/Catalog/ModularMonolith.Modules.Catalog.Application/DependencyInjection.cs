@@ -21,7 +21,7 @@ public static class DependencyInjection
             ArgumentNullException.ThrowIfNull(services);
 
             // The contract another module asks. Scoped, because it reads through the request's context.
-            services.AddScoped<IProductCatalog, ProductCatalogReader>();
+            services.AddScoped<IProductAvailabilityService, ProductAvailabilityService>();
 
             return services;
         }

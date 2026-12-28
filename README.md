@@ -129,7 +129,7 @@ flowchart LR
 3. A module never reads another module's tables.
 4. No foreign keys across schemas.
 
-[AGENTS.md](AGENTS.md) lists every rule, what checks it, and which rules nothing checks.
+[AGENTS.md](AGENTS.md) lists every rule and what checks it.
 
 <details>
 <summary><b>What is left out, and why</b></summary>

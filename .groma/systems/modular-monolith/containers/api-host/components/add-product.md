@@ -20,7 +20,7 @@ groma:
 description: Creates an active product with a name and price.
 ---
 
-Handles the command that adds a product. The validator bounds the name length and refuses a negative price, then the handler creates the aggregate and saves it once. Two products may share a name.
+Handles the command that adds a product. The validator checks the name and the price, so the caller reads every failure at once. The aggregate holds the same rules and refuses a wrong product itself. The handler saves it once, and a name that is taken is refused by a unique index.
 
 ## Relationships
 

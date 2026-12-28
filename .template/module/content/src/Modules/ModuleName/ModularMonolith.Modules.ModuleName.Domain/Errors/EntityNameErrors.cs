@@ -1,4 +1,6 @@
 // SAMPLE: delete this file when you build your own module.
+using ModularMonolith.Modules.ModuleName.Domain.Entities;
+
 namespace ModularMonolith.Modules.ModuleName.Domain.Errors;
 
 /// <summary>
@@ -9,6 +11,16 @@ namespace ModularMonolith.Modules.ModuleName.Domain.Errors;
 /// </summary>
 public static class EntityNameErrors
 {
+    /// <summary>The name is blank or too long.</summary>
+    public static Error NameOutOfRange { get; } = Error.Validation(
+        code: "ModuleName.NameOutOfRange",
+        description: $"A name is 1 to {EntityName.NameMaxLength} characters.");
+
+    /// <summary>The name holds a character that PostgreSQL cannot store.</summary>
+    public static Error NameHoldsNul { get; } = Error.Validation(
+        code: "ModuleName.NameHoldsNul",
+        description: "A name must not contain a NUL character.");
+
     /// <summary>The item is already closed, and closed is final.</summary>
     public static Error AlreadyClosed { get; } = Error.Conflict(
         code: "ModuleName.AlreadyClosed",

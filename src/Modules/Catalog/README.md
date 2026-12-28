@@ -37,9 +37,10 @@ discontinue or delete every product. The skeleton's closed default is unchanged 
 
 `ModularMonolith.Modules.Catalog.Contracts` holds three types:
 
-- `IProductCatalog` — the **service contract**. Another module calls it and waits for the answer.
-  One call covers every product the caller asks about.
-- `ProductVerdict` — the answer for one product: `CanBeOrdered` with its price, `NotHeld`, or
+- `IProductAvailabilityService` — the **service contract**. It says which products are available: the
+  Catalog holds them and still sells them. It says nothing about stock. Another module calls it and
+  waits for the answer. One call covers every product the caller asks about.
+- `ProductAvailability` — the answer for one product: `Available` with its price, `NotHeld`, or
   `Discontinued`.
 - `ProductDiscontinuedModuleEvent` — the **module event**. The Catalog publishes it after it stores
   a product as discontinued. Another module handles it on its own time.
@@ -51,10 +52,10 @@ HTTP callers bind to.
 
 | Convention | Where |
 |---|---|
-| A factory that builds a valid aggregate and checks nothing | `Product.Add` |
+| A factory that refuses a wrong aggregate, with every reason | `Product.Add`, returned by `AddProductCommandHandler` |
 | A transition method whose refusal the handler returns | `Product.Discontinue`, returned by `DiscontinueProductCommandHandler` |
 | A domain event reaching a handler | `PublishProductDiscontinuedHandler` |
-| A service contract | `IProductCatalog`, implemented by `ProductCatalogReader` in `Services/` |
+| A service contract | `IProductAvailabilityService`, implemented by `ProductAvailabilityService` in `Services/` |
 | A query validator for the shape of the input | `ListProductsQueryValidator` |
 
 Discontinuing a product has one step outside its command handler:
@@ -75,8 +76,9 @@ PublishProductDiscontinuedHandler     ProductDiscontinued ◀──────�
    moment can both succeed, and the event is then published twice.
 3. **A module event can be lost.** The event bus is in memory. An event still waiting when the process
    stops is never delivered.
-4. **An order can stay open for a discontinued product.** An order that is placed or confirmed while
-   its product is being discontinued can miss the reaction. Nothing sweeps afterwards.
+4. **An order can stay open for a discontinued product.** An order that is placed while its
+   product is being discontinued can miss the reaction. Nothing sweeps afterwards. Orders asks the
+   Catalog again when it confirms, so such an order is refused then.
 
 A service where one of these costs money needs a stored outbox, a guard against racing moves, or
 both.

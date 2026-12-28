@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ModularMonolith.Modules.Orders.Application.Queries.GetOrder;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Errors;
+using ModularMonolith.Modules.Orders.Domain.ValueObjects;
 using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 using static ModularMonolith.Modules.Orders.IntegrationTests.TransitionTestKit;
 
@@ -36,20 +37,17 @@ public sealed class GetOrderQueryTests
         await Assert.That(result.IsError).IsFalse();
         var order = result.Value;
         await Assert.That(order.Id).IsEqualTo(id);
-        await Assert.That(order.Status).IsEqualTo("placed");
+        await Assert.That(order.Status).IsEqualTo(OrderStatus.Placed);
         await Assert.That(order.PlacedOn).IsEqualTo(Earlier);
         await Assert.That(order.Lines.Select(line => (line.ProductId, line.Quantity, line.Price)).Order().ToArray())
-            .IsEquivalentTo(SeedLines.Select(line => (line.ProductId, line.Quantity, line.Price)).Order().ToArray());
+            .IsEquivalentTo(SeedLines.Select(line => (line.ProductId, line.Quantity.Value, line.Price)).Order().ToArray());
     }
 
     [Test]
-    [Arguments(OrderStatus.Placed, "placed")]
-    [Arguments(OrderStatus.Confirmed, "confirmed")]
-    [Arguments(OrderStatus.Cancelled, "cancelled")]
-    public async Task The_status_is_the_lower_case_word_the_wire_contract_names(
-        OrderStatus stored,
-        string expected,
-        CancellationToken cancellationToken)
+    [Arguments(OrderStatus.Placed)]
+    [Arguments(OrderStatus.Confirmed)]
+    [Arguments(OrderStatus.Cancelled)]
+    public async Task The_status_comes_back_as_it_was_stored(OrderStatus stored, CancellationToken cancellationToken)
     {
         OrdersDatabase.SkipIfUnavailable();
         await using var harness = PlaceOrderHarness.Create();
@@ -58,7 +56,7 @@ public sealed class GetOrderQueryTests
         var result = await QueryAsync(harness, id, cancellationToken);
 
         await Assert.That(result.IsError).IsFalse();
-        await Assert.That(result.Value.Status).IsEqualTo(expected);
+        await Assert.That(result.Value.Status).IsEqualTo(stored);
     }
 
     [Test]
@@ -130,8 +128,8 @@ public sealed class GetOrderQueryTests
     {
         OrdersDatabase.SkipIfUnavailable();
         await using var harness = PlaceOrderHarness.Create();
-        var lines = Enumerable.Range(1, 100).Select(n => new OrderLine(Guid.CreateVersion7(), n, FakeProductCatalog.Price)).ToArray();
-        var order = Order.Place(lines, Earlier);
+        var lines = Enumerable.Range(1, 100).Select(n => new OrderLine(Guid.CreateVersion7(), Quantity.Create(n).Value, FakeProductAvailabilityService.Price)).ToArray();
+        var order = Order.Place(lines, [], Earlier).Value;
         await StoreAsync(order, cancellationToken);
 
         var result = await QueryAsync(harness, order.Id, cancellationToken);
@@ -139,7 +137,7 @@ public sealed class GetOrderQueryTests
         await Assert.That(result.IsError).IsFalse();
         await Assert.That(result.Value.Lines.Count).IsEqualTo(100);
         await Assert.That(result.Value.Lines.Select(line => (line.ProductId, line.Quantity, line.Price)).Order().ToArray())
-            .IsEquivalentTo(lines.Select(line => (line.ProductId, line.Quantity, line.Price)).Order().ToArray());
+            .IsEquivalentTo(lines.Select(line => (line.ProductId, line.Quantity.Value, line.Price)).Order().ToArray());
     }
 
     [Test]

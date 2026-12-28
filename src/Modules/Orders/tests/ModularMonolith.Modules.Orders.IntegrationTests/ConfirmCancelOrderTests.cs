@@ -1,3 +1,4 @@
+using ModularMonolith.Modules.Catalog.Contracts;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Errors;
 using ModularMonolith.Modules.Orders.Domain.Events;
@@ -79,6 +80,66 @@ public sealed class ConfirmCancelOrderTests
         await Assert.That(result.IsError).IsTrue();
         await Assert.That(result.FirstError).IsEqualTo(OrderErrors.OrderNotFound);
         await Assert.That((await PlaceOrderHarness.StoredAsync(cancellationToken)).Count).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task Confirming_asks_the_catalog_once_about_every_product(CancellationToken cancellationToken)
+    {
+        OrdersDatabase.SkipIfUnavailable();
+        await using var harness = PlaceOrderHarness.Create();
+        var id = await SeedAsync(OrderStatus.Placed, cancellationToken);
+
+        await SendAsync(harness, confirm: true, id, cancellationToken);
+
+        await Assert.That(harness.Catalog.Questions.Count).IsEqualTo(1);
+        await Assert.That(harness.Catalog.Questions[0]).IsEquivalentTo(SeedLines.Select(line => line.ProductId));
+    }
+
+    /// <summary>
+    /// The product was orderable when the order was placed. The answer names each product with its own
+    /// reason, and nothing is written: the one round trip is the read.
+    /// </summary>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task Confirming_is_refused_when_a_product_can_no_longer_be_ordered(CancellationToken cancellationToken)
+    {
+        OrdersDatabase.SkipIfUnavailable();
+        var counter = new RoundTripCounter();
+        await using var harness = PlaceOrderHarness.Create(CountingOptions<OrdersDbContext>.Register(counter));
+        var id = await SeedAsync(OrderStatus.Placed, cancellationToken);
+        harness.Catalog.Answer(new ProductAvailability.Discontinued(SeedLines[0].ProductId));
+        harness.Catalog.Answer(new ProductAvailability.NotHeld(SeedLines[1].ProductId));
+
+        var result = await SendAsync(harness, confirm: true, id, cancellationToken);
+
+        await Assert.That(result.IsError).IsTrue();
+        await Assert.That(result.FirstError.Code).IsEqualTo(OrderErrors.ProductsCannotBeOrdered.Code);
+        await Assert.That((IEnumerable<RefusedProduct>)result.FirstError.Metadata!["products"]).IsEquivalentTo(
+            new[]
+            {
+                new RefusedProduct(SeedLines[0].ProductId, RefusedProduct.Discontinued),
+                new RefusedProduct(SeedLines[1].ProductId, RefusedProduct.NotHeld),
+            });
+        await Assert.That(counter.RoundTrips).IsEqualTo(1);
+        await Assert.That(await StoredStatusAsync(id, cancellationToken)).IsEqualTo(OrderStatus.Placed);
+    }
+
+    /// <summary>A customer must be able to leave an order whose product is gone.</summary>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task Cancelling_does_not_ask_the_catalog(CancellationToken cancellationToken)
+    {
+        OrdersDatabase.SkipIfUnavailable();
+        await using var harness = PlaceOrderHarness.Create();
+        var id = await SeedAsync(OrderStatus.Placed, cancellationToken);
+        harness.Catalog.Answer(new ProductAvailability.Discontinued(SeedLines[0].ProductId));
+
+        var result = await SendAsync(harness, confirm: false, id, cancellationToken);
+
+        await Assert.That(result.IsError).IsFalse();
+        await Assert.That(harness.Catalog.Questions).IsEmpty();
     }
 
     /// <summary>The budget is at most two round trips, one read and one write.</summary>

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Domain.ValueObjects;
 using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
@@ -27,7 +28,7 @@ public sealed class PlaceOrderPersistenceTests
         // as the host does and places through the mediator rather than constructing the handler.
         await using var harness = PlaceOrderHarness.Create();
         var placedOn = PlaceOrderHarness.Now;
-        var line = new OrderLine(Guid.CreateVersion7(), 3, FakeProductCatalog.Price);
+        var line = new OrderLine(Guid.CreateVersion7(), Quantity.Create(3).Value, FakeProductAvailabilityService.Price);
 
         var result = await harness.PlaceAsync([line], cancellationToken);
 
@@ -37,6 +38,24 @@ public sealed class PlaceOrderPersistenceTests
         await Assert.That(result.IsError).IsFalse();
         await Assert.That(stored.Id).IsEqualTo(result.Value);
         await Assert.That(stored.PlacedOn.ToUnixTimeMilliseconds()).IsEqualTo(placedOn.ToUnixTimeMilliseconds());
+    }
+
+    /// <summary>The database holds a plain integer, so the read checks it again.</summary>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task A_stored_quantity_out_of_range_fails_the_read_instead_of_reaching_the_domain(CancellationToken cancellationToken)
+    {
+        OrdersDatabase.SkipIfUnavailable();
+        await using var harness = PlaceOrderHarness.Create();
+        await harness.PlaceAsync(
+            [new OrderLine(Guid.CreateVersion7(), Quantity.Create(3).Value, FakeProductAvailabilityService.Price)],
+            cancellationToken);
+        await using var context = OrdersDatabase.NewContext();
+        await context.Database.ExecuteSqlRawAsync("""UPDATE orders.order_lines SET "Quantity" = 0""", cancellationToken);
+
+        await Assert.That(async () => await context.Set<Order>().SingleAsync(cancellationToken))
+            .Throws<InvalidOperationException>();
     }
 
     [Test]

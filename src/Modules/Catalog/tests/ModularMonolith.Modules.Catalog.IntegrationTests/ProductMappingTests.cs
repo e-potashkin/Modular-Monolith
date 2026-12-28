@@ -34,7 +34,7 @@ public sealed class ProductMappingTests
     public async Task A_product_reads_back_as_it_was_stored(CancellationToken cancellationToken)
     {
         CatalogDatabase.SkipIfUnavailable();
-        var product = Product.Add("Product 0001", 19.990001m, DateTimeOffset.UtcNow);
+        var product = Product.Add("Product 0001", 19.990001m, DateTimeOffset.UtcNow).Value;
         product.Discontinue(DateTimeOffset.UtcNow);
 
         await using (var writing = CatalogDatabase.NewContext())

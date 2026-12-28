@@ -38,17 +38,38 @@ public sealed class Product : AggregateRoot
     public ProductStatus Status { get; private set; }
 
     /// <summary>
-    /// Creates an active product and records that it was added. The factory checks nothing: the
-    /// command's validator guards the shape of the name and the price before this runs. Spaces
-    /// around the name are dropped.
+    /// Creates an active product and records that it was added, or says every reason why it cannot
+    /// exist. The command's validator tells a caller the same reasons earlier; this guards every other
+    /// path. Spaces around the name are dropped.
     /// </summary>
-    /// <param name="name">The product's name.</param>
-    /// <param name="price">The price of one unit.</param>
+    /// <param name="name">The product's name: 1 to <see cref="NameMaxLength"/> characters, not blank.</param>
+    /// <param name="price">The price of one unit. It must not be negative.</param>
     /// <param name="occurredOn">When the product was added.</param>
-    /// <returns>The new product, carrying a <see cref="ProductAdded"/> event.</returns>
-    public static Product Add(string name, decimal price, DateTimeOffset occurredOn)
+    /// <returns>The new product, carrying a <see cref="ProductAdded"/> event, or the reasons it is refused.</returns>
+    public static ErrorOr<Product> Add(string name, decimal price, DateTimeOffset occurredOn)
     {
-        var product = new Product(name.Trim(), price);
+        List<Error> errors = [];
+        if (string.IsNullOrWhiteSpace(name) || name.Length > NameMaxLength)
+        {
+            errors.Add(ProductErrors.ProductNameOutOfRange);
+        }
+
+        if (name is not null && name.Contains('\0', StringComparison.Ordinal))
+        {
+            errors.Add(ProductErrors.ProductNameHoldsNul);
+        }
+
+        if (price < 0)
+        {
+            errors.Add(ProductErrors.ProductPriceNegative);
+        }
+
+        if (errors.Count > 0)
+        {
+            return errors;
+        }
+
+        var product = new Product(name!.Trim(), price);
 
         // The unit of work dispatches this after it commits; see DomainEventDispatchInterceptor.
         product.Raise(new ProductAdded(product.Id, occurredOn));

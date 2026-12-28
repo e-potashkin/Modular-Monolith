@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ModularMonolith.Modules.Orders.Application.Common;
 using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Domain.ValueObjects;
 using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Application.Persistence;
@@ -17,7 +18,7 @@ namespace ModularMonolith.Modules.Orders.IntegrationTests;
 [NotInParallel(nameof(OrdersDatabase))]
 public sealed class DomainEventDispatchAfterRealCommitTests
 {
-    private static readonly OrderLine Line = new(Guid.Parse("22222222-bbbb-4bbb-8bbb-000000000001"), 3, FakeProductCatalog.Price);
+    private static readonly OrderLine Line = new(Guid.Parse("22222222-bbbb-4bbb-8bbb-000000000001"), Quantity.Create(3).Value, FakeProductAvailabilityService.Price);
 
     [Before(Test)]
     public async Task ResetAsync(CancellationToken cancellationToken) =>
@@ -30,7 +31,7 @@ public sealed class DomainEventDispatchAfterRealCommitTests
         OrdersDatabase.SkipIfUnavailable();
         await using var harness = PlaceOrderHarness.Create();
         await using var scope = harness.CreateScope();
-        var order = Order.Place([Line], PlaceOrderHarness.Now);
+        var order = Order.Place([Line], [], PlaceOrderHarness.Now).Value;
 
         scope.ServiceProvider.GetRequiredService<IRepository<Order>>().Add(order);
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(cancellationToken);
@@ -49,7 +50,7 @@ public sealed class DomainEventDispatchAfterRealCommitTests
         harness.Probe.Failing = true;
         await using var scope = harness.CreateScope();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
-        var order = Order.Place([Line], PlaceOrderHarness.Now);
+        var order = Order.Place([Line], [], PlaceOrderHarness.Now).Value;
         scope.ServiceProvider.GetRequiredService<IRepository<Order>>().Add(order);
 
         await Assert.That(async () => await unitOfWork.SaveChangesAsync(cancellationToken))
@@ -69,13 +70,13 @@ public sealed class DomainEventDispatchAfterRealCommitTests
         await using var harness = PlaceOrderHarness.Create();
         await using var scope = harness.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<OrdersDbContext>();
-        var order = Order.Place([Line], PlaceOrderHarness.Now);
+        var order = Order.Place([Line], [], PlaceOrderHarness.Now).Value;
         context.Add(order);
 
         // A key another row already holds: the server rolls the save back for real.
         await using (var winner = OrdersDatabase.NewContext())
         {
-            var taken = Order.Place([Line], PlaceOrderHarness.Now);
+            var taken = Order.Place([Line], [], PlaceOrderHarness.Now).Value;
             winner.Entry(taken).Property(o => o.Id).CurrentValue = order.Id;
             winner.Add(taken);
             await winner.SaveChangesAsync(cancellationToken);

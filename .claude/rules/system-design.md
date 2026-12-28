@@ -5,7 +5,7 @@
 - A command promises "state changed correctly". A query promises "nothing changed, however many times you call it".
 - **Queries never mutate.** No last-accessed stamps, no lazy creation on read, no side effects. Breaking this gives you non-determinism under concurrency.
 - Name a command for business intent — `PlaceOrder`, not `SaveOrder` — and give it only what the use case needs.
-- Validation layering: shape and range in a FluentValidation validator, business rules on the aggregate, uniqueness and consistency in database constraints.
+- Validation layering: the domain holds every rule about a value or an aggregate, and database constraints hold uniqueness and consistency. A FluentValidation validator repeats the rules of shape and range at the edge, so a caller reads every failure at once. It takes the limits and the messages from the domain.
 - A command takes a validator where its shape needs one. A query takes a validator only for the shape of its input, never for a business rule. `ListProductsQueryValidator` is the worked example: it bounds the page.
 - A command handler holds its whole use case in one method: load, change, save once. It has no base class. Two handlers with the same steps repeat them.
 
@@ -13,8 +13,14 @@
 
 - Aggregates expose `private set` properties and mutate through named methods that raise domain events. A handler never assigns a property.
 - Business-rule knowledge lives on the aggregate, in the **transition method** that makes the change. The method returns `ErrorOr<Success>`: success, or the reason it refuses. A refused move changes nothing and raises nothing. The handler returns that reason as it is. `Product.Discontinue` and `Order.Confirm` are the worked examples. **Business rules never throw.**
+- **A rule that needs another module's answer still lives on the aggregate.** The handler asks the service contract and passes the answer to the factory or the transition method, which decides. A transition method checks its own status first. `Order.Place` and `Order.Confirm`, with their handlers, are the worked examples. An answer given at an earlier step is out of date, so each step that depends on it asks again.
 - Never inline a rule in a handler. If the transition method does not hold the rule yet, add it there. A rule duplicated across handlers is a rule the next endpoint silently drops.
-- Construction goes through a static factory, with a private parameterless constructor for EF. **The factory checks nothing**: the command's validator guards the shape before it runs. `Product.Add` and `Order.Place` are the worked examples.
+- Construction goes through one static factory, with a private parameterless constructor for EF. **The factory refuses a wrong aggregate**: it returns `ErrorOr<T>`, with every reason in one list. An aggregate that exists is right, whichever path built it. The command's validator guards the mediator's path only. The handler returns the factory's errors as they are. `Product.Add` and `Order.Place` are the worked examples.
+- **A value with a rule of its own is a value object**, in the domain's `ValueObjects/` folder. It is a sealed record with a private constructor, get-only properties and one `Create` that returns `ErrorOr<T>`. `Quantity` is the worked example. The factory of the aggregate receives it already right. A value that only one factory receives, such as the name in `Product.Add`, may be checked there instead.
+  - The range lives in the value object only. The command's validator asks `Create`, so the caller still gets every failure in one pass.
+  - A command, a query result and a wire type carry the plain number. The handler builds the value object and returns its error. This is what guards a path that has no validator, such as a module event handler.
+  - Check `IsError` before you read `Value`: on an error, `ErrorOr` hands back `null` and does not throw.
+  - Do not wrap a value that has no rule. A type that checks nothing is a type to open for nothing.
 - Child collections are exposed as `IReadOnlyCollection<T>`; mutation goes through the root.
 - A rule spanning two aggregates of one module is a domain event. One aggregate never reaches into another.
 - Identifiers are GUID version 7 from `Guid.CreateVersion7()`, assigned in the application, never by the database.
@@ -52,7 +58,7 @@ handler saves ─▶ commit ─▶ domain event ─▶ domain-event handler ─�
 
 ## Module boundaries
 
-- A module talks to another module through a **service contract** (a synchronous call to an interface in the owner's `Contracts` project) or a **module event** (asynchronous). `IProductCatalog` and `ProductDiscontinuedModuleEvent` are the worked examples. Never reference another module's `Domain`, `Application`, `Infrastructure` or `Api`.
+- A module talks to another module through a **service contract** (a synchronous call to an interface in the owner's `Contracts` project) or a **module event** (asynchronous). `IProductAvailabilityService` and `ProductDiscontinuedModuleEvent` are the worked examples. Never reference another module's `Domain`, `Application`, `Infrastructure` or `Api`.
 - `shared/ModularMonolith.Contracts` is a different thing: the **public wire contract** its HTTP callers bind to, one folder per module. A module's presentation layer uses its own folder there and no other module's.
 - `Contracts` dependencies between modules form no cycle. One module of a pair depends on the other: it calls the other's service contract and handles the other's module events. The other module knows nothing about it. Orders depends on the Catalog in this way.
 - A module never reads another module's tables, and there are no cross-schema foreign keys. Referential integrity between modules is the application's job.

@@ -5,6 +5,7 @@ using ModularMonolith.Modules.Orders.Application.Commands.CancelOrder;
 using ModularMonolith.Modules.Orders.Application.Commands.ConfirmOrder;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 using ModularMonolith.Modules.Orders.Application.Queries.GetOrder;
+using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.SharedKernel.Api.Controllers;
 
 namespace ModularMonolith.Modules.Orders.Api.Controllers.V1;
@@ -82,7 +83,15 @@ public sealed class OrdersController : ApiController
     private static OrderResponse ToResponse(OrderDetails order) =>
         new(
             order.Id,
-            order.Status,
+            ToWire(order.Status),
             order.PlacedOn,
             order.Lines.Select(line => new OrderLineResponse(line.ProductId, line.Quantity, line.Price)).ToArray());
+
+    private static string ToWire(OrderStatus status) => status switch
+    {
+        OrderStatus.Placed => "placed",
+        OrderStatus.Confirmed => "confirmed",
+        OrderStatus.Cancelled => "cancelled",
+        _ => throw new ArgumentOutOfRangeException(nameof(status), status, "Unknown order status."),
+    };
 }

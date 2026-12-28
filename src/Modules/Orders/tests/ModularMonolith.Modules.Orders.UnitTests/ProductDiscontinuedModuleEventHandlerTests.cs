@@ -3,6 +3,7 @@ using ModularMonolith.Modules.Catalog.Contracts;
 using ModularMonolith.Modules.Orders.Application.Common;
 using ModularMonolith.Modules.Orders.Application.Events;
 using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Domain.ValueObjects;
 using ModularMonolith.SharedKernel.Application.Persistence;
 
 namespace ModularMonolith.Modules.Orders.UnitTests;
@@ -18,7 +19,7 @@ public sealed class ProductDiscontinuedModuleEventHandlerTests
         var open = OrderFor(product);
         var other = OrderFor(Guid.CreateVersion7());
         var confirmed = OrderFor(product);
-        confirmed.Confirm(PlacedOn);
+        confirmed.Confirm([], PlacedOn);
         var unitOfWork = new CountingUnitOfWork();
         var handler = new ProductDiscontinuedModuleEventHandler(
             new StoredOrders([open, other, confirmed]), unitOfWork, TimeProvider.System);
@@ -32,7 +33,7 @@ public sealed class ProductDiscontinuedModuleEventHandlerTests
     }
 
     private static Order OrderFor(Guid product) =>
-        Order.Place([new OrderLine(product, 1, FakeProductCatalog.Price)], PlacedOn);
+        Order.Place([new OrderLine(product, Quantity.Create(1).Value, FakeProductAvailabilityService.Price)], [], PlacedOn).Value;
 
     /// <summary>Serves the tracked query alone: the reaction changes what it loads.</summary>
     private sealed class StoredOrders(ICollection<Order> orders) : IRepository<Order>

@@ -1,4 +1,7 @@
 using FluentValidation;
+using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Domain.Errors;
+using ModularMonolith.Modules.Orders.Domain.ValueObjects;
 
 namespace ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 
@@ -8,26 +11,24 @@ namespace ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 /// </summary>
 public sealed class PlaceOrderCommandValidator : AbstractValidator<PlaceOrderCommand>
 {
-    private const int MaxLines = 100;
-    private const int MinQuantity = 1;
-    private const int MaxQuantity = 10000;
-
     /// <summary>Declares the rules.</summary>
     public PlaceOrderCommandValidator()
     {
-        // Each rule carries its own message, because the caller receives it as written here.
+        // Order.Place and Quantity.Create hold these rules. They are repeated here so that a caller
+        // reads every reason at once, before the Catalog is asked. The limits and the messages are
+        // the domain's.
         RuleFor(command => command.Lines)
             .NotEmpty()
-            .WithMessage("An order needs at least one order line.")
-            .Must(lines => lines is null || lines.Count <= MaxLines)
-            .WithMessage($"An order carries at most {MaxLines} order lines.");
+            .WithMessage(OrderErrors.NoLines.Description)
+            .Must(lines => lines is null || lines.Count <= Order.MaxLines)
+            .WithMessage(OrderErrors.TooManyLines.Description);
 
         RuleForEach(command => command.Lines)
             .NotNull()
             .WithMessage("An order line must not be null.")
             .ChildRules(line => line.RuleFor(l => l.Quantity)
-                .InclusiveBetween(MinQuantity, MaxQuantity)
-                .WithMessage($"A quantity must be a whole number between {MinQuantity} and {MaxQuantity}."));
+                .Must(quantity => Quantity.Create(quantity).IsSuccess)
+                .WithMessage(OrderErrors.QuantityOutOfRange.Description));
 
         RuleFor(command => command.Lines)
             .Custom((lines, context) =>
@@ -46,7 +47,7 @@ public sealed class PlaceOrderCommandValidator : AbstractValidator<PlaceOrderCom
                 foreach (var productId in repeated)
                 {
                     // The message names the product: the validation behaviour keeps no other detail.
-                    context.AddFailure($"The product {productId} is named on more than one line.");
+                    context.AddFailure(OrderErrors.ProductRepeated(productId).Description);
                 }
             });
     }

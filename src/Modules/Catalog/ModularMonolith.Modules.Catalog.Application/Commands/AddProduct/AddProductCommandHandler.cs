@@ -19,24 +19,27 @@ public sealed class AddProductCommandHandler(
     TimeProvider timeProvider)
     : ICommandHandler<AddProductCommand, Guid>
 {
-    // The SQL standard's code for a unique violation. The name is the one unique value a caller sends.
-    private const string UniqueViolation = "23505";
-
     /// <inheritdoc />
     public async Task<ErrorOr<Guid>> Handle(AddProductCommand request, CancellationToken cancellationToken)
     {
         var product = Product.Add(request.Name, request.Price, timeProvider.GetUtcNow());
-        repository.Add(product);
+        if (product.IsError)
+        {
+            return product.Errors;
+        }
+
+        repository.Add(product.Value);
 
         try
         {
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (exception.InnerException is DbException { SqlState: UniqueViolation })
+        catch (DbUpdateException exception) when (exception.InnerException is DbException { IsUniqueViolation: true })
         {
+            // The name is the one unique value a caller sends.
             return ProductErrors.ProductNameTaken;
         }
 
-        return product.Id;
+        return product.Value.Id;
     }
 }

@@ -30,6 +30,9 @@ groma:
     - scanner: csharp
       file: src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Events/OrderPlaced.cs
       symbol: OrderPlaced
+    - scanner: csharp
+      file: src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/ValueObjects/Quantity.cs
+      symbol: Quantity
   color: violet
   icon: order
 description: Holds an order's lines, status and allowed moves.

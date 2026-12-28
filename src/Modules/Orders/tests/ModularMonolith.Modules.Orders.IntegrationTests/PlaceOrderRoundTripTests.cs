@@ -1,4 +1,5 @@
 using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Domain.ValueObjects;
 using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 using ModularMonolith.SharedKernel.TestUtilities;
 
@@ -47,7 +48,7 @@ public sealed class PlaceOrderRoundTripTests
         var counter = new RoundTripCounter();
         await using var harness = PlaceOrderHarness.Create(CountingOptions<OrdersDbContext>.Register(counter));
         var lines = Enumerable.Range(1, 10)
-            .Select(index => new OrderLine(Guid.CreateVersion7(), index, FakeProductCatalog.Price))
+            .Select(index => new OrderLine(Guid.CreateVersion7(), Quantity.Create(index).Value, FakeProductAvailabilityService.Price))
             .ToArray();
 
         counter.Reset();

@@ -82,7 +82,10 @@ public sealed class PlaceEntityNamePersistenceTests
         ModuleNameDatabase.SkipIfUnavailable();
 
         await using var context = ModuleNameDatabase.NewContext();
-        context.Set<EntityName>().Add(EntityName.Place(new string('x', 65), DateTimeOffset.UtcNow));
+        var aggregate = EntityName.Place("item-1", DateTimeOffset.UtcNow).Value;
+
+        // The factory refuses such a name, so the test puts it past the aggregate.
+        context.Add(aggregate).Property(item => item.Name).CurrentValue = new string('x', 65);
 
         await Assert.That(async () => await context.SaveChangesAsync(cancellationToken))
             .Throws<DbUpdateException>();

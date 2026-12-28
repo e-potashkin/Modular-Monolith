@@ -8,6 +8,7 @@ using ModularMonolith.Contracts.Orders.Requests;
 using ModularMonolith.Modules.Catalog.Contracts;
 using ModularMonolith.Modules.Orders.Application.Queries.GetOrder;
 using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Domain.ValueObjects;
 using NSubstitute;
 
 namespace ModularMonolith.Modules.Orders.ApiTests;
@@ -24,8 +25,8 @@ public sealed class OrdersEndpointTests
 
     private static readonly OrderLine[] SeedLines =
     [
-        new(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000001"), 3, FakeProductCatalog.Price),
-        new(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000002"), 1, FakeProductCatalog.Price),
+        new(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000001"), Quantity.Create(3).Value, FakeProductAvailabilityService.Price),
+        new(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000002"), Quantity.Create(1).Value, FakeProductAvailabilityService.Price),
     ];
 
     [Test]
@@ -120,8 +121,8 @@ public sealed class OrdersEndpointTests
     {
         await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
         var (held, unknown, discontinued) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
-        host.Catalog.Answer(new ProductVerdict.NotHeld(unknown));
-        host.Catalog.Answer(new ProductVerdict.Discontinued(discontinued));
+        host.Catalog.Answer(new ProductAvailability.NotHeld(unknown));
+        host.Catalog.Answer(new ProductAvailability.Discontinued(discontinued));
 
         var response = await host.Client.PostAsJsonAsync(
             "api/v1/orders",
@@ -144,7 +145,7 @@ public sealed class OrdersEndpointTests
     public async Task A_transition_answers_204_and_moves_the_order(string verb)
     {
         await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
-        var order = Order.Place(SeedLines, Moment);
+        var order = Order.Place(SeedLines, [], Moment).Value;
         host.Repository.GetByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
 
         var response = await host.Client.PostAsync($"api/v1/orders/{order.Id}/{verb}", content: null);
@@ -160,7 +161,7 @@ public sealed class OrdersEndpointTests
     public async Task A_transition_the_state_forbids_answers_409_with_its_code(string verb)
     {
         await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
-        var order = Order.Place(SeedLines, Moment);
+        var order = Order.Place(SeedLines, [], Moment).Value;
         order.Cancel(Moment);
         host.Repository.GetByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
 
@@ -193,12 +194,12 @@ public sealed class OrdersEndpointTests
     [Arguments(OrderStatusWire.Cancelled)]
     public async Task A_read_returns_the_order_with_a_lower_case_status_and_no_enum_converter(string status)
     {
-        // The host registers no JsonStringEnumConverter, so a string here is the application layer's.
+        // The host registers no JsonStringEnumConverter, so a string here is the controller's.
         await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
-        var order = Order.Place(SeedLines, Moment);
+        var order = Order.Place(SeedLines, [], Moment).Value;
         if (status == OrderStatusWire.Confirmed)
         {
-            order.Confirm(Moment);
+            order.Confirm([], Moment);
         }
         else if (status == OrderStatusWire.Cancelled)
         {
@@ -221,7 +222,7 @@ public sealed class OrdersEndpointTests
         await Assert.That(lines.Length).IsEqualTo(2);
         await Assert.That(lines[0].GetProperty("productId").GetGuid()).IsEqualTo(SeedLines[0].ProductId);
         await Assert.That(lines[0].GetProperty("quantity").GetInt32()).IsEqualTo(3);
-        await Assert.That(lines[0].GetProperty("price").GetDecimal()).IsEqualTo(FakeProductCatalog.Price);
+        await Assert.That(lines[0].GetProperty("price").GetDecimal()).IsEqualTo(FakeProductAvailabilityService.Price);
     }
 
     [Test]
@@ -304,7 +305,7 @@ public sealed class OrdersEndpointTests
     }
 
     private static PlaceOrderRequest Request(IEnumerable<OrderLine> lines) =>
-        new([.. lines.Select(line => new OrderLineRequest(line.ProductId, line.Quantity))]);
+        new([.. lines.Select(line => new OrderLineRequest(line.ProductId, line.Quantity.Value))]);
 
     // An empty body reads as {}, so a missing route fails on the status assertion and not inside the parser.
     private static async Task<JsonDocument> ReadAsync(HttpResponseMessage response)

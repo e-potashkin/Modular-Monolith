@@ -66,8 +66,11 @@ Migrations must be backward compatible: expand first, contract in a later releas
 
 ## The shape the sample shows
 
-1. The **validator** checks the shape of the command: a blank or an over-long name.
-2. The **factory**, `Place`, builds the aggregate and checks nothing.
+1. The **validator** checks the command before the handler runs: a blank or an over-long name. The
+   caller reads every reason at once.
+2. The **factory**, `Place`, holds the same rules and refuses a wrong aggregate. It returns
+   `ErrorOr<EntityName>`, and the handler returns its errors. This guards every path that has no
+   validator. The limits and the messages live in the domain, and the validator uses them.
 3. The **transition method**, `Close`, makes the move or returns the reason. A handler returns that
    reason. No sample command calls it.
 4. The **handler** is flat: build, add, save once. It has no base class and no catch.

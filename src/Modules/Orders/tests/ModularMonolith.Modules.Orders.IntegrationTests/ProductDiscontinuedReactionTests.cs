@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using ModularMonolith.Modules.Catalog.Contracts;
 using ModularMonolith.Modules.Orders.Application.Events;
 using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Domain.ValueObjects;
 using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 using ModularMonolith.SharedKernel.Application.Messaging;
 using ModularMonolith.SharedKernel.Infrastructure;
@@ -28,7 +29,7 @@ public sealed class ProductDiscontinuedReactionTests
     private static readonly Guid Product = Guid.CreateVersion7();
 
     private static readonly OrderLine[] WithProduct =
-        [new(Product, 1, FakeProductCatalog.Price), new(Guid.CreateVersion7(), 2, FakeProductCatalog.Price)];
+        [new(Product, Quantity.Create(1).Value, FakeProductAvailabilityService.Price), new(Guid.CreateVersion7(), Quantity.Create(2).Value, FakeProductAvailabilityService.Price)];
 
     [Before(Test)]
     public async Task ResetAsync(CancellationToken cancellationToken) =>
@@ -67,7 +68,7 @@ public sealed class ProductDiscontinuedReactionTests
         await using var harness = PlaceOrderHarness.Create(OnTheBus + TransitionTestKit.WithTransitionHandler(probe));
         var order = await TransitionTestKit.SeedAsync(OrderStatus.Placed, WithProduct, cancellationToken);
         var last = Guid.CreateVersion7();
-        await TransitionTestKit.SeedAsync(OrderStatus.Placed, [new(last, 1, FakeProductCatalog.Price)], cancellationToken);
+        await TransitionTestKit.SeedAsync(OrderStatus.Placed, [new(last, Quantity.Create(1).Value, FakeProductAvailabilityService.Price)], cancellationToken);
 
         await using var running = await RunningReader.StartAsync(harness, cancellationToken);
         await running.PublishAsync(new ProductDiscontinuedModuleEvent(Product), cancellationToken);

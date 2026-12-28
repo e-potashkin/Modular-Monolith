@@ -54,6 +54,7 @@ next without looking. The folder path is the namespace: a use case in `Commands/
 ```
 <Module>.Domain/
   Entities/        the aggregate, its children, its enums
+  ValueObjects/    the values that carry a rule of their own
   Events/          the domain events it raises
   Errors/          the module's error catalog, one static class
 <Module>.Application/
@@ -75,11 +76,11 @@ next without looking. The folder path is the namespace: a use case in `Commands/
 - **The error catalog is Domain, not Application.** The codes name business outcomes, and the
   aggregate's own transition methods are what produce most of them. A handler returns a catalog value rather
   than building an `Error` at the call site, so one code never carries two descriptions.
-  **One sanctioned exception:** an error whose description must name the offending value, where a
-  validator produces it. `ValidationBehavior` rebuilds a validator failure as
-  `Error.Validation(propertyName, message)` and keeps no metadata, so the description is the only
-  channel that reaches the caller. `PlaceOrderCommandValidator` is the worked example: it names each
-  product that is on more than one line.
+  **An error whose description must name the offending value is a method of the catalog.**
+  `ValidationBehavior` rebuilds a validator failure as `Error.Validation(propertyName, message)` and
+  keeps no metadata, so the description is the only channel that reaches the caller.
+  `OrderErrors.ProductRepeated` is the worked example: `Order.Place` returns it, and
+  `PlaceOrderCommandValidator` uses its description.
 - **A query returns its own DTOs**, declared beside it. Never the wire contract's types: those live
   in `shared/ModularMonolith.Contracts/<Module>/` and the presentation layer maps to them.
 - **Add a folder when it holds something**, not in advance. A module grows `Services/`,
@@ -96,6 +97,7 @@ next without looking. The folder path is the namespace: a use case in `Commands/
 | Handler | `ICommandHandler<…>` / `IQueryHandler<…>` | Returns `ErrorOr<T>` |
 | Controller | `ApiController` | Carries `[Authorize]`; maps no status code itself |
 | Entity | `Entity` / `AggregateRoot` | GUID v7 identity, private setters, domain events |
+| Value object | `sealed record` | Private constructor, get-only properties, one `Create` returning `ErrorOr<T>` |
 | Module | `ModuleBase` + `[Module("Name")]` | Declares only what differs from the default |
 
 ## Module shape

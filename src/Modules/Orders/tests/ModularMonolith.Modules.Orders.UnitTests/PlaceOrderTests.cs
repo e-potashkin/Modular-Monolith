@@ -8,6 +8,7 @@ using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 using ModularMonolith.Modules.Orders.Application.Common;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Errors;
+using ModularMonolith.Modules.Orders.Domain.ValueObjects;
 using ModularMonolith.SharedKernel.Application;
 using ModularMonolith.SharedKernel.Application.Persistence;
 
@@ -30,7 +31,7 @@ public sealed class PlaceOrderTests
         var stored = repository.Added.Single();
         await Assert.That(result.Value).IsEqualTo(stored.Id);
         await Assert.That(stored.Id.Version).IsEqualTo(7);
-        await Assert.That(stored.Lines).IsEquivalentTo([new OrderLine(OneLine[0].ProductId, 1, FakeProductCatalog.Price)]);
+        await Assert.That(stored.Lines).IsEquivalentTo([new OrderLine(OneLine[0].ProductId, Quantity.Create(1).Value, FakeProductAvailabilityService.Price)]);
         await Assert.That(stored.PlacedOn).IsEqualTo(Now);
         await Assert.That(unitOfWork.Saves).IsEqualTo(1);
     }
@@ -57,16 +58,16 @@ public sealed class PlaceOrderTests
     {
         var (sender, repository, _, catalog) = Build();
         PlaceOrderLine[] lines = [new(Guid.CreateVersion7(), 2), new(Guid.CreateVersion7(), 5)];
-        catalog.Answer(new ProductVerdict.CanBeOrdered(lines[0].ProductId, 19.99m));
-        catalog.Answer(new ProductVerdict.CanBeOrdered(lines[1].ProductId, 5m));
+        catalog.Answer(new ProductAvailability.Available(lines[0].ProductId, 19.99m));
+        catalog.Answer(new ProductAvailability.Available(lines[1].ProductId, 5m));
 
         await sender.Send(new PlaceOrderCommand(lines), cancellationToken);
 
         await Assert.That(catalog.Questions.Single()).IsEquivalentTo(lines.Select(line => line.ProductId));
         await Assert.That(repository.Added.Single().Lines).IsEquivalentTo(
         [
-            new OrderLine(lines[0].ProductId, 2, 19.99m),
-            new OrderLine(lines[1].ProductId, 5, 5m),
+            new OrderLine(lines[0].ProductId, Quantity.Create(2).Value, 19.99m),
+            new OrderLine(lines[1].ProductId, Quantity.Create(5).Value, 5m),
         ]);
     }
 
@@ -75,8 +76,8 @@ public sealed class PlaceOrderTests
     {
         var (sender, repository, unitOfWork, catalog) = Build();
         var (held, unknown, discontinued) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
-        catalog.Answer(new ProductVerdict.NotHeld(unknown));
-        catalog.Answer(new ProductVerdict.Discontinued(discontinued));
+        catalog.Answer(new ProductAvailability.NotHeld(unknown));
+        catalog.Answer(new ProductAvailability.Discontinued(discontinued));
 
         var result = await sender.Send(
             new PlaceOrderCommand([new(held, 1), new(unknown, 1), new(discontinued, 1)]),
@@ -92,11 +93,51 @@ public sealed class PlaceOrderTests
         await Assert.That(unitOfWork.Saves).IsEqualTo(0);
     }
 
-    private static (ISender Sender, FakeRepository Repository, FakeUnitOfWork UnitOfWork, FakeProductCatalog Catalog) Build()
+    /// <summary>
+    /// The validator guards the mediator's path only. The value object guards every other one.
+    /// </summary>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task A_quantity_out_of_range_is_refused_even_when_no_validator_ran(CancellationToken cancellationToken)
+    {
+        var (repository, unitOfWork) = (new FakeRepository(), new FakeUnitOfWork());
+        var handler = new PlaceOrderCommandHandler(
+            new FakeProductAvailabilityService(), repository, unitOfWork, new FixedTimeProvider(Now));
+
+        var result = await handler.Handle(new PlaceOrderCommand([new(Guid.CreateVersion7(), -5)]), cancellationToken);
+
+        await Assert.That(result.IsError).IsTrue();
+        await Assert.That(result.FirstError).IsEqualTo(OrderErrors.QuantityOutOfRange);
+        await Assert.That(repository.Added).IsEmpty();
+        await Assert.That(unitOfWork.Saves).IsEqualTo(0);
+    }
+
+    /// <summary>The order guards itself when no validator ran, and reports the reasons it is refused.</summary>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task A_wrong_order_is_refused_even_when_no_validator_ran(CancellationToken cancellationToken)
+    {
+        var (repository, unitOfWork) = (new FakeRepository(), new FakeUnitOfWork());
+        var handler = new PlaceOrderCommandHandler(
+            new FakeProductAvailabilityService(), repository, unitOfWork, new FixedTimeProvider(Now));
+        var repeated = Guid.CreateVersion7();
+
+        var empty = await handler.Handle(new PlaceOrderCommand([]), cancellationToken);
+        var twice = await handler.Handle(new PlaceOrderCommand([new(repeated, 1), new(repeated, 2)]), cancellationToken);
+
+        await Assert.That(empty.ErrorsOrEmptyList).IsEquivalentTo([OrderErrors.NoLines]);
+        await Assert.That(twice.ErrorsOrEmptyList).IsEquivalentTo([OrderErrors.ProductRepeated(repeated)]);
+        await Assert.That(repository.Added).IsEmpty();
+        await Assert.That(unitOfWork.Saves).IsEqualTo(0);
+    }
+
+    private static (ISender Sender, FakeRepository Repository, FakeUnitOfWork UnitOfWork, FakeProductAvailabilityService Catalog) Build()
     {
         var repository = new FakeRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var catalog = new FakeProductCatalog();
+        var catalog = new FakeProductAvailabilityService();
         var provider = new ServiceCollection()
             .AddLogging()
 
@@ -107,7 +148,7 @@ public sealed class PlaceOrderTests
             .AddApplication()
             .AddSingleton<IRepository<Order>>(repository)
             .AddSingleton<IUnitOfWork>(unitOfWork)
-            .AddSingleton<IProductCatalog>(catalog)
+            .AddSingleton<IProductAvailabilityService>(catalog)
             .AddSingleton<TimeProvider>(new FixedTimeProvider(Now))
             .BuildServiceProvider();
 

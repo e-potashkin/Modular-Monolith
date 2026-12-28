@@ -1,5 +1,6 @@
 using ModularMonolith.Modules.Catalog.Contracts;
 using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Domain.ValueObjects;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
@@ -10,8 +11,8 @@ namespace ModularMonolith.Modules.Orders.IntegrationTests;
 [NotInParallel(nameof(OrdersDatabase))]
 public sealed class PlaceOrderHandlerTests
 {
-    private static readonly OrderLine First = new(Guid.Parse("11111111-aaaa-4aaa-8aaa-000000000001"), 2, FakeProductCatalog.Price);
-    private static readonly OrderLine Second = new(Guid.Parse("11111111-aaaa-4aaa-8aaa-000000000002"), 5, FakeProductCatalog.Price);
+    private static readonly OrderLine First = new(Guid.Parse("11111111-aaaa-4aaa-8aaa-000000000001"), Quantity.Create(2).Value, FakeProductAvailabilityService.Price);
+    private static readonly OrderLine Second = new(Guid.Parse("11111111-aaaa-4aaa-8aaa-000000000002"), Quantity.Create(5).Value, FakeProductAvailabilityService.Price);
 
     [Before(Test)]
     public async Task ResetAsync(CancellationToken cancellationToken) =>
@@ -73,7 +74,7 @@ public sealed class PlaceOrderHandlerTests
     {
         OrdersDatabase.SkipIfUnavailable();
         await using var harness = PlaceOrderHarness.Create();
-        harness.Catalog.Answer(new ProductVerdict.Discontinued(Second.ProductId));
+        harness.Catalog.Answer(new ProductAvailability.Discontinued(Second.ProductId));
 
         var result = await harness.PlaceAsync([First, Second], cancellationToken);
 
