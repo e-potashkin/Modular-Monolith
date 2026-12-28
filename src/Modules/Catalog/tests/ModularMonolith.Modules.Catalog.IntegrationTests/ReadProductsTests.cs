@@ -93,25 +93,6 @@ public sealed class ReadProductsTests
     }
 
     [Test]
-    public async Task Products_that_share_a_name_are_ordered_by_identifier(CancellationToken cancellationToken)
-    {
-        CatalogDatabase.SkipIfUnavailable();
-        Product[] products = [.. Enumerable.Range(0, 5).Select(_ => ProductFixtures.Active("Same name"))];
-        await ProductFixtures.StoreAsync(cancellationToken, [.. products.Reverse()]);
-        await using var host = await CatalogHttpHost.StartAsync();
-
-        var ids = new List<Guid>();
-        for (var page = 1; page <= 5; page++)
-        {
-            ids.AddRange((await ListAsync(host, $"?page={page}&pageSize=1", cancellationToken)).Items.Select(item => item.Id));
-        }
-
-        // PostgreSQL compares a uuid by its bytes, which is the order of its text form.
-        await Assert.That(ids.SequenceEqual(products.Select(product => product.Id).OrderBy(id => id.ToString(), StringComparer.Ordinal)))
-            .IsTrue();
-    }
-
-    [Test]
     public async Task A_caller_that_names_no_page_size_gets_twenty(CancellationToken cancellationToken)
     {
         CatalogDatabase.SkipIfUnavailable();

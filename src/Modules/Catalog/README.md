@@ -20,10 +20,11 @@ The folders inside each project are fixed. See [`.claude/rules/csharp.md`](../..
 
 | Method and path | What it does |
 |---|---|
-| `POST /api/v1/products` | Adds a product |
+| `POST /api/v1/products` | Adds a product; a name that is taken answers `409` |
 | `POST /api/v1/products/{id}/discontinue` | Discontinues a product, for good |
 | `GET /api/v1/products/{id}` | Reads one product |
 | `GET /api/v1/products` | Lists products, one page at a time |
+| `DELETE /api/v1/products/{id}` | Deletes a product and frees its name |
 
 The full contract is
 [`openapi.yaml`](../../../shared/ModularMonolith.Contracts/openapi.yaml).
@@ -31,7 +32,7 @@ The full contract is
 **Every endpoint is open to any caller, by a deliberate decision.**
 The skeleton chooses no authentication scheme, and an example nobody can call teaches nothing. Do
 not deploy this module where a caller you do not trust can reach it: anyone who can reach it can
-discontinue every product. The skeleton's closed default is unchanged for every other controller.
+discontinue or delete every product. The skeleton's closed default is unchanged for every other controller.
 
 ## What other modules may use
 

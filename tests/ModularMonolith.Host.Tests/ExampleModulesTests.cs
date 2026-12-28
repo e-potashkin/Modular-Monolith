@@ -53,6 +53,24 @@ public sealed class ExampleModulesTests
     }
 
     [Test]
+    public async Task Open_orders_follow_a_deleted_product_within_five_seconds(CancellationToken cancellationToken)
+    {
+        ExampleModulesHost.SkipIfUnavailable();
+        await using var factory = ExampleModulesHost.Create();
+        using var client = factory.CreateClient();
+        var deleted = await ExampleModulesHost.AddProductAsync(client, cancellationToken);
+        var order = await ExampleModulesHost.PlaceOrderAsync(client, cancellationToken, deleted);
+
+        using var response = await client.DeleteAsync(
+            new Uri($"api/v1/products/{deleted}", UriKind.Relative), cancellationToken);
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await EventuallyAsync(
+            async () => await StatusAsync(client, "orders", order, cancellationToken) == "cancelled",
+            cancellationToken);
+    }
+
+    [Test]
     public async Task A_reaction_that_fails_leaves_the_orders_open_and_the_product_discontinued(CancellationToken cancellationToken)
     {
         ExampleModulesHost.SkipIfUnavailable();

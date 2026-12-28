@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using ModularMonolith.Contracts.Catalog.Requests;
 using ModularMonolith.Contracts.Catalog.Responses;
@@ -35,21 +36,41 @@ public sealed class AddProductTests
         await Assert.That(stored.Status).IsEqualTo(ProductStatus.Active);
     }
 
-    /// <summary>The identifier is the product's identity, so a name may repeat.</summary>
-    /// <param name="cancellationToken">Observed throughout.</param>
-    /// <returns>The running test.</returns>
     [Test]
-    public async Task A_name_another_product_carries_is_accepted(CancellationToken cancellationToken)
+    [Arguments("Product 0001")]
+    [Arguments("PRODUCT 0001")]
+    [Arguments("  Product 0001  ")]
+    public async Task A_name_another_product_carries_answers_409_and_stores_nothing(
+        string name,
+        CancellationToken cancellationToken)
     {
         CatalogDatabase.SkipIfUnavailable();
         await using var host = await CatalogHttpHost.StartAsync();
-        var request = new AddProductRequest("Product 0001", 0m);
+        await AddAsync(host, "Product 0001", cancellationToken);
 
-        await host.Client.PostAsJsonAsync("api/v1/products", request, cancellationToken);
-        var second = await host.Client.PostAsJsonAsync("api/v1/products", request, cancellationToken);
+        var response = await AddAsync(host, name, cancellationToken);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
 
-        await Assert.That(second.StatusCode).IsEqualTo(HttpStatusCode.Created);
-        await Assert.That((await StoredAsync(cancellationToken)).Count).IsEqualTo(2);
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
+        await Assert.That(problem.GetProperty("code").GetString()).IsEqualTo("Catalog.ProductNameTaken");
+        await Assert.That((await StoredAsync(cancellationToken)).Count).IsEqualTo(1);
+    }
+
+    /// <summary>The database holds the rule, so requests that race cannot both win.</summary>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task Requests_that_race_for_one_name_store_one_product(CancellationToken cancellationToken)
+    {
+        CatalogDatabase.SkipIfUnavailable();
+        await using var host = await CatalogHttpHost.StartAsync();
+
+        var responses = await Task.WhenAll(
+            Enumerable.Range(0, 5).Select(_ => AddAsync(host, "Product 0001", cancellationToken)));
+
+        await Assert.That(responses.Count(response => response.StatusCode == HttpStatusCode.Created)).IsEqualTo(1);
+        await Assert.That(responses.Count(response => response.StatusCode == HttpStatusCode.Conflict)).IsEqualTo(4);
+        await Assert.That((await StoredAsync(cancellationToken)).Count).IsEqualTo(1);
     }
 
     [Test]
@@ -78,6 +99,12 @@ public sealed class AddProductTests
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert.That(await StoredAsync(cancellationToken)).IsEmpty();
     }
+
+    private static Task<HttpResponseMessage> AddAsync(
+        CatalogHttpHost host,
+        string name,
+        CancellationToken cancellationToken) =>
+        host.Client.PostAsJsonAsync("api/v1/products", new AddProductRequest(name, 1m), cancellationToken);
 
     private static async Task<List<Product>> StoredAsync(CancellationToken cancellationToken)
     {

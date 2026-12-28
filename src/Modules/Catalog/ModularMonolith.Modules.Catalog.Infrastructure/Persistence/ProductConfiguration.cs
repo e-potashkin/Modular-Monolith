@@ -20,7 +20,8 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(product => product.Price).IsRequired();
         builder.Property(product => product.Status).IsRequired();
 
-        // The list reads one page in this order. Not unique: two products may share a name.
+        // The list reads one page in this order. That a name belongs to one product is held by a unique
+        // index over the lower-cased name, which the UniqueProductName migration creates.
         builder.HasIndex(product => new { product.Name, product.Id });
     }
 }

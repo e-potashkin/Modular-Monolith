@@ -34,7 +34,7 @@ servers:
 
 tags:
   - name: Products
-    description: The Catalog module. Add a product, discontinue it, read one, list a page.
+    description: The Catalog module. Add a product, discontinue or delete it, read one, list a page.
   - name: Orders
     description: The Orders module. Place an order, confirm it, cancel it, read it back.
 
@@ -45,8 +45,9 @@ paths:
       operationId: addProduct
       summary: Add a product
       description: |
-        Stores an active product and returns its identifier. A name that another
-        product carries is accepted, because the identifier is the product's identity.
+        Stores an active product and returns its identifier. A name belongs to one product:
+        capitals do not count, and spaces around the name are dropped. So a request that is sent
+        twice stores one product, and the second one is refused.
 
         The price is set here and never changes.
       requestBody:
@@ -110,6 +111,16 @@ paths:
                     errors:
                       "$": ["JSON deserialization for type 'ModularMonolith.Contracts.Catalog.Requests.AddProductRequest' was missing required properties including: 'price'."]
                       request: ["The request field is required."]
+        '409':
+          description: Another product already has this name. Nothing was stored.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                title: "Another product already has this name."
+                status: 409
+                code: "Catalog.ProductNameTaken"
         '413':
           $ref: '#/components/responses/RequestTooLarge'
         '500':
@@ -121,8 +132,7 @@ paths:
       summary: List one page of products
       description: |
         Returns one page of products and the total number of products. The list
-        holds active and discontinued products alike. The order is by name and then by product
-        identifier, so two products that share a name keep their places.
+        holds active and discontinued products alike. The order is by name.
 
         A page number past the last page returns no products and the same total.
 
@@ -210,6 +220,37 @@ paths:
           $ref: '#/components/responses/ProductNotFound'
         '500':
           $ref: '#/components/responses/UnexpectedFailure'
+
+    delete:
+      tags: [Products]
+      operationId: deleteProduct
+      summary: Delete a product
+      description: |
+        Removes a product, active or discontinued. Its name is free again.
+
+        **Open orders follow, outside this request**, as for a discontinued product. Deleting an
+        active product publishes `ProductDiscontinuedModuleEvent`, and the Orders module cancels
+        its open orders that carry the product. Orders that exist keep the product's identifier and
+        the price they copied.
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '204':
+          description: The product is deleted.
+        '404':
+          $ref: '#/components/responses/ProductNotFound'
+        '500':
+          description: |
+            An unexpected failure. **The product can already be deleted.** If the handler that
+            publishes the module event failed, Orders is never told and the open orders stay open.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                title: "An unexpected error occurred."
+                status: 500
+                code: "Server.UnexpectedFailure"
 
   /api/v1/products/{id}/discontinue:
     post:

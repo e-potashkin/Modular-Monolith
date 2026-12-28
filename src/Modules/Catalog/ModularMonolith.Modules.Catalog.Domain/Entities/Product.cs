@@ -25,7 +25,10 @@ public sealed class Product : AggregateRoot
         Name = string.Empty;
     }
 
-    /// <summary>The product's name. Two products may share one.</summary>
+    /// <summary>
+    /// The product's name. No two products share one, whatever the capitals: a unique index holds
+    /// that rule.
+    /// </summary>
     public string Name { get; private set; }
 
     /// <summary>The price of one unit. It is set when the product is added and never changes.</summary>
@@ -36,7 +39,8 @@ public sealed class Product : AggregateRoot
 
     /// <summary>
     /// Creates an active product and records that it was added. The factory checks nothing: the
-    /// command's validator guards the shape of the name and the price before this runs.
+    /// command's validator guards the shape of the name and the price before this runs. Spaces
+    /// around the name are dropped.
     /// </summary>
     /// <param name="name">The product's name.</param>
     /// <param name="price">The price of one unit.</param>
@@ -44,7 +48,7 @@ public sealed class Product : AggregateRoot
     /// <returns>The new product, carrying a <see cref="ProductAdded"/> event.</returns>
     public static Product Add(string name, decimal price, DateTimeOffset occurredOn)
     {
-        var product = new Product(name, price);
+        var product = new Product(name.Trim(), price);
 
         // The unit of work dispatches this after it commits; see DomainEventDispatchInterceptor.
         product.Raise(new ProductAdded(product.Id, occurredOn));
