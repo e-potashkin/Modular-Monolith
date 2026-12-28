@@ -21,6 +21,9 @@ groma:
     - scanner: csharp
       file: shared/ModularMonolith.Contracts/Orders/Responses/PlaceOrderResponse.cs
       symbol: PlaceOrderResponse
+    - scanner: csharp
+      file: shared/ModularMonolith.Contracts/Orders/Responses/RefusedProductResponse.cs
+      symbol: RefusedProductResponse
   color: violet
   icon: contract
 description: Defines the HTTP request and response shapes for orders.

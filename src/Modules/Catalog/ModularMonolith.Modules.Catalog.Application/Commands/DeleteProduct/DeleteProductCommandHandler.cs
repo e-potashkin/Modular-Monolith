@@ -5,8 +5,8 @@ using ModularMonolith.Modules.Catalog.Domain.Errors;
 namespace ModularMonolith.Modules.Catalog.Application.Commands.DeleteProduct;
 
 /// <summary>
-/// Deletes the product: load it, discontinue it, remove it, save once. Discontinuing first tells
-/// the other modules that the product can no longer be ordered.
+/// Deletes the product: load it, delete it, remove it, save once. <see cref="Product.Delete"/> records
+/// what the other modules must hear.
 /// </summary>
 /// <param name="repository">Reads and removes the aggregate.</param>
 /// <param name="unitOfWork">Commits the change and dispatches the raised events.</param>
@@ -26,9 +26,7 @@ public sealed class DeleteProductCommandHandler(
             return ProductErrors.ProductNotFound;
         }
 
-        // A product that is discontinued already refuses the move and raises nothing: the other
-        // modules were told then.
-        _ = product.Discontinue(timeProvider.GetUtcNow());
+        product.Delete(timeProvider.GetUtcNow());
         repository.Remove(product);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

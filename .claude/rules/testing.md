@@ -70,7 +70,8 @@ R6 over `src/` and `shared/` as a whole:
 an aggregate has one factory that returns `ErrorOr<T>`, no public constructor and no public setter. A value object is a sealed
 class with no public constructor, no public setter and one factory that returns `ErrorOr<T>`. `ModuleDocumentTests`
 checks that each module's README names only types and members that exist, and that the context map in the root
-`README.md` shows exactly the dependencies between modules. `RetiredTermsTests`
+`README.md` shows exactly the dependencies between modules. `IgnoredResultTests` reads
+each module's source and flags an `ErrorOr` that a statement drops without `_ =`. `RetiredTermsTests`
 searches the code, the template and the rule files for machinery this repository removed.
 
 Each has a test that fails against a deliberately broken fixture, so the rule is proven to bite rather than passing vacuously. **Add a convention, add its test in the same change.** An architecture violation fails the build; it never warns, because a warning is a future violation.

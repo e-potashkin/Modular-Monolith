@@ -46,5 +46,5 @@ public sealed class ConfirmOrderCommandHandler(
 
     private static RefusedProduct ToRefused(ProductAvailability answer) => new(
         answer.ProductId,
-        answer is ProductAvailability.Discontinued ? RefusedProduct.Discontinued : RefusedProduct.NotHeld);
+        answer is ProductAvailability.Discontinued ? RefusalReason.Discontinued : RefusalReason.NotHeld);
 }

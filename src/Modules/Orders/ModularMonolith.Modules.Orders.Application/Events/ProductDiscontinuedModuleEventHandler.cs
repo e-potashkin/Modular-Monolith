@@ -30,7 +30,7 @@ public sealed class ProductDiscontinuedModuleEventHandler(
         foreach (var order in orders)
         {
             // The query loads open orders only, so the move is never refused.
-            order.Cancel(timeProvider.GetUtcNow());
+            _ = order.Cancel(timeProvider.GetUtcNow());
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);

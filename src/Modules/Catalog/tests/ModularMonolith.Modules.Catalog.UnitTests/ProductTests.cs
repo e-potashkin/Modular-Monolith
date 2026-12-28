@@ -82,6 +82,33 @@ public sealed class ProductTests
         await Assert.That(product.DomainEvents).IsEmpty();
     }
 
+    /// <summary>The other modules hear of a deleted product as one that is discontinued.</summary>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task Deleting_an_active_product_discontinues_it_and_records_it()
+    {
+        var product = Active();
+
+        product.Delete(Now);
+
+        await Assert.That(product.Status).IsEqualTo(ProductStatus.Discontinued);
+        var raised = (ProductDiscontinued)product.DomainEvents.Single();
+        await Assert.That(raised.ProductId).IsEqualTo(product.Id);
+        await Assert.That(raised.OccurredOn).IsEqualTo(Now);
+    }
+
+    [Test]
+    public async Task Deleting_a_discontinued_product_records_nothing_again()
+    {
+        var product = Active();
+        product.Discontinue(Now);
+        product.ClearDomainEvents();
+
+        product.Delete(Now.AddMinutes(1));
+
+        await Assert.That(product.DomainEvents).IsEmpty();
+    }
+
     [Test]
     public async Task Each_error_has_its_own_code_and_type()
     {

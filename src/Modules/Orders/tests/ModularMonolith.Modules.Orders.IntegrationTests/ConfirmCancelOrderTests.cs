@@ -118,8 +118,8 @@ public sealed class ConfirmCancelOrderTests
         await Assert.That((IEnumerable<RefusedProduct>)result.FirstError.Metadata!["products"]).IsEquivalentTo(
             new[]
             {
-                new RefusedProduct(SeedLines[0].ProductId, RefusedProduct.Discontinued),
-                new RefusedProduct(SeedLines[1].ProductId, RefusedProduct.NotHeld),
+                new RefusedProduct(SeedLines[0].ProductId, RefusalReason.Discontinued),
+                new RefusedProduct(SeedLines[1].ProductId, RefusalReason.NotHeld),
             });
         await Assert.That(counter.RoundTrips).IsEqualTo(1);
         await Assert.That(await StoredStatusAsync(id, cancellationToken)).IsEqualTo(OrderStatus.Placed);

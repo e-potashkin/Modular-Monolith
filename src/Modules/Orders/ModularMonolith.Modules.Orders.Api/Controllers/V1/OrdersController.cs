@@ -1,3 +1,4 @@
+using ErrorOr;
 using Microsoft.AspNetCore.Authorization;
 using ModularMonolith.Contracts.Orders.Requests;
 using ModularMonolith.Contracts.Orders.Responses;
@@ -6,6 +7,7 @@ using ModularMonolith.Modules.Orders.Application.Commands.ConfirmOrder;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 using ModularMonolith.Modules.Orders.Application.Queries.GetOrder;
 using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Domain.Errors;
 using ModularMonolith.SharedKernel.Api.Controllers;
 
 namespace ModularMonolith.Modules.Orders.Api.Controllers.V1;
@@ -39,7 +41,7 @@ public sealed class OrdersController : ApiController
 
         return result.Match<ActionResult<PlaceOrderResponse>>(
             id => Created($"{Request.Path}/{id}", new PlaceOrderResponse(id)),
-            errors => Problem(errors));
+            errors => Problem(ToWire(errors)));
     }
 
     /// <summary>Reads one order.</summary>
@@ -65,7 +67,7 @@ public sealed class OrdersController : ApiController
     {
         var result = await Sender.Send(new ConfirmOrderCommand(id), cancellationToken);
 
-        return result.Match<ActionResult>(_ => NoContent(), errors => Problem(errors));
+        return result.Match<ActionResult>(_ => NoContent(), errors => Problem(ToWire(errors)));
     }
 
     /// <summary>Cancels an order.</summary>
@@ -93,5 +95,26 @@ public sealed class OrdersController : ApiController
         OrderStatus.Confirmed => "confirmed",
         OrderStatus.Cancelled => "cancelled",
         _ => throw new ArgumentOutOfRangeException(nameof(status), status, "Unknown order status."),
+    };
+
+    // An error carries its refused products as the domain names them, and the base controller copies
+    // the metadata into the answer as it is.
+    private static List<Error> ToWire(List<Error> errors) => errors.ConvertAll(error =>
+        error.Metadata?.GetValueOrDefault(RefusedProduct.MetadataKey) is IEnumerable<RefusedProduct> refused
+            ? Error.Custom(
+                error.NumericType,
+                error.Code,
+                error.Description,
+                new Dictionary<string, object> { [RefusedProduct.MetadataKey] = refused.Select(ToResponse).ToArray() })
+            : error);
+
+    private static RefusedProductResponse ToResponse(RefusedProduct refused) =>
+        new(refused.ProductId, ToWire(refused.Reason));
+
+    private static string ToWire(RefusalReason reason) => reason switch
+    {
+        RefusalReason.NotHeld => "notHeld",
+        RefusalReason.Discontinued => "discontinued",
+        _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown refusal reason."),
     };
 }

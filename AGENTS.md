@@ -74,13 +74,14 @@ fails:
 - **R11** (rule 4). No SQL text of a module names another module's schema. The check reads string
   literals, so it does not see a schema name put into the text at run time.
 
-Three more classes in that suite have no rule number. `ModuleShapeTests` checks that no command
+Four more classes in that suite have no rule number. `ModuleShapeTests` checks that no command
 handler has a base class, and that an aggregate has one factory that returns `ErrorOr<T>`, no public
 constructor and no public setter. It also checks that a value object is a sealed class with no public constructor, no public
 setter and one factory that returns `ErrorOr<T>`. `ModuleDocumentTests` checks that each module
 has a README, that the README names only types and members that exist, and that the context map in the
 root `README.md` shows exactly the dependencies between modules. It does not read fenced blocks.
-`RetiredTermsTests` fails when the code, the template or a rule file mentions machinery this
+`IgnoredResultTests` compiles each module's source and fails when a statement drops an `ErrorOr` without
+`_ =`. The compiled code does not show that difference. `RetiredTermsTests` fails when the code, the template or a rule file mentions machinery this
 repository removed.
 
 Rules 1 and 2 gained checks with the module generator, outside the architecture suite. Rule 1 is

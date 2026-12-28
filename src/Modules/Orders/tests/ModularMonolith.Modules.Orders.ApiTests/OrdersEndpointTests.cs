@@ -172,6 +172,29 @@ public sealed class OrdersEndpointTests
         await Assert.That(body.RootElement.GetProperty("code").GetString()).IsEqualTo("Orders.StateTransitionNotAllowed");
     }
 
+    /// <summary>A confirm refuses in the same words as a placement.</summary>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task A_confirm_with_products_that_can_no_longer_be_ordered_answers_409_listing_each()
+    {
+        await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
+        var order = Order.Place(SeedLines, [], Moment).Value;
+        host.Repository.GetByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
+        host.Catalog.Answer(new ProductAvailability.Discontinued(SeedLines[0].ProductId));
+        host.Catalog.Answer(new ProductAvailability.NotHeld(SeedLines[1].ProductId));
+
+        var response = await host.Client.PostAsync($"api/v1/orders/{order.Id}/confirm", content: null);
+        var root = (await ReadAsync(response)).RootElement;
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
+        await Assert.That(root.GetProperty("title").GetString()).IsEqualTo("One or more products cannot be ordered.");
+        await Assert.That(root.GetProperty("products").EnumerateArray().Select(product => product.GetRawText())).IsEquivalentTo(
+        [
+            $$"""{"productId":"{{SeedLines[0].ProductId}}","reason":"discontinued"}""",
+            $$"""{"productId":"{{SeedLines[1].ProductId}}","reason":"notHeld"}""",
+        ]);
+    }
+
     [Test]
     [Arguments("POST", "confirm")]
     [Arguments("POST", "cancel")]

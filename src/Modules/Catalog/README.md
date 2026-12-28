@@ -33,6 +33,7 @@ Product.Add ─▶ Active ── Product.Discontinue ─▶ Discontinued
 | A price is not negative | `Price.Create` |
 | A product is added only with a right name and a right price | `Product.Add` |
 | A discontinued product stays discontinued | `Product.Discontinue` |
+| A deleted product is discontinued first, so the other modules hear of it | `Product.Delete` |
 | A name belongs to one product | a unique index over the lower-cased name |
 
 A product that exists is right, whichever path built it. `Product.Add` returns the product, or every
@@ -54,7 +55,7 @@ the second one has a handler.
 |---|---|---|
 | Add a product | `POST /api/v1/products` | `Product.Add`, save. A name that is taken answers `409` |
 | Discontinue a product | `POST /api/v1/products/{id}/discontinue` | Load, `Product.Discontinue`, save, then tell the other modules |
-| Delete a product | `DELETE /api/v1/products/{id}` | Load, `Product.Discontinue`, remove, save, then tell the other modules. The name is free again |
+| Delete a product | `DELETE /api/v1/products/{id}` | Load, `Product.Delete`, remove, save, then tell the other modules. The name is free again |
 | Read a product | `GET /api/v1/products/{id}` | Read only the columns of the answer, without the aggregate |
 | List products | `GET /api/v1/products` | Read one page, ordered by name |
 | Say which products are available | none: another module asks | Read all the products of the question at once |

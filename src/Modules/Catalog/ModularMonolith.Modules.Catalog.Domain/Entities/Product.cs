@@ -6,7 +6,7 @@ namespace ModularMonolith.Modules.Catalog.Domain.Entities;
 
 /// <summary>
 /// The product aggregate root. It is built only through <see cref="Add"/> and changes only
-/// through <see cref="Discontinue"/>.
+/// through <see cref="Discontinue"/> and <see cref="Delete"/>.
 /// </summary>
 public sealed class Product : AggregateRoot
 {
@@ -77,5 +77,17 @@ public sealed class Product : AggregateRoot
         Status = ProductStatus.Discontinued;
         Raise(new ProductDiscontinued(Id, occurredOn));
         return Result.Success;
+    }
+
+    /// <summary>
+    /// Makes the product ready to be removed. A deleted product is a discontinued one first, so
+    /// everyone who listens hears that it can no longer be ordered. No product refuses this.
+    /// </summary>
+    /// <param name="occurredOn">When the product was deleted.</param>
+    public void Delete(DateTimeOffset occurredOn)
+    {
+        // A product that is discontinued already refuses the move and raises nothing: the others
+        // were told then.
+        _ = Discontinue(occurredOn);
     }
 }

@@ -65,8 +65,8 @@ public sealed class OrderLifecycleTests
         var order = OrderIn(OrderStatus.Placed);
         RefusedProduct[] refused =
         [
-            new(Guid.CreateVersion7(), RefusedProduct.Discontinued),
-            new(Guid.CreateVersion7(), RefusedProduct.NotHeld),
+            new(Guid.CreateVersion7(), RefusalReason.Discontinued),
+            new(Guid.CreateVersion7(), RefusalReason.NotHeld),
         ];
 
         var result = order.Confirm(refused, MovedOn);
@@ -83,7 +83,7 @@ public sealed class OrderLifecycleTests
     {
         var order = OrderIn(OrderStatus.Cancelled);
 
-        var result = order.Confirm([new RefusedProduct(Guid.CreateVersion7(), RefusedProduct.Discontinued)], MovedOn);
+        var result = order.Confirm([new RefusedProduct(Guid.CreateVersion7(), RefusalReason.Discontinued)], MovedOn);
 
         await Assert.That(result.FirstError).IsEqualTo(OrderErrors.StateTransitionNotAllowed);
     }

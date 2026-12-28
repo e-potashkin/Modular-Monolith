@@ -71,7 +71,7 @@ public sealed class OrderTests
     [Test]
     public async Task A_refused_product_is_the_only_reason_even_when_no_line_is_left()
     {
-        RefusedProduct[] refused = [new(Guid.CreateVersion7(), RefusedProduct.NotHeld)];
+        RefusedProduct[] refused = [new(Guid.CreateVersion7(), RefusalReason.NotHeld)];
 
         var result = Order.Place([], refused, PlacedOn);
 

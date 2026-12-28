@@ -18,7 +18,7 @@ These words mean the same in the code, the API and this file.
 | Placed | The order is recorded and waits for a decision. This is what **open** means | `OrderStatus.Placed` |
 | Confirmed | The order goes ahead. Final | `OrderStatus.Confirmed` |
 | Cancelled | The order does not go ahead. Final | `OrderStatus.Cancelled` |
-| Refused product | A product that cannot be ordered, with the reason: `notHeld` or `discontinued` | `RefusedProduct` |
+| Refused product | A product that cannot be ordered, with the reason: the Catalog does not hold it, or has discontinued it | `RefusedProduct` and `RefusalReason` |
 
 A product is not a term of this context. Orders keeps only its identifier and the price it had.
 
@@ -98,6 +98,7 @@ and `Order.Confirm` receive the refused products, and decide.
 
 Orders offers nothing to other modules, so its own `Contracts` project is empty. The types its HTTP
 callers use are a different contract. They live in `shared/ModularMonolith.Contracts/Orders/`.
+`OrdersController` turns a status and a refusal reason into the words of that contract.
 
 ## Where the code is
 

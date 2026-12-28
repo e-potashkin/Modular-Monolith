@@ -59,12 +59,12 @@ public static class OrderErrors
 
     /// <summary>
     /// <see cref="ProductsCannotBeOrdered"/> naming every refused product with its own reason, under
-    /// the <c>products</c> metadata key.
+    /// <see cref="RefusedProduct.MetadataKey"/>.
     /// </summary>
     /// <param name="products">The refused products.</param>
     /// <returns>The catalog error carrying the products.</returns>
     public static Error ProductsCannotBeOrderedFor(IReadOnlyCollection<RefusedProduct> products) => Error.Conflict(
         code: ProductsCannotBeOrdered.Code,
         description: ProductsCannotBeOrdered.Description,
-        metadata: new Dictionary<string, object> { ["products"] = products });
+        metadata: new Dictionary<string, object> { [RefusedProduct.MetadataKey] = products });
 }

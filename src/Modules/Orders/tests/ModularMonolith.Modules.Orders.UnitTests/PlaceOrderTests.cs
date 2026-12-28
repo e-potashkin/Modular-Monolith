@@ -102,8 +102,8 @@ public sealed class PlaceOrderTests
         await Assert.That(result.FirstError.Code).IsEqualTo(OrderErrors.ProductsCannotBeOrdered.Code);
         await Assert.That((IReadOnlyCollection<RefusedProduct>)result.FirstError.Metadata!["products"]).IsEquivalentTo(
         [
-            new RefusedProduct(unknown, "notHeld"),
-            new RefusedProduct(discontinued, "discontinued"),
+            new RefusedProduct(unknown, RefusalReason.NotHeld),
+            new RefusedProduct(discontinued, RefusalReason.Discontinued),
         ]);
         await Assert.That(repository.Added).IsEmpty();
         await Assert.That(unitOfWork.Saves).IsEqualTo(0);
