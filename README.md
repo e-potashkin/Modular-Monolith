@@ -68,7 +68,7 @@ Swagger is at <http://localhost:58080/swagger>. Traces and logs are in the Aspir
 
 </details>
 
-> **Warning:** The example endpoints need **no authentication**, so that you can call them. Delete the examples, or close them, before real callers can reach your service.
+> **Warning:** The example endpoints need **no authentication**, and Swagger is on, so that you can call them. Before real callers can reach your service, delete or close the examples and set `Swagger:Enabled` to `false`.
 
 ## Modules
 
@@ -147,7 +147,7 @@ flowchart LR
 
 | Address | What it gives |
 |---|---|
-| `/swagger` | Swagger UI. Off unless `Swagger:Enabled` is `true`; on in development. |
+| `/swagger` | Swagger UI. On by default; set `Swagger:Enabled` to `false` to turn it off. |
 | `/swagger/v1/swagger.json` | The generated OpenAPI document |
 | `/health` | The process is up |
 | `/health/ready` | The dependencies answer |

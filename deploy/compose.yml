@@ -50,9 +50,6 @@ services:
       <<: *connection
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: "http://+:8080"
-      # For a server on your own network. The example endpoints are open already; remove this when
-      # your service is not.
-      Swagger__Enabled: "true"
     ports:
       # IPv4 only. The API has no authentication, and an IPv6 address of the server can be public.
       - "0.0.0.0:58080:8080"
