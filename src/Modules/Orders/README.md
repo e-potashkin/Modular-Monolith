@@ -119,14 +119,14 @@ nothing else of it. The Catalog does not know that Orders exists. The
 [context map](../../../README.md#context-map) shows every such relation.
 
 ```mermaid
-flowchart BT
-    subgraph catalog["<b>Catalog</b>: upstream, open host service, published language"]
-        service("IProductAvailabilityService")
-        event("ProductDiscontinuedModuleEvent")
-    end
-    subgraph orders["<b>Orders</b>: downstream, anticorruption layer"]
+flowchart LR
+    subgraph orders["<b>Orders</b>: anticorruption layer"]
         commands("PlaceOrderCommandHandler<br/>ConfirmOrderCommandHandler")
         reaction("ProductDiscontinuedModuleEventHandler")
+    end
+    subgraph catalog["<b>Catalog</b>: open host service"]
+        service("IProductAvailabilityService")
+        event("ProductDiscontinuedModuleEvent")
     end
     commands -->|"asks, and waits"| service
     reaction -.->|"handles later"| event
