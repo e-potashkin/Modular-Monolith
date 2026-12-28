@@ -143,6 +143,17 @@ flowchart LR
 
 </details>
 
+### Architecture map
+
+<a href="https://e-potashkin.github.io/Modular-Monolith/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://e-potashkin.github.io/Modular-Monolith/cover-dark.png">
+    <img src="https://e-potashkin.github.io/Modular-Monolith/cover-light.png" alt="Map of the host, its modules, their data and the external systems">
+  </picture>
+</a>
+
+[Open the interactive map](https://e-potashkin.github.io/Modular-Monolith/) to see every part, its files and its connections. It is built from [`.groma/`](.groma) after each push to `main`. In a fork, set the repository variable `PAGES_ENABLED` to `true` and choose GitHub Actions as the Pages source.
+
 ## API
 
 | Address | What it gives |
