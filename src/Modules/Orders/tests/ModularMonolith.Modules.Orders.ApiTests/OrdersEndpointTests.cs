@@ -13,7 +13,7 @@ using NSubstitute;
 namespace ModularMonolith.Modules.Orders.ApiTests;
 
 /// <summary>
-/// The four operations over HTTP, as <c>openapi.yaml</c> states them. Persistence is substituted,
+/// The four operations over HTTP. Persistence is substituted,
 /// so these prove the routes, the status each outcome maps to and the body it carries. The
 /// module maps no status code: <c>ApiController</c> does, and the tests that stub the sender
 /// show that no action overrides it.

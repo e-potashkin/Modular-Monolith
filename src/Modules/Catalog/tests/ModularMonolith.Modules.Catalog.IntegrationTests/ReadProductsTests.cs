@@ -33,7 +33,7 @@ public sealed class ReadProductsTests
     }
 
     /// <summary>
-    /// The field names <c>openapi.yaml</c> publishes, read as text. Every other test reads the same
+    /// The field names a caller receives, read as text. Every other test reads the same
     /// records the service writes, so a renamed field would pass all of them.
     /// </summary>
     /// <param name="cancellationToken">Observed throughout.</param>

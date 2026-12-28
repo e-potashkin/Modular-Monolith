@@ -164,8 +164,6 @@ flowchart LR
 | `/health` | The process is up |
 | `/health/ready` | The dependencies answer |
 
-[openapi.yaml](shared/ModularMonolith.Contracts/openapi.yaml) is the contract of the examples, with the meaning of every answer.
-
 ## Deployment
 
 **Optional, and off by default.** After every push to `main`, the repository can publish its image and deploy it to your own Linux server.
@@ -192,7 +190,6 @@ Set the repository variable `DEPLOY_ENABLED` to `true`, then follow the [deploym
 |---|---|
 | Learn the working conventions | [AGENTS.md](AGENTS.md) |
 | See the detailed rules | [.claude/rules/](.claude/rules/) |
-| Call the API | [OpenAPI contract](shared/ModularMonolith.Contracts/openapi.yaml) |
 | Deploy to your own server | [Deployment guide](deploy/README.md) |
 
 ## Repository layout

@@ -26,8 +26,7 @@ The folders inside each project are fixed. See [`.claude/rules/csharp.md`](../..
 | `GET /api/v1/products` | Lists products, one page at a time |
 | `DELETE /api/v1/products/{id}` | Deletes a product and frees its name |
 
-The full contract is
-[`openapi.yaml`](../../../shared/ModularMonolith.Contracts/openapi.yaml).
+The running service describes its requests and answers at `/swagger`.
 
 **Every endpoint is open to any caller, by a deliberate decision.**
 The skeleton chooses no authentication scheme, and an example nobody can call teaches nothing. Do
