@@ -12,6 +12,11 @@ public static class ProductErrors
         code: "Catalog.ProductNotFound",
         description: "No product has the requested identifier.");
 
+    /// <summary>A product's name is its own, so a repeated request does not add a second one.</summary>
+    public static Error ProductNameTaken { get; } = Error.Conflict(
+        code: "Catalog.ProductNameTaken",
+        description: "Another product already has this name.");
+
     /// <summary>The product is already discontinued, and discontinued is final.</summary>
     public static Error ProductAlreadyDiscontinued { get; } = Error.Conflict(
         code: "Catalog.ProductAlreadyDiscontinued",

@@ -21,7 +21,7 @@ public sealed class ListProductsQueryHandler(IRepository<Product> repository)
             return new ProductPage([], total);
         }
 
-        // The identifier breaks the tie between two products that share a name.
+        // The order of the index on name and identifier.
         var items = await repository.GetQueryable()
             .OrderBy(product => product.Name)
             .ThenBy(product => product.Id)

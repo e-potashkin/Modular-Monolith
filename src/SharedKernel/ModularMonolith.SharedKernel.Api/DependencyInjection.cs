@@ -69,13 +69,12 @@ public static class DependencyInjection
             app.UseSwagger();
             app.UseSwaggerUI(options =>
             {
-                // The page opens the first one. Relative addresses keep a path base working.
+                // The page opens on the first one. Relative addresses keep a path base working.
+                options.SwaggerEndpoint($"{AllModules}/swagger.json", "All modules");
                 foreach (var module in app.Services.GetServices<IModule>())
                 {
                     options.SwaggerEndpoint($"{module.Schema}/swagger.json", module.Name);
                 }
-
-                options.SwaggerEndpoint($"{AllModules}/swagger.json", "All modules");
             });
 
             return app;

@@ -36,6 +36,7 @@ public sealed class CatalogMigrationTests
         [
             """CREATE UNIQUE INDEX "PK_products" ON catalog.products USING btree ("Id")""",
             """CREATE INDEX "IX_products_Name_Id" ON catalog.products USING btree ("Name", "Id")""",
+            """CREATE UNIQUE INDEX "IX_products_Name_Lower" ON catalog.products USING btree (lower(("Name")::text))""",
         ]);
 
         await migrator.MigrateAsync(Migration.InitialDatabase, cancellationToken);
@@ -47,12 +48,50 @@ public sealed class CatalogMigrationTests
         await Assert.That(await TablesAsync(context, cancellationToken)).Contains("catalog.products");
     }
 
+    /// <summary>
+    /// A database filled before names were unique still migrates: the oldest product keeps the name
+    /// and the others get their identifier behind it.
+    /// </summary>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The running test.</returns>
     [Test]
-    public async Task The_module_has_one_migration_and_the_model_has_no_change_it_misses()
+    public async Task Products_that_already_share_a_name_are_renamed(CancellationToken cancellationToken)
+    {
+        CatalogDatabase.SkipIfUnavailable();
+        await using var context = await NewDatabaseAsync("catalog_duplicates", cancellationToken);
+        var migrator = context.GetService<IMigrator>();
+        await migrator.MigrateAsync("InitialCreate", cancellationToken);
+        await context.Database.ExecuteSqlRawAsync(
+            """
+            INSERT INTO catalog.products ("Id", "Name", "Price", "Status") VALUES
+                ('01900000-0000-7000-8000-000000000001', 'Test', 1, 0),
+                ('01900000-0000-7000-8000-000000000002', 'Test', 1, 0),
+                ('01900000-0000-7000-8000-000000000003', ' test ', 1, 0),
+                ('01900000-0000-7000-8000-000000000004', repeat('x', 200), 1, 0),
+                ('01900000-0000-7000-8000-000000000005', repeat('x', 200), 1, 0)
+            """,
+            cancellationToken);
+
+        await migrator.MigrateAsync(cancellationToken: cancellationToken);
+
+        var names = await context.Database
+            .SqlQueryRaw<string>("""SELECT "Name" AS "Value" FROM catalog.products ORDER BY "Id" """)
+            .ToListAsync(cancellationToken);
+        await Assert.That(names.SequenceEqual(
+        [
+            "Test",
+            "Test (01900000-0000-7000-8000-000000000002)",
+            "test (01900000-0000-7000-8000-000000000003)",
+            new string('x', 200),
+            new string('x', 161) + " (01900000-0000-7000-8000-000000000005)",
+        ])).IsTrue();
+    }
+
+    [Test]
+    public async Task The_model_has_no_change_the_migrations_miss()
     {
         await using var context = new CatalogDbContextFactory().CreateDbContext([]);
 
-        await Assert.That(context.Database.GetMigrations().Single()).EndsWith("_InitialCreate");
         await Assert.That(context.Database.HasPendingModelChanges()).IsFalse();
     }
 

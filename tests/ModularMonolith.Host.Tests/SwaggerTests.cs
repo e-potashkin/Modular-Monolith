@@ -50,7 +50,7 @@ public sealed class SwaggerTests
     }
 
     [Test]
-    public async Task The_page_offers_each_module_and_then_all_of_them()
+    public async Task The_page_opens_on_all_modules_and_then_offers_each_one()
     {
         await using var factory = Host();
 
@@ -59,9 +59,11 @@ public sealed class SwaggerTests
         var catalog = script.IndexOf("catalog/swagger.json", StringComparison.Ordinal);
         var orders = script.IndexOf("orders/swagger.json", StringComparison.Ordinal);
         var all = script.IndexOf("v1/swagger.json", StringComparison.Ordinal);
-        await Assert.That(catalog).IsGreaterThanOrEqualTo(0);
+
+        // The page opens on the first document it is given.
+        await Assert.That(all).IsGreaterThanOrEqualTo(0);
+        await Assert.That(catalog).IsGreaterThan(all);
         await Assert.That(orders).IsGreaterThan(catalog);
-        await Assert.That(all).IsGreaterThan(orders);
         await Assert.That(script).Contains("All modules");
     }
 

@@ -15,7 +15,7 @@ public sealed class PlaceOrderCommandValidator : AbstractValidator<PlaceOrderCom
     /// <summary>Declares the rules.</summary>
     public PlaceOrderCommandValidator()
     {
-        // Each rule carries its own message, because the contract publishes what the caller receives.
+        // Each rule carries its own message, because the caller receives it as written here.
         RuleFor(command => command.Lines)
             .NotEmpty()
             .WithMessage("An order needs at least one order line.")

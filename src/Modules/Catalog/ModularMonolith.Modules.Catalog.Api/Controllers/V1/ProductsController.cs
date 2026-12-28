@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using ModularMonolith.Contracts.Catalog.Requests;
 using ModularMonolith.Contracts.Catalog.Responses;
 using ModularMonolith.Modules.Catalog.Application.Commands.AddProduct;
+using ModularMonolith.Modules.Catalog.Application.Commands.DeleteProduct;
 using ModularMonolith.Modules.Catalog.Application.Commands.DiscontinueProduct;
 using ModularMonolith.Modules.Catalog.Application.Common;
 using ModularMonolith.Modules.Catalog.Application.Queries.GetProduct;
@@ -45,6 +46,18 @@ public sealed class ProductsController : ApiController
     public async Task<ActionResult> Discontinue(Guid id, CancellationToken cancellationToken)
     {
         var result = await Sender.Send(new DiscontinueProductCommand(id), cancellationToken);
+
+        return result.Match<ActionResult>(_ => NoContent(), errors => Problem(errors));
+    }
+
+    /// <summary>Deletes a product. Another module's reaction runs outside this request.</summary>
+    /// <param name="id">The product's identifier.</param>
+    /// <param name="cancellationToken">Observed while the command runs.</param>
+    /// <returns>No content, or the rendered error.</returns>
+    [HttpDelete("{id:guid}")]
+    public async Task<ActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await Sender.Send(new DeleteProductCommand(id), cancellationToken);
 
         return result.Match<ActionResult>(_ => NoContent(), errors => Problem(errors));
     }

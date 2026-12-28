@@ -33,7 +33,7 @@ public sealed class ReadProductsTests
     }
 
     /// <summary>
-    /// The field names <c>openapi.yaml</c> publishes, read as text. Every other test reads the same
+    /// The field names a caller receives, read as text. Every other test reads the same
     /// records the service writes, so a renamed field would pass all of them.
     /// </summary>
     /// <param name="cancellationToken">Observed throughout.</param>
@@ -90,25 +90,6 @@ public sealed class ReadProductsTests
         await Assert.That(first.Total).IsEqualTo(7);
         await Assert.That(second.Total).IsEqualTo(7);
         await Assert.That(second.Items.Last().Status).IsEqualTo("discontinued");
-    }
-
-    [Test]
-    public async Task Products_that_share_a_name_are_ordered_by_identifier(CancellationToken cancellationToken)
-    {
-        CatalogDatabase.SkipIfUnavailable();
-        Product[] products = [.. Enumerable.Range(0, 5).Select(_ => ProductFixtures.Active("Same name"))];
-        await ProductFixtures.StoreAsync(cancellationToken, [.. products.Reverse()]);
-        await using var host = await CatalogHttpHost.StartAsync();
-
-        var ids = new List<Guid>();
-        for (var page = 1; page <= 5; page++)
-        {
-            ids.AddRange((await ListAsync(host, $"?page={page}&pageSize=1", cancellationToken)).Items.Select(item => item.Id));
-        }
-
-        // PostgreSQL compares a uuid by its bytes, which is the order of its text form.
-        await Assert.That(ids.SequenceEqual(products.Select(product => product.Id).OrderBy(id => id.ToString(), StringComparer.Ordinal)))
-            .IsTrue();
     }
 
     [Test]

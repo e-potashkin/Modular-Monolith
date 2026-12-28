@@ -22,13 +22,12 @@ public sealed class PlaceOrderCommandValidatorTests
     }
 
     /// <summary>
-    /// The caller receives a named message, and `openapi.yaml` publishes it as the worked
-    /// example for this case. FluentValidation's default — "'Lines' must not be empty." — is not
-    /// that message, so without this the contract documents a string the service never sends.
+    /// The caller receives a named message. FluentValidation's default — "'Lines' must not be empty." —
+    /// is not that message.
     /// </summary>
     /// <returns>The running test.</returns>
     [Test]
-    public async Task Rejects_an_order_with_no_lines_in_the_words_the_contract_publishes()
+    public async Task Rejects_an_order_with_no_lines_naming_the_product()
     {
         var result = Validate();
 
@@ -78,13 +77,12 @@ public sealed class PlaceOrderCommandValidatorTests
     }
 
     /// <summary>
-    /// The message names the product, and `openapi.yaml` publishes the sentence that does it. The
-    /// validator answers before the handler, so its message is the only one a caller ever reads —
-    /// a wording of its own means the contract documents a string the service never sends.
+    /// The message names the product. The validator answers before the handler, so its message is the
+    /// only one a caller ever reads.
     /// </summary>
     /// <returns>The running test.</returns>
     [Test]
-    public async Task Rejects_the_same_product_on_two_lines_in_the_words_the_contract_publishes()
+    public async Task Rejects_the_same_product_on_two_lines_naming_the_product()
     {
         var repeated = Guid.CreateVersion7();
 
@@ -93,8 +91,8 @@ public sealed class PlaceOrderCommandValidatorTests
         await Assert.That(result.IsValid).IsFalse();
         var failure = result.Errors.Single(error => error.PropertyName == "Lines");
 
-        // The literal the contract publishes, not the expression the validator calls — asserting
-        // the latter is true by construction and would stay green while openapi.yaml drifted.
+        // The literal sentence, not the expression the validator calls — asserting the latter is true by
+        // construction.
         await Assert.That(failure.ErrorMessage)
             .IsEqualTo($"The product {repeated} is named on more than one line.");
     }
