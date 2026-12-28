@@ -4,7 +4,7 @@ using ModularMonolith.SharedKernel.Api.Modules;
 
 namespace ModularMonolith.Host.Tests;
 
-/// <summary>AC-10 at host level: the guard refuses a host with no module, and the real host finds its module.</summary>
+/// <summary>At host level, the guard refuses a host with no module, and the real host finds its module.</summary>
 public sealed class ModuleRequirementTests
 {
     [Test]

@@ -81,7 +81,7 @@ public sealed class ConfirmCancelOrderTests
         await Assert.That((await PlaceOrderHarness.StoredAsync(cancellationToken)).Count).IsEqualTo(0);
     }
 
-    /// <summary>Spec §6: at most two round trips, one read and one write.</summary>
+    /// <summary>The budget is at most two round trips, one read and one write.</summary>
     /// <param name="confirm">Confirm when true, cancel when false.</param>
     /// <param name="cancellationToken">Observed throughout.</param>
     /// <returns>The running test.</returns>
@@ -101,7 +101,7 @@ public sealed class ConfirmCancelOrderTests
     }
 
     /// <summary>
-    /// AC-16: a handler that fails after the commit fails the request. The move stays stored,
+    /// A handler that fails after the commit fails the request. The move stays stored,
     /// because the commit happened before the handler ran, and the command handler holds no code
     /// for the case.
     /// </summary>

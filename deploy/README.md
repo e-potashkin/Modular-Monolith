@@ -1,7 +1,8 @@
 # Deployment to a home server
 
 A push to `main` that passes CI builds the image, publishes it to ghcr.io and deploys it to one
-Ubuntu VM on Proxmox. This folder holds the server side.
+Linux server with Docker. This folder holds the server side. The examples below use an Ubuntu VM
+on Proxmox.
 
 ```
 push to main ─▶ CI checks ─▶ publish (ghcr.io) ─▶ deploy job
@@ -70,12 +71,13 @@ qm reboot <VM_ID>
    tailscale ip -4   # this address is DEPLOY_HOST
    ```
 
-3. Copy this folder and the public key to the VM, then run the setup:
+3. Copy this folder and the public key to the VM, then run the setup. The last argument is the image
+   the VM runs: `ghcr.io/` and your repository name in lower case.
 
    ```bash
    scp -r deploy <user>@<VM_HOST>:
    scp ~/.ssh/modular-monolith-deploy.pub <user>@<VM_HOST>:deploy_key.pub
-   ssh -t <user>@<VM_HOST> 'sudo ./deploy/setup-server.sh deploy_key.pub'
+   ssh -t <user>@<VM_HOST> 'sudo ./deploy/setup-server.sh deploy_key.pub ghcr.io/<owner>/<repository>'
    ```
 
    If `sudo sshd -T | grep -i allow` prints an `AllowUsers` or `AllowGroups` line on the VM, add
@@ -91,7 +93,9 @@ qm reboot <VM_ID>
 
 1. Create the environment `production` (**Settings → Environments**).
 2. Under **Deployment branches and tags**, allow only `main`.
-3. Add these secrets to the environment:
+3. Under **Settings → Secrets and variables → Actions → Variables**, add the repository variable
+   `DEPLOY_ENABLED` with the value `true`. Without it, CI publishes and deploys nothing.
+4. Add these secrets to the environment:
 
 | Secret | Value |
 |---|---|
@@ -136,7 +140,7 @@ Then check `http://<VM_HOST>:58080/health/ready`. It must answer `Healthy`.
 
 ## 7. Daily use
 
-- The application: `http://<VM_HOST>:58080`.
+- The application: `http://<VM_HOST>:58080`, and Swagger at `http://<VM_HOST>:58080/swagger`.
 - The last deployment: `/opt/modular-monolith/state/deploy.log` on the VM.
 - The application log, on the VM:
 
@@ -152,5 +156,5 @@ Then check `http://<VM_HOST>:58080/health/ready`. It must answer `Healthy`.
 
   ```bash
   scp -r deploy <user>@<VM_HOST>:
-  ssh -t <user>@<VM_HOST> "sudo sed 's/^.*restrict //' /home/deploy/.ssh/authorized_keys > deploy_key.pub && sudo ./deploy/setup-server.sh deploy_key.pub"
+  ssh -t <user>@<VM_HOST> "sudo sed 's/^.*restrict //' /home/deploy/.ssh/authorized_keys > deploy_key.pub && sudo ./deploy/setup-server.sh deploy_key.pub ghcr.io/<owner>/<repository>"
   ```

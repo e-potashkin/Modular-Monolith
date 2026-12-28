@@ -9,7 +9,7 @@ using ModularMonolith.SharedKernel.TestUtilities;
 
 namespace ModularMonolith.Modules.Catalog.IntegrationTests;
 
-/// <summary>AC-05 and AC-05b: reading one product and listing a page, over HTTP against stored rows.</summary>
+/// <summary>Reading one product and listing a page, over HTTP against stored rows.</summary>
 [NotInParallel(nameof(CatalogDatabase))]
 public sealed class ReadProductsTests
 {

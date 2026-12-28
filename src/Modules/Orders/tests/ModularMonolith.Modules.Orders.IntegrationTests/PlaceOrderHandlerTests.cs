@@ -65,7 +65,7 @@ public sealed class PlaceOrderHandlerTests
             .IsEquivalentTo([first.Value, second.Value]);
     }
 
-    /// <summary>AC-08: one product that cannot be ordered refuses the whole order.</summary>
+    /// <summary>One product that cannot be ordered refuses the whole order.</summary>
     /// <param name="cancellationToken">Observed throughout.</param>
     /// <returns>The running test.</returns>
     [Test]

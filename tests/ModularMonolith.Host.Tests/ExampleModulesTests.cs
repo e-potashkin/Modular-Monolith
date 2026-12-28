@@ -82,7 +82,7 @@ public sealed class ExampleModulesTests
     }
 
     /// <summary>
-    /// AC-06: each line carries the Catalog's own price at the moment of the placement. The Catalog
+    /// Each line carries the Catalog's own price at the moment of the placement. The Catalog
     /// offers no price change, so the test changes the row itself to show that the line is a copy.
     /// </summary>
     /// <param name="cancellationToken">Observed throughout.</param>

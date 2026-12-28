@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verifies T10 (AC-14): generating a module emits solution-filters/<Name>.slnf, against a throwaway
+# Verifies that generating a module emits solution-filters/<Name>.slnf, against a throwaway
 # scratch copy of the repository. The tracked working tree is never written to.
 #
 # The filter is template content — `dotnet new` writes it — and create-module.sh reads it back.

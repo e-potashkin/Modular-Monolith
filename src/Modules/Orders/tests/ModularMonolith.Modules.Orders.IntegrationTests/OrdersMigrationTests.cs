@@ -8,7 +8,7 @@ using Npgsql;
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
 /// <summary>
-/// AC-19: what the module's migration creates and removes, read back from a real server. It runs
+/// What the module's migration creates and removes, read back from a real server. It runs
 /// on a database of its own, so the revert cannot disturb the tests that share the container.
 /// </summary>
 [NotInParallel(nameof(OrdersDatabase))]

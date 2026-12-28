@@ -1,17 +1,15 @@
 ---
 status: Superseded
-owner: "Eugene Potashkin"
 reviewers: []
 updated_at: "2026-11-27"
 feature_size: "XL"
-ticket: ""
 ---
 
 # 0003 — Give each tenant its own database
 
 - **Status:** Superseded by [ADR-0011](./0011-tenancy-is-not-part-of-the-skeleton.md) on 2026-11-27
 - **Date:** 2026-11-27
-- **Deciders:** Eugene Potashkin
+- **Deciders:** Project owner
 
 ## Context
 
@@ -65,10 +63,8 @@ to prevent.
 
 **Neutral**
 - Tenant resolution is hand-rolled rather than taken from a library → see
-  [[0005-pin-free-library-versions]] for the licensing reasoning that applies there too.
+  [ADR-0005](./0005-pin-free-library-versions.md) for the licensing reasoning that applies there too.
 
 ## Links
 
-- Idea brief: [[../idea-brief.md]]
-- Architecture map: [[../architecture-map.md]]
-- Related ADR: [[0004-module-owned-migrations]]
+- Related ADR: [ADR-0004](./0004-module-owned-migrations.md)

@@ -32,7 +32,8 @@ internal static class DependencyInjection
                 .AddStartedHealthCheck()
                 .AddUnhandledExceptionHandler()
                 .AddHostAuthentication()
-                .AddAuthorization();
+                .AddAuthorization()
+                .AddSwaggerGen();
         }
 
         /// <summary>

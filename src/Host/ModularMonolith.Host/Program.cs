@@ -30,6 +30,14 @@ ModuleRegistry.EnsureAnyModuleRegistered(app.Services);
 // First, so it answers for everything behind it, authorization included.
 app.UseExceptionHandler();
 
+// Off unless configuration turns it on, because the document tells a caller every route. It is
+// served ahead of authorization, so turning it on makes it public.
+if (app.Configuration.GetValue<bool>("Swagger:Enabled"))
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
 app.UseAuthentication();
 app.UseAuthorization();
 

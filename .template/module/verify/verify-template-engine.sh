@@ -130,7 +130,7 @@ for f in "${EXAMPLES[@]}"; do
 done
 echo "    ok: ${#EXAMPLES[@]} example files, each marked as a sample to delete"
 
-step "The module README states the test-location rule (AC-15)"
+step "The module README states the test-location rule"
 grep -qi 'test' "$MODDIR/README.md" 2>/dev/null || fail "module README.md missing or silent on tests"
 echo "    ok: the generated README states where a module's tests live"
 

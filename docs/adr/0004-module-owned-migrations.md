@@ -1,17 +1,15 @@
 ---
 status: Accepted
-owner: "Eugene Potashkin"
 reviewers: []
 updated_at: "2026-12-22"
 feature_size: "XL"
-ticket: ""
 ---
 
 # 0004 — Give each module its own schema and its own migrations
 
 - **Status:** Accepted
 - **Date:** 2026-11-27
-- **Deciders:** Eugene Potashkin
+- **Deciders:** Project owner
 - **Amended:** 2026-12-22. The `core` schema is gone, because it held no table. A database now has
   one schema per module and nothing else. The rest of this record still holds.
 
@@ -92,6 +90,4 @@ corrupt. The skeleton's runner applies contexts sequentially anyway.
 
 ## Links
 
-- Idea brief: [[../idea-brief.md]]
-- Architecture map: [[../architecture-map.md]]
-- Related ADR: [[0003-database-per-tenant]], [[0002-modular-monolith-with-per-module-layers]]
+- Related ADR: [ADR-0003](./0003-database-per-tenant.md), [ADR-0002](./0002-modular-monolith-with-per-module-layers.md)

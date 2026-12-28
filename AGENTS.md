@@ -134,8 +134,7 @@ file is the thing to correct.
   context can carry state from one unit of work into the next.
 - **No tenancy here.** The skeleton has no tenant registry, no per-request tenant and no
   per-tenant connection. A service that needs multi-tenancy brings it as a package and chooses its
-  own isolation model; the skeleton does not choose one for it. The full implementation lives on
-  the branch `feature/tenant-aware-persistence` as the reference a package is built from. Why:
+  own isolation model; the skeleton does not choose one for it. Why:
   `docs/adr/0011-tenancy-is-not-part-of-the-skeleton.md`.
 - **No authentication scheme or authorization policy is chosen here**, and for the same reason: a
   scheme and a policy are decisions of the service. The host leaves the pipeline position where a
@@ -330,13 +329,3 @@ Groma assigns no color or icon by itself. When you add or curate a Groma element
   `search`. Reuse the icon the same role has in another module: `api` for the HTTP API, `contract`
   for the wire contract, `plugin` for the module registration, `database` for persistence and
   `table` for the schema.
-
-<!-- BACKLOG.MD GUIDELINES START -->
-<!-- backlog.md-instructions-version: 2.0.0 -->
-## Backlog.md
-
-This project uses Backlog.md for tasks (plans, acceptance criteria, Q&A), drafts, milestones, docs and project decisions.
-
-- `backlog agent-instructions` — Start here for Backlog work.
-- `backlog <command> --help` — Commands and options (record changes via CLI only).
-<!-- BACKLOG.MD GUIDELINES END -->

@@ -35,6 +35,7 @@ setup() {
   DIR="$ROOT/$1"
   mkdir -p "$DIR/state"
   cp "$SOURCE/deploy.sh" "$SOURCE/compose.yml" "$DIR/" 2>/dev/null
+  printf 'POSTGRES_PASSWORD=x\nAPP_IMAGE=registry.test/owner/app\n' >"$DIR/.env"
   export DOCKER_LOG="$DIR/docker.log"
   : >"$DOCKER_LOG"
   export FAIL_ON="" FAIL_TAG=""
@@ -84,8 +85,8 @@ expect "exit 0, got $CODE" exit_is 0
 order="$(grep -oE 'pull app|up -d --wait postgres|run --rm migrate|up -d --wait app' "$DOCKER_LOG" | paste -sd, -)"
 expect "the step order, got '$order'" test "$order" = "pull app,up -d --wait postgres,run --rm migrate,up -d --wait app"
 expect "the new tag" tag_is "$NEW"
-expect "the old image removed" logged "rmi ghcr.io/e-potashkin/modular-monolith:$OLD"
-expect "the new image kept" not_logged "rmi ghcr.io/e-potashkin/modular-monolith:$NEW"
+expect "the old image removed" logged "rmi registry.test/owner/app:$OLD"
+expect "the new image kept" not_logged "rmi registry.test/owner/app:$NEW"
 report success
 
 # --- pull_fails
@@ -151,6 +152,21 @@ report closed_output_rolls_back
 setup published_on_ipv4_only
 expect "the app port bound to IPv4" grep -qF '"0.0.0.0:58080:8080"' "$DIR/compose.yml"
 report published_on_ipv4_only
+
+# --- no_image_name
+setup no_image_name "$OLD"
+echo "POSTGRES_PASSWORD=x" >"$DIR/.env"
+run "$NEW"
+expect "exit 1, got $CODE" exit_is 1
+expect "a message that names APP_IMAGE, got: $OUTPUT" test "${OUTPUT/APP_IMAGE/}" != "$OUTPUT"
+expect "no docker call" test ! -s "$DOCKER_LOG"
+report no_image_name
+
+# --- the_image_comes_from_the_server
+setup the_image_comes_from_the_server
+expect "no registry owner in the compose file or the script" \
+  sh -c "! grep -qE 'ghcr\.io/[a-z0-9]' '$DIR/compose.yml' '$DIR/deploy.sh'"
+report the_image_comes_from_the_server
 
 # --- output_is_quiet
 setup output_is_quiet "$OLD"

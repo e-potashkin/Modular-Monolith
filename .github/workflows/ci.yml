@@ -18,7 +18,7 @@ env:
 
 jobs:
   # Every check runs on every change. The jobs are few and short, so nothing decides which to skip.
-  # Only publish and deploy are limited to a push to main.
+  # Only publish and deploy are limited to a push to main, in a repository that turns them on.
   build-and-test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -30,7 +30,7 @@ jobs:
       - name: Check the deployment scripts
         run: |
           bash deploy/tests/test-deploy.sh
-          POSTGRES_PASSWORD=x IMAGE_TAG=x docker compose -f deploy/compose.yml config -q
+          POSTGRES_PASSWORD=x IMAGE_TAG=x APP_IMAGE=x docker compose -f deploy/compose.yml config -q
           docker run --rm -v "$PWD:/repo:ro" ubuntu:26.04 bash /repo/deploy/tests/test-setup.sh
 
       - name: Set up .NET
@@ -83,9 +83,9 @@ jobs:
   # would discover it, checks its formatting and runs the suites that need no database.
   generate-and-build:
     runs-on: ubuntu-latest
-    # Spec §6 targets ≤ 5 min for this job, measured by job duration in the build history. The
+    # The target for this job is ≤ 5 min, measured by job duration in the build history. The
     # timeout is the only bound enforced where that measurement happens, so it sits one minute
-    # above the target: close enough that a job breaching §6 fails here, far enough that a cold
+    # above the target: close enough that a job breaching it fails here, far enough that a cold
     # runner does not fail spuriously.
     timeout-minutes: 6
 
@@ -129,7 +129,7 @@ jobs:
             exit 1
           fi
 
-  # The generator claims to run on Linux, macOS and Windows (spec §6). The jobs above cover Linux, and
+  # The generator claims to run on Linux, macOS and Windows. The jobs above cover Linux, and
   # this one covers Windows. Nothing here covers macOS: hosted macOS runners are often unavailable.
   # It runs the generator and builds what it produced — not the verification scripts, which need a
   # POSIX environment and say so.
@@ -168,10 +168,11 @@ jobs:
               --configuration Release --no-build
           done
 
-  # The image the home server runs. See deploy/README.md.
+  # The image your server runs. Off until the repository variable DEPLOY_ENABLED is true, so a copy
+  # of this repository publishes and deploys nothing. See deploy/README.md.
   publish:
     needs: [build-and-test, generate-and-build, verify-generator, generator-windows]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -188,7 +189,8 @@ jobs:
 
       - name: Build and push the image
         run: |
-          image="ghcr.io/e-potashkin/modular-monolith:$GITHUB_SHA"
+          # A registry name is lower case; a repository name need not be.
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
           docker build --tag "$image" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
           docker push "$image"
@@ -197,7 +199,7 @@ jobs:
   # deploy.sh and nothing else. This log is public, so the script prints short status lines only.
   deploy:
     needs: publish
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: production

@@ -14,7 +14,7 @@ namespace ModularMonolith.Modules.Catalog.ApiTests;
 /// 500 rather than 401, because `[Authorize]` has nothing to challenge with, and the log names what
 /// is missing. That is the safe direction to fail, and it is deliberate.
 ///
-/// The products endpoints cannot show this: they opt out with [AllowAnonymous] (AC-14, ADR-0014),
+/// The products endpoints cannot show this: they opt out with [AllowAnonymous] (ADR-0014),
 /// because an example nobody can call teaches nothing. This controller does not opt out, so it stands for every endpoint a module author writes.
 /// </summary>
 public sealed class ClosedByDefaultTests

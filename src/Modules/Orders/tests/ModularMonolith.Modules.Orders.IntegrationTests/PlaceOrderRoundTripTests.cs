@@ -5,7 +5,7 @@ using ModularMonolith.SharedKernel.TestUtilities;
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
 /// <summary>
-/// The round-trip budget spec §6 sets for an order command, made measurable. It counts round trips
+/// The round-trip budget for an order command, made measurable. It counts round trips
 /// and not statements: the batched insert carries every line in one command.
 /// </summary>
 [NotInParallel(nameof(OrdersDatabase))]
@@ -57,7 +57,7 @@ public sealed class PlaceOrderRoundTripTests
         await Assert.That(counter.RoundTrips).IsEqualTo(1);
     }
 
-    /// <summary>AC-07: a refused order leaves nothing behind, and neither the database nor the Catalog is asked.</summary>
+    /// <summary>A refused order leaves nothing behind, and neither the database nor the Catalog is asked.</summary>
     /// <param name="cancellationToken">Observed throughout.</param>
     /// <returns>The running test.</returns>
     [Test]

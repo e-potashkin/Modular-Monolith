@@ -42,10 +42,10 @@ public sealed class OrdersEndpointTests
     }
 
     /// <summary>
-    /// AC-07 lists what makes an order invalid, and the validator checks it. A product identifier that is
+    /// The validator checks everything that makes an order invalid. A product identifier that is
     /// not a GUID and a quantity that is not a whole number never reach it: the wire record types
     /// them <c>Guid</c> and <c>int</c>, so model binding refuses them first. The rule is real
-    /// either way, and AC-07 requires the caller be told which field is wrong — so it is pinned
+    /// either way, and the caller must be told which field is wrong — so it is pinned
     /// here, by posting the raw JSON a typed client cannot produce.
     /// </summary>
     /// <param name="json">The malformed body.</param>
@@ -70,7 +70,7 @@ public sealed class OrdersEndpointTests
         var failing = body.RootElement.GetProperty("errors").EnumerateObject()
             .Single(property => property.Name.Contains(field, StringComparison.OrdinalIgnoreCase));
 
-        // AC-07 asks for both halves: which field is wrong, and what the field must be. The key
+        // The answer needs both halves: which field is wrong, and what the field must be. The key
         // carries the first. Naming the type the value could not become carries the second — a
         // message that only says the value is invalid tells the caller nothing they can act on.
         var said = string.Join(" ", failing.Value.EnumerateArray().Select(message => message.GetString()));
@@ -113,7 +113,7 @@ public sealed class OrdersEndpointTests
         host.Repository.DidNotReceive().Add(Arg.Any<Order>());
     }
 
-    /// <summary>AC-08 in the words of the contract: every refused product, each with its own reason.</summary>
+    /// <summary>The refusal in the words of the contract: every refused product, each with its own reason.</summary>
     /// <returns>The running test.</returns>
     [Test]
     public async Task A_placement_with_products_that_cannot_be_ordered_answers_409_listing_each()
@@ -234,7 +234,7 @@ public sealed class OrdersEndpointTests
         string path,
         int expected)
     {
-        // AC-14. With no scheme an inherited [Authorize] would raise instead of answering. A 404
+        // With no scheme, an inherited [Authorize] would raise instead of answering. A 404
         // here must be the module's own (it carries a code); a routing miss carries no body.
         await using var host = await OrdersApiHost.StartAsync(withAuthenticationScheme: false);
         var request = new HttpRequestMessage(new HttpMethod(method), path);

@@ -1,17 +1,15 @@
 ---
 status: Accepted
-owner: "Eugene Potashkin"
 reviewers: []
 updated_at: "2026-11-27"
 feature_size: "XL"
-ticket: ""
 ---
 
 # 0002 — Organize the system as a modular monolith with per-module layers
 
 - **Status:** Accepted
 - **Date:** 2026-11-27
-- **Deciders:** Eugene Potashkin
+- **Deciders:** Project owner
 
 ## Context
 
@@ -60,6 +58,4 @@ precisely because the seams are already drawn.
 
 ## Links
 
-- Idea brief: [[../idea-brief.md]]
-- Architecture map: [[../architecture-map.md]]
-- Related ADR: [[0004-module-owned-migrations]]
+- Related ADR: [ADR-0004](./0004-module-owned-migrations.md)

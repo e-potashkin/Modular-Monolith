@@ -1,17 +1,15 @@
 ---
 status: Accepted
-owner: "Eugene Potashkin"
 reviewers: []
 updated_at: "2026-12-22"
 feature_size: "XL"
-ticket: ""
 ---
 
 # 0006 — Stop on the first target, continue after one has succeeded
 
 - **Status:** Accepted
 - **Date:** 2026-11-27
-- **Deciders:** Eugene Potashkin
+- **Deciders:** Project owner
 - **Amended:** 2026-12-22. The `core` schema is gone, so the first target is now the first module, by
   declared order and then by name. The policy is unchanged. One consequence is new: if that module
   fails, the pass stops and no other module migrates. Where this record names `core`, read "the
@@ -99,6 +97,4 @@ not a diagnosis.
 
 ## Links
 
-- Idea brief: [[../idea-brief.md]]
-- Architecture map: [[../architecture-map.md]]
-- Related ADR: [[0004-module-owned-migrations]], [[0011-tenancy-is-not-part-of-the-skeleton]]
+- Related ADR: [ADR-0004](./0004-module-owned-migrations.md), [ADR-0011](./0011-tenancy-is-not-part-of-the-skeleton.md)

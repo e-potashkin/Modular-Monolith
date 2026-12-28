@@ -1,19 +1,17 @@
 ---
 status: Accepted
-owner: "Eugene Potashkin"
 reviewers: []
 updated_at: "2026-12-22"
 feature_size: "XL"
-ticket: ""
 ---
 
 # 0005 — Pin MediatR and MassTransit below their commercial lines
 
 - **Status:** Accepted
 - **Date:** 2026-11-27
-- **Deciders:** Eugene Potashkin
+- **Deciders:** Project owner
 - **Amended:** 2026-12-22. The skeleton no longer references MassTransit or RabbitMQ, because
-  service-to-service messaging left the roadmap. The decision now covers MediatR only. The text below
+  it dropped service-to-service messaging. The decision now covers MediatR only. The text below
   is the original record.
 
 ## Context
@@ -77,8 +75,3 @@ is needed at all.
   to the SharedKernel rather than spread across module code.
 - Central package management means the pinned versions are declared in one file, where a version
   range can enforce the ceiling.
-
-## Links
-
-- Idea brief: [[../idea-brief.md]]
-- Architecture map: [[../architecture-map.md]]

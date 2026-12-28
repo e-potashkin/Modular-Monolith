@@ -48,7 +48,7 @@ public sealed class ProductTests
         await Assert.That(raised.OccurredOn).IsEqualTo(Now);
     }
 
-    /// <summary>AC-04b: discontinued is final, and the refused move raises nothing.</summary>
+    /// <summary>Discontinued is final, and the refused move raises nothing.</summary>
     /// <returns>The running test.</returns>
     [Test]
     public async Task Discontinuing_a_discontinued_product_is_refused_and_changes_nothing()

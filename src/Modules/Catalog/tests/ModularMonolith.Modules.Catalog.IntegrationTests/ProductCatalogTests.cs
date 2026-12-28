@@ -6,7 +6,7 @@ using ModularMonolith.SharedKernel.TestUtilities;
 
 namespace ModularMonolith.Modules.Catalog.IntegrationTests;
 
-/// <summary>AC-08: the service contract another module asks, resolved the way that module resolves it.</summary>
+/// <summary>The service contract another module asks, resolved the way that module resolves it.</summary>
 [NotInParallel(nameof(CatalogDatabase))]
 public sealed class ProductCatalogTests
 {

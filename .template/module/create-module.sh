@@ -4,7 +4,7 @@
 # Exit codes: 0 created, 2 the name broke a rule, 3 the name collided with an existing module,
 # 4 something failed and the checkout was restored, 5 something failed and the rollback could not
 # finish, so the checkout needs restoring by hand.
-# Exits 2 and 3 happen before anything is written. See docs/features/module-generator/contracts/cli.md.
+# Exits 2 and 3 happen before anything is written.
 # -E (errtrace) matters: without it bash does not run an ERR trap for a command that fails inside
 # a shell function, and every step below runs inside one. The trap installed in main would be a
 # safety net that never catches anything.

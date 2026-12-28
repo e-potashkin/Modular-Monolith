@@ -49,7 +49,7 @@ public sealed class PlaceOrderTests
         await Assert.That(catalog.Questions).IsEmpty();
     }
 
-    /// <summary>AC-08: the Catalog is asked once about all the products, and each line keeps its price.</summary>
+    /// <summary>The Catalog is asked once about all the products, and each line keeps its price.</summary>
     /// <param name="cancellationToken">Observed throughout.</param>
     /// <returns>The running test.</returns>
     [Test]

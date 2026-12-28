@@ -5,7 +5,7 @@ using ModularMonolith.SharedKernel.Api.Modules;
 
 namespace ModularMonolith.SharedKernel.Tests.Modules;
 
-/// <summary>AC-10: a host that finds no module refuses to serve, but the migration pass is exempt.</summary>
+/// <summary>A host that finds no module refuses to serve, but the migration pass is exempt.</summary>
 public sealed class ModuleGuardTests
 {
     private static readonly IConfiguration Configuration = new ConfigurationBuilder().Build();

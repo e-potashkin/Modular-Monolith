@@ -26,7 +26,7 @@ The folders inside each project are fixed. See [`.claude/rules/csharp.md`](../..
 | `POST /api/v1/orders/{id}/cancel` | Cancels an open order |
 
 The full contract is
-[`openapi.yaml`](../../../docs/features/example-modules-catalog-orders/contracts/openapi.yaml).
+[`openapi.yaml`](../../../docs/api/openapi.yaml).
 The request and response types live in `shared/ModularMonolith.Contracts/Orders/`.
 
 **Every endpoint is open to any caller, by a recorded decision.** The skeleton chooses no

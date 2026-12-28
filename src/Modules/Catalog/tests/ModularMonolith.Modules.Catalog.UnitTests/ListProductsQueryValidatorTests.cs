@@ -2,7 +2,7 @@ using ModularMonolith.Modules.Catalog.Application.Queries.ListProducts;
 
 namespace ModularMonolith.Modules.Catalog.UnitTests;
 
-/// <summary>AC-05b: the bounds of a page, on both sides.</summary>
+/// <summary>The bounds of a page, on both sides.</summary>
 public sealed class ListProductsQueryValidatorTests
 {
     [Test]

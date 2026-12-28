@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verifies AC-17: a module the generator emits is exactly the template with its symbols substituted,
+# Verifies that a module the generator emits is exactly the template with its symbols substituted,
 # so a correction made to the generated output was made in the generator too.
 #
 # Generates a throwaway module with create-module.sh into a scratch copy of the repository, then
@@ -75,13 +75,13 @@ done < <(find "$EXPECTED" -depth -mindepth 1 -print0)
 step "Diff the substituted template against the generated src/Modules/$MODULE"
 diff -r --exclude=bin --exclude=obj --exclude=Migrations \
   "$EXPECTED/src/Modules/$MODULE" "$W/src/Modules/$MODULE" \
-  || fail "generated src/Modules/$MODULE differs from the template. Fix the generator, not only the module (AC-17)."
+  || fail "generated src/Modules/$MODULE differs from the template. Fix the generator, not only the module."
 echo "    ok: identical to the template's output"
 
 step "Diff the module's folder in the shared wire contract"
 diff -r --exclude=bin --exclude=obj \
   "$EXPECTED/shared/ModularMonolith.Contracts/$MODULE" "$W/shared/ModularMonolith.Contracts/$MODULE" \
-  || fail "generated shared/ModularMonolith.Contracts/$MODULE differs from the template (AC-17)."
+  || fail "generated shared/ModularMonolith.Contracts/$MODULE differs from the template."
 echo "    ok: identical to the template's output"
 
 echo "verify-parity.sh PASSED"

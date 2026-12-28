@@ -2,7 +2,7 @@ using ModularMonolith.Modules.Catalog.Application.Commands.AddProduct;
 
 namespace ModularMonolith.Modules.Catalog.UnitTests;
 
-/// <summary>AC-02: each bound of a new product, on both sides.</summary>
+/// <summary>Each bound of a new product, on both sides.</summary>
 public sealed class AddProductCommandValidatorTests
 {
     [Test]

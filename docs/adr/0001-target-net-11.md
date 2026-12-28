@@ -1,17 +1,15 @@
 ---
 status: Accepted
-owner: "Eugene Potashkin"
 reviewers: []
 updated_at: "2026-11-27"
 feature_size: "XL"
-ticket: ""
 ---
 
 # 0001 — Target .NET 11
 
 - **Status:** Accepted
 - **Date:** 2026-11-27
-- **Deciders:** Eugene Potashkin
+- **Deciders:** Project owner
 
 ## Context
 
@@ -54,8 +52,3 @@ have added conditional-compilation noise to a skeleton meant to teach.
 
 **Neutral**
 - Moving to .NET 12 later is a routine target-framework change, not a rewrite.
-
-## Links
-
-- Idea brief: [[../idea-brief.md]]
-- Architecture map: [[../architecture-map.md]]

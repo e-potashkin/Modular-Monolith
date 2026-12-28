@@ -38,7 +38,7 @@ P="ModularMonolith.Modules.$NAME"
 echo "==> Build the generated module through its own solution filter"
 (cd "$COPY" && dotnet build "solution-filters/$NAME.slnf" --configuration Release)
 
-# The filter excludes the host by design (AC-14), so the filter build cannot show that the host
+# The filter excludes the host by design, so the filter build cannot show that the host
 # still compiles with the new module. Build the whole solution for that.
 echo "==> Build the whole solution, host included"
 (cd "$COPY" && dotnet build ModularMonolith.slnx --configuration Release)

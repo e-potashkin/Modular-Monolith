@@ -1,24 +1,21 @@
 ---
 status: Accepted
-owner: "Eugene Potashkin"
 reviewers: []
 updated_at: "2026-11-27"
-ticket: ""
 ---
 
 # 0011 — Tenancy is not part of the skeleton
 
 - **Status:** Accepted
 - **Date:** 2026-11-27
-- **Deciders:** Eugene Potashkin
+- **Deciders:** Project owner
 - **Supersedes:** [ADR-0003](./0003-database-per-tenant.md), [ADR-0007](./0007-per-tenant-data-source-not-context-pooling.md)
 
 ## Context
 
-The skeleton carried multi-tenancy from its scaffold stage, and roadmap step 2 built it out in
+The skeleton carried multi-tenancy from its first scaffold and then built it out in
 full: a tenant registry, per-request tenant resolution, a connection pool per tenant, a per-tenant
-background runner, and an isolation test against real databases. That work is complete and green,
-on the branch `feature/tenant-aware-persistence`.
+background runner, and an isolation test against real databases. That work was complete and passing before it was removed.
 
 Two things then came to light.
 
@@ -29,8 +26,7 @@ module inside one database. Only ABP and Finbuckle.MultiTenant address tenancy, 
 *libraries a service adopts*, not templates a service is stamped from.
 
 **How tenancy actually reaches the services this template is modelled on.** It arrives as a
-package. The production service that informed this design references a multi-tenancy library and
-implements a resolver against it; it does not carry a copy of the machinery. That is the decisive
+package. A service references a multi-tenancy library and implements a resolver against it; it does not carry a copy of the machinery. That is the decisive
 fact: a template that copies tenancy into every new service produces exactly the duplication a
 package exists to prevent, and a fix to the isolation boundary then has to be re-applied by hand in
 every service stamped from it.
@@ -60,7 +56,7 @@ Measured at the point of the decision, tenancy was 49 of the 80 files in the Sha
 ## Decision outcome
 
 **Chosen: Option 1.** The skeleton is modules, boundaries, migrations, conventions, tests and CI.
-Tenancy comes back as a package when a project needs it, built from the branch.
+Tenancy comes back as a package when a project needs it.
 
 Option 2 was taken first and reversed the same day. Naming the assumption does not fix the
 duplication, and it leaves the registry-ownership problem in place. Option 3 is the right
@@ -82,11 +78,11 @@ the premise no longer stands and the conclusion falls with it.
 - The migration pass has one subject, so its failure policy is simpler to state and to test.
 
 **Negative**
-- A project that needs tenancy has work to do that the skeleton used to have done. The branch is
-  the reference, and the ADRs behind it (the middleware seam, the one registration call, the
-  per-tenant runner, the derived database name, modelling tenancy as a domain) remain the record of
-  why each piece is shaped as it is.
-- Until that package exists, a multi-tenant project starts by reading a branch.
+- A project that needs tenancy has work to do that the skeleton used to have done. The ADRs of the removed implementation remain the record of why each piece is shaped as it is:
+  the middleware seam ([ADR-0008](./0008-establish-the-tenant-in-middleware.md)), the one registration call
+  ([ADR-0009](./0009-one-registration-call-per-module-context.md)) and the per-tenant runner
+  ([ADR-0010](./0010-per-tenant-runner-for-background-work.md)).
+- Until that package exists, a multi-tenant project builds tenancy itself.
 
 **Neutral**
 - ADR-0004 (module-owned migrations, each context's history table in its own schema) and ADR-0006
@@ -97,7 +93,6 @@ the premise no longer stands and the conclusion falls with it.
 
 ## Links
 
-- The implementation, preserved: branch `feature/tenant-aware-persistence`
-- Field survey: `docs/features/tenant-aware-persistence/_review/review-2026-11-27.md` on that branch
-- Superseded: [[0003-database-per-tenant]]
-- Unaffected: [[0004-module-owned-migrations]], [[0006-migration-failure-policy]]
+
+- Superseded: [ADR-0003](./0003-database-per-tenant.md), [ADR-0007](./0007-per-tenant-data-source-not-context-pooling.md)
+- Unaffected: [ADR-0004](./0004-module-owned-migrations.md), [ADR-0006](./0006-migration-failure-policy.md)
