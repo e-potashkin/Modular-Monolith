@@ -46,7 +46,7 @@ partial class OrdersDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("ModularMonolith.Modules.Orders.Domain.Entities.Order", b =>
             {
-                b.OwnsMany("ModularMonolith.Modules.Orders.Domain.Entities.OrderLine", "Lines", b1 =>
+                b.OwnsMany("ModularMonolith.Modules.Orders.Domain.ValueObjects.OrderLine", "Lines", b1 =>
                     {
                         b1.Property<Guid>("OrderId")
                             .HasColumnType("uuid");

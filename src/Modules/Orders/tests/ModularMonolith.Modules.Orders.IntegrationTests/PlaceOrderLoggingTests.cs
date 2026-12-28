@@ -1,4 +1,5 @@
 using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Domain.ValueObjects;
 using ModularMonolith.SharedKernel.Application.Messaging;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;
@@ -10,8 +11,8 @@ namespace ModularMonolith.Modules.Orders.IntegrationTests;
 [NotInParallel(nameof(OrdersDatabase))]
 public sealed class PlaceOrderLoggingTests
 {
-    private static readonly OrderLine First = new(Guid.Parse("33333333-cccc-4ccc-8ccc-000000000001"), 8731, FakeProductCatalog.Price);
-    private static readonly OrderLine Second = new(Guid.Parse("33333333-cccc-4ccc-8ccc-000000000002"), 4219, FakeProductCatalog.Price);
+    private static readonly OrderLine First = OrderLine.Create(Guid.Parse("33333333-cccc-4ccc-8ccc-000000000001"), Quantity.Create(8731).Value, FakeProductAvailabilityService.Price).Value;
+    private static readonly OrderLine Second = OrderLine.Create(Guid.Parse("33333333-cccc-4ccc-8ccc-000000000002"), Quantity.Create(4219).Value, FakeProductAvailabilityService.Price).Value;
 
     [Before(Test)]
     public async Task ResetAsync(CancellationToken cancellationToken) =>

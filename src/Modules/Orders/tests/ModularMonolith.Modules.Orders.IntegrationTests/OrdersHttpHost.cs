@@ -45,7 +45,7 @@ internal sealed class OrdersHttpHost : IAsyncDisposable
 
         builder.Services.AddSharedApplication(typeof(PlaceOrderCommand).Assembly);
         builder.Services.AddModules(builder.Configuration, typeof(OrdersModule).Assembly);
-        builder.Services.AddSingleton<IProductCatalog>(new FakeProductCatalog());
+        builder.Services.AddSingleton<IProductAvailabilityService>(new FakeProductAvailabilityService());
         builder.Services.AddAuthorization();
 
         var app = builder.Build();

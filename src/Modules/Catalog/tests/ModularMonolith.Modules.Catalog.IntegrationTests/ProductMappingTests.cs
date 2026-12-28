@@ -34,7 +34,7 @@ public sealed class ProductMappingTests
     public async Task A_product_reads_back_as_it_was_stored(CancellationToken cancellationToken)
     {
         CatalogDatabase.SkipIfUnavailable();
-        var product = Product.Add("Product 0001", 19.990001m, DateTimeOffset.UtcNow);
+        var product = Product.Add("Product 0001", 19.990001m, DateTimeOffset.UtcNow).Value;
         product.Discontinue(DateTimeOffset.UtcNow);
 
         await using (var writing = CatalogDatabase.NewContext())
@@ -47,8 +47,8 @@ public sealed class ProductMappingTests
         var stored = await reading.Set<Product>().SingleAsync(cancellationToken);
 
         await Assert.That(stored.Id).IsEqualTo(product.Id);
-        await Assert.That(stored.Name).IsEqualTo("Product 0001");
-        await Assert.That(stored.Price).IsEqualTo(19.990001m);
+        await Assert.That(stored.Name.Value).IsEqualTo("Product 0001");
+        await Assert.That(stored.Price.Value).IsEqualTo(19.990001m);
         await Assert.That(stored.Status).IsEqualTo(ProductStatus.Discontinued);
     }
 }

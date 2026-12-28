@@ -40,7 +40,7 @@ deploy/                                the home server deployment: compose file,
    boundary suite lets a sibling module reference it. `shared/ModularMonolith.Contracts` is the
    **public wire contract** its HTTP callers bind to, one folder per module, and it is the only
    project that ships as a package. A module's presentation layer uses its own folder there and no
-   other module's. Nothing enforces that last rule yet — see the note below.
+   other module's. An architecture test enforces it.
 6. **No cross-schema foreign keys.** Referential integrity between modules is the application's job.
 7. **A shared entity mapped by more than one context** is excluded from all but the owning
    context's migrations with `ExcludeFromMigrations`.
@@ -59,9 +59,29 @@ number 7 is retired and not reused. `SampleMarkerTests.cs` adds R6 over `src/` a
 still carries the generator's sample marker. They stopped being vacuous when the first module
 landed, and each one also has a test that fails against a deliberately broken fixture.
 
-Two more classes in that suite have no rule number. `ModuleShapeTests` checks that no command
-handler has a base class, and that an aggregate has one factory, no public constructor and no public
-setter. `RetiredTermsTests` fails when the code, the template or a rule file mentions machinery this
+`ModuleOwnershipTests.cs` checks what a module owns. Each rule runs once per folder under
+`src/Modules/`, so a new module is checked without an edit, and a folder that discovery does not see
+fails:
+
+- **R2, further** (rule 8). A module's domain references only the runtime, `ErrorOr` and
+  `SharedKernel.Domain`, so not another module's `Contracts` either. It reads no clock, file,
+  network, console, random number or environment: the moment of a change is a parameter.
+- **R9** (rules 1, 4, 6 and 7). A module's context maps no table or view of another module. A table
+  outside its schema that no module owns is excluded with `ExcludeFromMigrations`. No foreign key
+  leaves the schema.
+- **R10** (rule 5). A module's presentation layer uses only its own folder of
+  `shared/ModularMonolith.Contracts`, and no other layer uses the wire contract at all.
+- **R11** (rule 4). No SQL text of a module names another module's schema. The check reads string
+  literals, so it does not see a schema name put into the text at run time.
+
+Four more classes in that suite have no rule number. `ModuleShapeTests` checks that no command
+handler has a base class, and that an aggregate has one factory that returns `ErrorOr<T>`, no public
+constructor and no public setter. It also checks that a value object is a sealed class with no public constructor, no public
+setter and one factory that returns `ErrorOr<T>`. `ModuleDocumentTests` checks that each module
+has a README, that the README names only types and members that exist, and that the context map in the
+root `README.md` shows exactly the dependencies between modules. It does not read fenced blocks.
+`IgnoredResultTests` compiles each module's source and fails when a statement drops an `ErrorOr` without
+`_ =`. The compiled code does not show that difference. `RetiredTermsTests` fails when the code, the template or a rule file mentions machinery this
 repository removed.
 
 Rules 1 and 2 gained checks with the module generator, outside the architecture suite. Rule 1 is
@@ -78,9 +98,7 @@ command and the README rather than in the generator.
 
 Rule 3 is also no longer only a measurement: that script applies and reverts against a real server.
 
-Rules 6 and 7 remain conventions that nothing checks, as does the second half of rule 5: a module's
-presentation layer could use another module's folder in the shared wire contract and no test would
-complain. A rule nothing checks is a rule that erodes.
+A rule nothing checks is a rule that erodes, so a new rule arrives with its check.
 
 ## Catalog and Orders are the worked examples, not samples
 
@@ -93,16 +111,17 @@ author replaces the samples.** That is the rule working. The generator's own CI 
 this suite, but the repository's build does, so a change that commits a generated module stays red
 until its samples are replaced.
 
-Six conventions are worked through rather than described. `ModuleShapeTests` fails when a row names
+Seven conventions are worked through rather than described. `ModuleShapeTests` fails when a row names
 a type or member that does not exist. Copy these:
 
 | Convention | Where |
 |---|---|
-| A factory that builds a valid aggregate and checks nothing | `Product.Add` and `Order.Place` |
+| A factory that refuses a wrong aggregate, with every reason | `Product.Add`, returned by `AddProductCommandHandler`, and `Order.Place`, returned by `PlaceOrderCommandHandler` |
 | A transition method whose refusal the handler returns | `Product.Discontinue`, returned by `DiscontinueProductCommandHandler` |
+| A value object that cannot hold a wrong value | `Quantity.Create`, called by `PlaceOrderCommandHandler` and `PlaceOrderCommandValidator`, and `ProductName.Create`, called by `Product.Add` and `AddProductCommandValidator` |
 | An aggregate owning a child collection | `Order.Lines`, mapped as an owned collection in `OrderConfiguration` |
 | A domain event reaching a handler | `PublishProductDiscontinuedHandler` in the Catalog, which publishes `ProductDiscontinuedModuleEvent` |
-| A service contract call | `IProductCatalog`, called by `PlaceOrderCommandHandler` |
+| A service contract call | `IProductAvailabilityService`, called by `PlaceOrderCommandHandler` and `ConfirmOrderCommandHandler` |
 | A module event reaching another module | `ProductDiscontinuedModuleEventHandler` in Orders |
 
 A command handler holds its whole use case in one method: load, change, save once. It has no base
@@ -118,8 +137,8 @@ the short rule set; those carry the reasoning. Where the two disagree, this file
 file is the thing to correct.
 
 
-- **Where a file goes.** Every module groups its layers the same way: `Domain/{Entities,Events,
-  Errors}`, `Application/{Commands,Queries}/<UseCase>/` with `Common/` for what a use case shares,
+- **Where a file goes.** Every module groups its layers the same way: `Domain/{Entities,ValueObjects,
+  Events,Errors}`, `Application/{Commands,Queries}/<UseCase>/` with `Common/` for what a use case shares,
   `Infrastructure/Persistence/`, `Api/Controllers/V<n>/`. The folder path is the namespace. One
   folder per use case, named for the use case. The error catalog is Domain, not Application. A
   folder appears when it holds something, not in advance. Detail and reasoning:

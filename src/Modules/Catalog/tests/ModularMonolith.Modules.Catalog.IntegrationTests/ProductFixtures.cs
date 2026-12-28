@@ -13,7 +13,7 @@ internal static class ProductFixtures
     /// <returns>The product, with no event waiting.</returns>
     public static Product Active(string name = "Product 0001", decimal price = 19.99m)
     {
-        var product = Product.Add(name, price, Now);
+        var product = Product.Add(name, price, Now).Value;
         product.ClearDomainEvents();
         return product;
     }

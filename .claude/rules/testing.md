@@ -56,8 +56,22 @@ R6 over `src/` and `shared/` as a whole:
    `.template/module/content/` still carries its own.
 7. **R8** The modules' `Contracts` dependencies form no cycle. The number 7 is retired and not reused.
 
+`ModuleOwnershipTests` checks what a module owns. Each rule is one test case per folder under
+`src/Modules/`, and a folder that discovery does not see fails:
+
+1. **R2, further** A module's domain references only the runtime, `ErrorOr` and `SharedKernel.Domain`,
+   and reads no clock, file, network, console, random number or environment.
+2. **R9** A module's context maps no table or view of another module, excludes a shared table from its
+   migrations, and has no foreign key that leaves its schema.
+3. **R10** Only a module's presentation layer uses the wire contract, and only its own folder there.
+4. **R11** No SQL text of a module names another module's schema.
+
 `ModuleShapeTests` checks the shape a module author copies: no command handler has a base class, and
-an aggregate has one factory, no public constructor and no public setter. `RetiredTermsTests`
+an aggregate has one factory that returns `ErrorOr<T>`, no public constructor and no public setter. A value object is a sealed
+class with no public constructor, no public setter and one factory that returns `ErrorOr<T>`. `ModuleDocumentTests`
+checks that each module's README names only types and members that exist, and that the context map in the root
+`README.md` shows exactly the dependencies between modules. `IgnoredResultTests` reads
+each module's source and flags an `ErrorOr` that a statement drops without `_ =`. `RetiredTermsTests`
 searches the code, the template and the rule files for machinery this repository removed.
 
 Each has a test that fails against a deliberately broken fixture, so the rule is proven to bite rather than passing vacuously. **Add a convention, add its test in the same change.** An architecture violation fails the build; it never warns, because a warning is a future violation.

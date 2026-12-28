@@ -2,6 +2,7 @@ using ErrorOr;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Errors;
 using ModularMonolith.Modules.Orders.Domain.Events;
+using ModularMonolith.Modules.Orders.Domain.ValueObjects;
 
 namespace ModularMonolith.Modules.Orders.UnitTests;
 
@@ -19,7 +20,7 @@ public sealed class OrderLifecycleTests
     {
         var order = OrderIn(OrderStatus.Placed);
 
-        var result = order.Confirm(MovedOn);
+        var result = order.Confirm([], MovedOn);
 
         await Assert.That(result.IsError).IsFalse();
         await Assert.That(order.Status).IsEqualTo(OrderStatus.Confirmed);
@@ -51,11 +52,40 @@ public sealed class OrderLifecycleTests
     {
         var order = OrderIn(from);
 
-        ErrorOr<Success> result = confirm ? order.Confirm(MovedOn) : order.Cancel(MovedOn);
+        ErrorOr<Success> result = confirm ? order.Confirm([], MovedOn) : order.Cancel(MovedOn);
 
         await Assert.That(result.FirstError).IsEqualTo(OrderErrors.StateTransitionNotAllowed);
         await Assert.That(order.Status).IsEqualTo(from);
         await Assert.That(order.DomainEvents).IsEmpty();
+    }
+
+    [Test]
+    public async Task Confirming_names_every_product_that_can_no_longer_be_ordered_and_changes_nothing()
+    {
+        var order = OrderIn(OrderStatus.Placed);
+        RefusedProduct[] refused =
+        [
+            new(Guid.CreateVersion7(), RefusalReason.Discontinued),
+            new(Guid.CreateVersion7(), RefusalReason.NotHeld),
+        ];
+
+        var result = order.Confirm(refused, MovedOn);
+
+        await Assert.That(result.IsError).IsTrue();
+        await Assert.That(result.FirstError.Code).IsEqualTo(OrderErrors.ProductsCannotBeOrdered.Code);
+        await Assert.That((IEnumerable<RefusedProduct>)result.FirstError.Metadata!["products"]).IsEquivalentTo(refused);
+        await Assert.That(order.Status).IsEqualTo(OrderStatus.Placed);
+        await Assert.That(order.DomainEvents).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_final_order_refuses_with_its_status_before_its_products()
+    {
+        var order = OrderIn(OrderStatus.Cancelled);
+
+        var result = order.Confirm([new RefusedProduct(Guid.CreateVersion7(), RefusalReason.Discontinued)], MovedOn);
+
+        await Assert.That(result.FirstError).IsEqualTo(OrderErrors.StateTransitionNotAllowed);
     }
 
     [Test]
@@ -68,10 +98,10 @@ public sealed class OrderLifecycleTests
 
     private static Order OrderIn(OrderStatus status)
     {
-        var order = Order.Place([new OrderLine(Guid.CreateVersion7(), 1, FakeProductCatalog.Price)], PlacedOn);
+        var order = Order.Place([OrderLine.Create(Guid.CreateVersion7(), Quantity.Create(1).Value, FakeProductAvailabilityService.Price).Value], [], PlacedOn).Value;
         if (status == OrderStatus.Confirmed)
         {
-            order.Confirm(PlacedOn);
+            order.Confirm([], PlacedOn);
         }
         else if (status == OrderStatus.Cancelled)
         {

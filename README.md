@@ -122,6 +122,16 @@ flowchart LR
     linkStyle default stroke:#8B949E,stroke-width:1.5px
 ```
 
+### Context map
+
+Each module is a bounded context: its words mean one thing inside it. The upstream module offers contracts and does not know who uses them. The downstream module turns the answers into its own words before its domain sees them.
+
+| Downstream | Upstream | How |
+|---|---|---|
+| Orders | Catalog | Asks `IProductAvailabilityService` when it places and confirms an order. Handles `ProductDiscontinuedModuleEvent` |
+
+A test fails when a row is missing, or when the modules no longer depend on each other.
+
 ### The rules
 
 1. A module owns its schema, and no schema is shared.
@@ -129,7 +139,7 @@ flowchart LR
 3. A module never reads another module's tables.
 4. No foreign keys across schemas.
 
-[AGENTS.md](AGENTS.md) lists every rule, what checks it, and which rules nothing checks.
+[AGENTS.md](AGENTS.md) lists every rule and what checks it.
 
 <details>
 <summary><b>What is left out, and why</b></summary>

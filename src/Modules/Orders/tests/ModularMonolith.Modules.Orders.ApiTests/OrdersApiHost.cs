@@ -25,7 +25,7 @@ internal sealed class OrdersApiHost : IAsyncDisposable
 {
     private readonly WebApplication _app;
 
-    private OrdersApiHost(WebApplication app, HttpClient client, IRepository<Order> repository, IUnitOfWork unitOfWork, FakeProductCatalog catalog)
+    private OrdersApiHost(WebApplication app, HttpClient client, IRepository<Order> repository, IUnitOfWork unitOfWork, FakeProductAvailabilityService catalog)
     {
         _app = app;
         Client = client;
@@ -44,7 +44,7 @@ internal sealed class OrdersApiHost : IAsyncDisposable
     public IUnitOfWork UnitOfWork { get; }
 
     /// <summary>The Catalog the placement handler asks.</summary>
-    public FakeProductCatalog Catalog { get; }
+    public FakeProductAvailabilityService Catalog { get; }
 
     /// <summary>Starts the module in memory.</summary>
     /// <param name="withAuthenticationScheme">
@@ -72,8 +72,8 @@ internal sealed class OrdersApiHost : IAsyncDisposable
         builder.Services.AddScoped(_ => repository);
         var unitOfWork = Substitute.For<IUnitOfWork>();
         builder.Services.AddScoped(_ => unitOfWork);
-        var catalog = new FakeProductCatalog();
-        builder.Services.AddSingleton<IProductCatalog>(catalog);
+        var catalog = new FakeProductAvailabilityService();
+        builder.Services.AddSingleton<IProductAvailabilityService>(catalog);
         builder.Services.AddApi();
         builder.Services.AddControllers()
             .AddApplicationPart(typeof(OrdersController).Assembly)

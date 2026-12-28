@@ -9,6 +9,7 @@ using ModularMonolith.Modules.Orders.Application;
 using ModularMonolith.Modules.Orders.Application.Commands.PlaceOrder;
 using ModularMonolith.Modules.Orders.Domain.Entities;
 using ModularMonolith.Modules.Orders.Domain.Events;
+using ModularMonolith.Modules.Orders.Domain.ValueObjects;
 using ModularMonolith.Modules.Orders.Infrastructure;
 using ModularMonolith.SharedKernel.Application;
 using ModularMonolith.SharedKernel.Application.Messaging;
@@ -28,7 +29,7 @@ internal sealed class PlaceOrderHarness : IAsyncDisposable
 
     private readonly ServiceProvider _provider;
 
-    private PlaceOrderHarness(ServiceProvider provider, PlacedProbe probe, LogCapture logs, FakeProductCatalog catalog)
+    private PlaceOrderHarness(ServiceProvider provider, PlacedProbe probe, LogCapture logs, FakeProductAvailabilityService catalog)
     {
         _provider = provider;
         Probe = probe;
@@ -40,7 +41,7 @@ internal sealed class PlaceOrderHarness : IAsyncDisposable
 
     public LogCapture Logs { get; }
 
-    public FakeProductCatalog Catalog { get; }
+    public FakeProductAvailabilityService Catalog { get; }
 
     public static PlaceOrderHarness Create(Action<IServiceCollection>? configure = null)
     {
@@ -53,12 +54,12 @@ internal sealed class PlaceOrderHarness : IAsyncDisposable
 
         var probe = new PlacedProbe();
         var logs = new LogCapture();
-        var catalog = new FakeProductCatalog();
+        var catalog = new FakeProductAvailabilityService();
 
         var services = new ServiceCollection()
             .AddSingleton<IConfiguration>(configuration)
             .AddSingleton(probe)
-            .AddSingleton<IProductCatalog>(catalog)
+            .AddSingleton<IProductAvailabilityService>(catalog)
             .AddSingleton<TimeProvider>(new FixedTimeProvider(Now))
             .AddLogging(builder => builder.SetMinimumLevel(LogLevel.Trace).AddProvider(logs))
             .AddSharedApplication(typeof(PlaceOrderCommand).Assembly)
@@ -88,7 +89,7 @@ internal sealed class PlaceOrderHarness : IAsyncDisposable
     {
         await using var scope = _provider.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<ISender>()
-            .Send(new PlaceOrderCommand([.. lines.Select(line => new PlaceOrderLine(line.ProductId, line.Quantity))]), cancellationToken);
+            .Send(new PlaceOrderCommand([.. lines.Select(line => new PlaceOrderLine(line.ProductId, line.Quantity.Value))]), cancellationToken);
     }
 
     public AsyncServiceScope CreateScope() => _provider.CreateAsyncScope();

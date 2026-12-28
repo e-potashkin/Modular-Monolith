@@ -20,7 +20,8 @@ paths:
 - Name the table explicitly with `ToTable(...)`. Left implicit, EF uses the CLR type name and you get `Order` where the design says `orders`.
 - Table names are snake_case plural, column names PascalCase, matching `orders.order_lines`. That is EF Core's default with no naming convention configured, and the repository already works this way.
 - Every string property gets `HasMaxLength(...)`. An unbounded `text` column is a deliberate decision.
-- Map a value object with `OwnsOne(...)` and explicit `HasColumnName`; use `.ToJson()` only for genuinely nested, flexible data.
+- Map a value object of one value with `HasConversion(...)`, as `OrderConfiguration` maps `Quantity` and `ProductConfiguration` maps `ProductName`: the column keeps its plain type. Refuse a stored value that the value object refuses.
+- Map a value object of several values with `OwnsOne(...)` and explicit `HasColumnName`; use `.ToJson()` only for genuinely nested, flexible data.
 - A natural unique business key becomes a unique index or alternate key, enforced by the database rather than only by a validator.
 - A configuration is unit-testable with no database: `new ModelBuilder()`, `Configure(...)`, then assert on the metadata. The generated module does exactly this.
 

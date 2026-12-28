@@ -4,12 +4,12 @@ using ModularMonolith.Modules.Catalog.Domain.Entities;
 
 namespace ModularMonolith.Modules.Catalog.Application.Services;
 
-/// <summary>Answers other modules about products, with one untracked query for the whole set.</summary>
+/// <summary>Tells other modules which products are available, with one untracked query for the whole set.</summary>
 /// <param name="repository">Supplies the untracked queryable.</param>
-public sealed class ProductCatalogReader(IRepository<Product> repository) : IProductCatalog
+public sealed class ProductAvailabilityService(IRepository<Product> repository) : IProductAvailabilityService
 {
     /// <inheritdoc />
-    public async Task<IReadOnlyList<ProductVerdict>> GetVerdictsAsync(
+    public async Task<IReadOnlyList<ProductAvailability>> CheckAsync(
         IReadOnlyCollection<Guid> productIds,
         CancellationToken cancellationToken)
     {
@@ -18,18 +18,18 @@ public sealed class ProductCatalogReader(IRepository<Product> repository) : IPro
             .Select(product => new { product.Id, product.Price, product.Status })
             .ToDictionaryAsync(product => product.Id, cancellationToken);
 
-        return [.. productIds.Select(VerdictOn)];
+        return [.. productIds.Select(AvailabilityOf)];
 
-        ProductVerdict VerdictOn(Guid productId)
+        ProductAvailability AvailabilityOf(Guid productId)
         {
             if (!held.TryGetValue(productId, out var product))
             {
-                return new ProductVerdict.NotHeld(productId);
+                return new ProductAvailability.NotHeld(productId);
             }
 
             return product.Status == ProductStatus.Active
-                ? new ProductVerdict.CanBeOrdered(productId, product.Price)
-                : new ProductVerdict.Discontinued(productId);
+                ? new ProductAvailability.Available(productId, product.Price.Value)
+                : new ProductAvailability.Discontinued(productId);
         }
     }
 }

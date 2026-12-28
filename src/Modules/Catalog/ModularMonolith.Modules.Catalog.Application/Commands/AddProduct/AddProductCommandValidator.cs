@@ -1,22 +1,21 @@
 using FluentValidation;
-using ModularMonolith.Modules.Catalog.Domain.Entities;
+using ModularMonolith.Modules.Catalog.Domain.ValueObjects;
 
 namespace ModularMonolith.Modules.Catalog.Application.Commands.AddProduct;
 
-/// <summary>Checks the shape of a new product before the handler runs, and reports every failure in one pass.</summary>
+/// <summary>
+/// Checks a new product before the handler runs, and reports every failure in one pass.
+/// <see cref="ProductName"/> and <see cref="Price"/> hold the rules and the messages.
+/// </summary>
 public sealed class AddProductCommandValidator : AbstractValidator<AddProductCommand>
 {
     /// <summary>Declares the rules.</summary>
     public AddProductCommandValidator()
     {
-        RuleFor(command => command.Name)
-            .Must(name => !string.IsNullOrWhiteSpace(name) && name.Length <= Product.NameMaxLength)
-            .WithMessage($"A product name is 1 to {Product.NameMaxLength} characters.")
-            .Must(name => name is null || !name.Contains('\0', StringComparison.Ordinal))
-            .WithMessage("A product name must not contain a NUL character.");
+        RuleFor(command => command.Name).Custom((name, context) =>
+            ProductName.Create(name).ErrorsOrEmptyList.ForEach(error => context.AddFailure(error.Description)));
 
-        RuleFor(command => command.Price)
-            .GreaterThanOrEqualTo(0)
-            .WithMessage("A price must not be negative.");
+        RuleFor(command => command.Price).Custom((price, context) =>
+            Price.Create(price).ErrorsOrEmptyList.ForEach(error => context.AddFailure(error.Description)));
     }
 }

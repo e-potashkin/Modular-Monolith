@@ -21,12 +21,18 @@ groma:
     - scanner: csharp
       file: src/Modules/Catalog/ModularMonolith.Modules.Catalog.Domain/Events/ProductDiscontinued.cs
       symbol: ProductDiscontinued
+    - scanner: csharp
+      file: src/Modules/Catalog/ModularMonolith.Modules.Catalog.Domain/ValueObjects/Price.cs
+      symbol: Price
+    - scanner: csharp
+      file: src/Modules/Catalog/ModularMonolith.Modules.Catalog.Domain/ValueObjects/ProductName.cs
+      symbol: ProductName
   color: orange
   icon: inventory
 description: Holds a product's state and the rule for discontinuing it.
 ---
 
-A product is active or discontinued, and only an active one can be discontinued. The aggregate returns a refusal instead of throwing, and raises a domain event for each change. It also owns the module's error catalog.
+A product is active or discontinued, and only an active one can be discontinued. Its name and its price are value objects, which cannot hold a wrong value. The aggregate returns a refusal instead of throwing, and raises a domain event for each change. It also owns the module's error catalog.
 
 ## Relationships
 

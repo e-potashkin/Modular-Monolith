@@ -31,8 +31,8 @@ public sealed class AddProductTests
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Created);
         var stored = (await StoredAsync(cancellationToken)).Single();
         await Assert.That(stored.Id).IsEqualTo(body!.Id);
-        await Assert.That(stored.Name).IsEqualTo("Product 0001");
-        await Assert.That(stored.Price).IsEqualTo(19.99m);
+        await Assert.That(stored.Name.Value).IsEqualTo("Product 0001");
+        await Assert.That(stored.Price.Value).IsEqualTo(19.99m);
         await Assert.That(stored.Status).IsEqualTo(ProductStatus.Active);
     }
 

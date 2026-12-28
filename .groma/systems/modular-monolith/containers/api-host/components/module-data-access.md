@@ -17,6 +17,9 @@ groma:
       symbol: DesignTimeConnection
     - scanner: csharp
       file: src/SharedKernel/ModularMonolith.SharedKernel.Application/Persistence/Persistence.cs
+    - scanner: csharp
+      file: src/SharedKernel/ModularMonolith.SharedKernel.Application/Persistence/DatabaseErrors.cs
+      symbol: DatabaseErrors
   technology: EF Core and Npgsql
   color: blue
   icon: database

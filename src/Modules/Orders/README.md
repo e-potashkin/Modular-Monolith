@@ -1,32 +1,75 @@
 # Orders module
 
-**This is a worked example, not a sample.** The Orders module takes orders for the products of the
-[Catalog module](../Catalog/README.md). It shows an aggregate with a child collection, and both ways
-one module reaches another.
+Orders is the bounded context that records what a customer orders, and whether the order goes ahead.
+It does not decide which products exist, what they cost or whether they are still sold. The
+[Catalog](../Catalog/README.md) decides that, and Orders asks.
+
+**This is a worked example, not a sample.** Copy its shape into a module of your own.
+
+## The language
+
+These words mean the same in the code, the API and this file.
+
+| Term | Meaning | In the code |
+|---|---|---|
+| Order | What a customer asked for, at the prices of that moment | `Order`, the aggregate root |
+| Order line | One product of an order, with its quantity and its price | `OrderLine`, a value object that the order owns |
+| Quantity | How many units of one product, from 1 to 10000 | `Quantity`, a value object |
+| Placed | The order is recorded and waits for a decision. This is what **open** means | `OrderStatus.Placed` |
+| Confirmed | The order goes ahead. Final | `OrderStatus.Confirmed` |
+| Cancelled | The order does not go ahead. Final | `OrderStatus.Cancelled` |
+| Refused product | A product that cannot be ordered, with the reason: the Catalog does not hold it, or has discontinued it | `RefusedProduct` and `RefusalReason` |
+
+A product is not a term of this context. Orders keeps only its identifier and the price it had.
+
+## The aggregate
+
+`Order` is the only aggregate. It owns its lines: nothing loads, stores or changes a line without its
+order. An order moves once.
 
 ```
-src/Modules/Orders/
-  ModularMonolith.Modules.Orders.Domain          the order, its lines, its events, the error catalog
-  ModularMonolith.Modules.Orders.Application     commands, queries, handlers, validators
-  ModularMonolith.Modules.Orders.Infrastructure  the DbContext, its configuration, migrations
-  ModularMonolith.Modules.Orders.Api             the module class and the controllers
-  ModularMonolith.Modules.Orders.Contracts       what other modules may use — nothing yet
-  tests/                                         this module's tests
+Order.Place ─▶ Placed ─┬─ Order.Confirm ─▶ Confirmed
+                       └─ Order.Cancel  ─▶ Cancelled
 ```
 
-The folders inside each project are fixed. See [`.claude/rules/csharp.md`](../../../.claude/rules/csharp.md).
-
-## Endpoints
-
-| Method and path | What it does |
+| Rule | Held by |
 |---|---|
-| `POST /api/v1/orders` | Places an order |
-| `GET /api/v1/orders/{id}` | Reads one order |
-| `POST /api/v1/orders/{id}/confirm` | Confirms an open order |
-| `POST /api/v1/orders/{id}/cancel` | Cancels an open order |
+| Only an open order can be confirmed or cancelled | `Order.Confirm` and `Order.Cancel` |
+| An order with a refused product cannot be placed or confirmed | `Order.Place` and `Order.Confirm` |
+| An order has 1 to 100 lines, and names a product once | `Order.Place` |
+| A quantity is from 1 to 10000 | `Quantity.Create` |
+| A line has a price that is not negative | `OrderLine.Create` |
+| A line keeps the price of the placement | `OrderLine`, which cannot change |
+
+An order that exists is right, whichever path built it. `Order.Place` returns the order, or every reason
+why it cannot exist. A refused move returns the reason, changes nothing and raises nothing. No rule
+throws.
+
+`PlaceOrderCommandValidator` checks the lines and the quantities too, before the Catalog is asked. It
+serves the caller, who reads every failure at once. Its limits and messages are the domain's, and the
+order does not depend on it.
+
+The aggregate raises one domain event for each change: `OrderPlaced`, `OrderConfirmed` and
+`OrderCancelled`. No use case needs them yet, so no handler exists. The Catalog shows a domain event
+that reaches one.
+
+## The use cases
+
+| Use case | Request | Steps |
+|---|---|---|
+| Place an order | `POST /api/v1/orders` | Ask the Catalog, price the lines, `Order.Place`, save |
+| Confirm an order | `POST /api/v1/orders/{id}/confirm` | Load, ask the Catalog again, `Order.Confirm`, save |
+| Cancel an order | `POST /api/v1/orders/{id}/cancel` | Load, `Order.Cancel`, save |
+| Read an order | `GET /api/v1/orders/{id}` | Read only the columns of the answer, without the aggregate |
+| React to a discontinued product | none: a module event starts it | Load the open orders with the product, `Order.Cancel` each one, save once |
+
+- Confirming asks again because a product can be discontinued after the placement. It does not change
+  the price.
+- When the Catalog refuses a product, the answer names every refused product with its reason. A
+  confirm that is refused leaves the order open, and the caller can still cancel it.
+- Cancelling never asks the Catalog.
 
 The running service describes its requests and answers at `/swagger`.
-The request and response types live in `shared/ModularMonolith.Contracts/Orders/`.
 
 **Every endpoint is open to any caller, by a recorded decision.** The skeleton chooses no
 authentication scheme, and an example nobody can call teaches nothing. Do not deploy this module
@@ -34,34 +77,43 @@ where a caller you do not trust can reach it: anyone who can reach it can read, 
 any order. The skeleton's closed default is unchanged for every other controller. See
 [`.claude/rules/security.md`](../../../.claude/rules/security.md).
 
-## The conventions worked through here
+## The relation to the Catalog
 
-| Convention | Where |
-|---|---|
-| A factory that builds a valid aggregate and checks nothing | `Order.Place` |
-| A transition method whose refusal the handler returns | `Order.Confirm` and `Order.Cancel`, returned by their command handlers |
-| An aggregate owning a child collection | `Order.Lines`, mapped with `OwnsMany` in `OrderConfiguration` |
-| A service contract call | `IProductCatalog`, called by `PlaceOrderCommandHandler` |
-| A module event reaching another module | `ProductDiscontinuedModuleEventHandler` in `Events/` |
-
-The two crossings:
+The Catalog is upstream and Orders is downstream. Orders uses the Catalog's `Contracts` project and
+nothing else of it. The Catalog does not know that Orders exists. The
+[context map](../../../README.md#context-map) shows every such relation.
 
 ```
-Orders asks, and waits:    PlaceOrderCommandHandler ─▶ IProductCatalog ─▶ one verdict per product
-Orders hears, later:       ProductDiscontinuedModuleEvent ─▶ ProductDiscontinuedModuleEventHandler
-                                                              └─▶ cancels every open order that
-                                                                  carries the product, in one save
+          Catalog (upstream)                                Orders (downstream)
+
+IProductAvailabilityService ◀── asks, and waits ─ PlaceOrderCommandHandler
+                                                  ConfirmOrderCommandHandler
+
+ProductDiscontinuedModuleEvent ── heard later ──▶ ProductDiscontinuedModuleEventHandler
 ```
 
-- Each order line keeps the price the Catalog gave when the order was placed. A stored order never
-  asks for the price again.
-- If one product is refused, the whole order is refused. The answer names every refused product with
-  its own reason.
-- Orders depends on the Catalog's `Contracts` project only. The Catalog knows nothing about Orders.
+The domain of Orders names no type of the Catalog. The command handlers turn a
+`ProductAvailability` into a `RefusedProduct` or a price before the domain sees it. `Order.Place`
+and `Order.Confirm` receive the refused products, and decide.
 
-The order raises `OrderPlaced`, `OrderConfirmed` and `OrderCancelled`. This module registers no
-handler for them, because none of its use cases needs one. The Catalog shows a domain event that
-reaches a handler.
+Orders offers nothing to other modules, so its own `Contracts` project is empty. The types its HTTP
+callers use are a different contract. They live in `shared/ModularMonolith.Contracts/Orders/`.
+`OrdersController` turns a status and a refusal reason into the words of that contract.
+
+## Where the code is
+
+```
+src/Modules/Orders/
+  ModularMonolith.Modules.Orders.Domain          the aggregate, the value objects, the events, the errors
+  ModularMonolith.Modules.Orders.Application     one folder per use case, and the reaction in Events/
+  ModularMonolith.Modules.Orders.Infrastructure  the DbContext, the mapping, the migrations
+  ModularMonolith.Modules.Orders.Api             the module class and the controller
+  ModularMonolith.Modules.Orders.Contracts       empty: no other module uses Orders
+  tests/                                         this module's tests
+```
+
+The folders inside each project are fixed. See [`.claude/rules/csharp.md`](../../../.claude/rules/csharp.md).
+The reasons behind the shape are in [`.claude/rules/system-design.md`](../../../.claude/rules/system-design.md).
 
 ## What this example accepts, and a real service must not copy
 
@@ -72,10 +124,10 @@ reaches a handler.
    succeed. The last write wins, and both events are raised.
 3. **A module event can be lost.** The event bus is in memory. An event still waiting when the process
    stops is never delivered, and a reaction that fails is logged and not retried. The open orders for
-   that product then stay open.
-4. **An order can stay open for a discontinued product.** An order that is placed or confirmed while
-   its product is being discontinued can miss the reaction. Confirming does not ask the Catalog again,
-   and nothing sweeps afterwards.
+   that product then stay open. They cannot be confirmed, because confirming asks the Catalog again.
+4. **An order can stay open for a discontinued product.** An order that is placed while its product is
+   being discontinued can miss the reaction. Nothing sweeps afterwards. A confirm that gets the
+   Catalog's answer just before the product is discontinued still succeeds.
 5. **The reaction reads every open order for the product at once.** The number has no limit. A service
    with many open orders per product must work in batches.
 

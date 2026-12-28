@@ -5,9 +5,8 @@ using ModularMonolith.Modules.Orders.Domain.Errors;
 namespace ModularMonolith.Modules.Orders.Application.Commands.CancelOrder;
 
 /// <summary>
-/// Cancels the order: load it, move it, save once.
-/// <see cref="ConfirmOrder.ConfirmOrderCommandHandler"/> repeats these steps on purpose, so each handler
-/// reads top to bottom with no base class to open.
+/// Cancels the order: load it, move it, save once. It does not ask the Catalog: an order can be
+/// cancelled whatever happened to its products.
 /// </summary>
 /// <param name="repository">Reads and stores the aggregate.</param>
 /// <param name="unitOfWork">Commits the change and dispatches the raised events.</param>

@@ -5,8 +5,8 @@ using ModularMonolith.Modules.ModuleName.Domain.Entities;
 namespace ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;
 
 /// <summary>
-/// Places the aggregate: build it through the factory, store it, save once. It does not validate:
-/// the validation behaviour already did.
+/// Places the aggregate: build it through the factory, store it, save once. The factory refuses a wrong
+/// aggregate, and the handler returns its reasons.
 /// </summary>
 /// <param name="repository">Stores the aggregate.</param>
 /// <param name="unitOfWork">Commits the change and dispatches the raised events.</param>
@@ -21,10 +21,14 @@ public sealed class PlaceEntityNameCommandHandler(
     public async Task<ErrorOr<Guid>> Handle(PlaceEntityNameCommand request, CancellationToken cancellationToken)
     {
         var aggregate = EntityName.Place(request.Name, timeProvider.GetUtcNow());
+        if (aggregate.IsError)
+        {
+            return aggregate.Errors;
+        }
 
-        repository.Add(aggregate);
+        repository.Add(aggregate.Value);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return aggregate.Id;
+        return aggregate.Value.Id;
     }
 }
