@@ -1,6 +1,7 @@
 // SAMPLE: delete this file when you build your own module.
 using ModularMonolith.Modules.ModuleName.Domain.Errors;
 using ModularMonolith.Modules.ModuleName.Domain.Events;
+using ModularMonolith.Modules.ModuleName.Domain.ValueObjects;
 
 namespace ModularMonolith.Modules.ModuleName.Domain.Entities;
 
@@ -10,10 +11,7 @@ namespace ModularMonolith.Modules.ModuleName.Domain.Entities;
 /// </summary>
 public sealed class EntityName : AggregateRoot
 {
-    /// <summary>The longest name the module accepts.</summary>
-    public const int NameMaxLength = 64;
-
-    private EntityName(string name, DateTimeOffset placedOn)
+    private EntityName(EntityNameName name, DateTimeOffset placedOn)
     {
         Name = name;
         PlacedOn = placedOn;
@@ -22,11 +20,11 @@ public sealed class EntityName : AggregateRoot
     // Required by EF Core when it materialises a stored row.
     private EntityName()
     {
-        Name = string.Empty;
+        Name = null!;
     }
 
     /// <summary>The item's name. Two items may share one.</summary>
-    public string Name { get; private set; }
+    public EntityNameName Name { get; private set; }
 
     /// <summary>When the item was placed, in UTC.</summary>
     public DateTimeOffset PlacedOn { get; private set; }
@@ -38,28 +36,18 @@ public sealed class EntityName : AggregateRoot
     /// Creates the aggregate and records that it was placed, or says every reason why it cannot exist.
     /// The command's validator tells a caller the same reasons earlier; this guards every other path.
     /// </summary>
-    /// <param name="name">The item's name: 1 to <see cref="NameMaxLength"/> characters, not blank.</param>
+    /// <param name="name">The item's name: see <see cref="EntityNameName.Create"/>.</param>
     /// <param name="placedOn">When the item was placed.</param>
     /// <returns>The new aggregate, carrying an <see cref="EntityNamePlaced"/> event, or the reasons it is refused.</returns>
     public static ErrorOr<EntityName> Place(string name, DateTimeOffset placedOn)
     {
-        List<Error> errors = [];
-        if (string.IsNullOrWhiteSpace(name) || name.Length > NameMaxLength)
+        var checkedName = EntityNameName.Create(name);
+        if (checkedName.IsError)
         {
-            errors.Add(EntityNameErrors.NameOutOfRange);
+            return checkedName.Errors;
         }
 
-        if (name is not null && name.Contains('\0', StringComparison.Ordinal))
-        {
-            errors.Add(EntityNameErrors.NameHoldsNul);
-        }
-
-        if (errors.Count > 0)
-        {
-            return errors;
-        }
-
-        var aggregate = new EntityName(name!, placedOn);
+        var aggregate = new EntityName(checkedName.Value, placedOn);
 
         // The unit of work dispatches this after it commits; see DomainEventDispatchInterceptor.
         aggregate.Raise(new EntityNamePlaced(aggregate.Id, placedOn));

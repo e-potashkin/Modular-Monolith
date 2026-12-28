@@ -18,7 +18,7 @@ namespace ModularMonolith.Modules.Orders.IntegrationTests;
 [NotInParallel(nameof(OrdersDatabase))]
 public sealed class DomainEventDispatchAfterRealCommitTests
 {
-    private static readonly OrderLine Line = new(Guid.Parse("22222222-bbbb-4bbb-8bbb-000000000001"), Quantity.Create(3).Value, FakeProductAvailabilityService.Price);
+    private static readonly OrderLine Line = OrderLine.Create(Guid.Parse("22222222-bbbb-4bbb-8bbb-000000000001"), Quantity.Create(3).Value, FakeProductAvailabilityService.Price).Value;
 
     [Before(Test)]
     public async Task ResetAsync(CancellationToken cancellationToken) =>

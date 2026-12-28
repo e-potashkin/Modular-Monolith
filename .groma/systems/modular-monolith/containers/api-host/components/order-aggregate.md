@@ -10,9 +10,6 @@ groma:
       file: src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Entities/Order.cs
       symbol: Order
     - scanner: csharp
-      file: src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Entities/OrderLine.cs
-      symbol: OrderLine
-    - scanner: csharp
       file: src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Entities/OrderStatus.cs
       symbol: OrderStatus
     - scanner: csharp
@@ -30,6 +27,9 @@ groma:
     - scanner: csharp
       file: src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/Events/OrderPlaced.cs
       symbol: OrderPlaced
+    - scanner: csharp
+      file: src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/ValueObjects/OrderLine.cs
+      symbol: OrderLine
     - scanner: csharp
       file: src/Modules/Orders/ModularMonolith.Modules.Orders.Domain/ValueObjects/Quantity.cs
       symbol: Quantity

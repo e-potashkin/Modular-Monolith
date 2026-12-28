@@ -128,7 +128,7 @@ public sealed class GetOrderQueryTests
     {
         OrdersDatabase.SkipIfUnavailable();
         await using var harness = PlaceOrderHarness.Create();
-        var lines = Enumerable.Range(1, 100).Select(n => new OrderLine(Guid.CreateVersion7(), Quantity.Create(n).Value, FakeProductAvailabilityService.Price)).ToArray();
+        var lines = Enumerable.Range(1, 100).Select(n => OrderLine.Create(Guid.CreateVersion7(), Quantity.Create(n).Value, FakeProductAvailabilityService.Price).Value).ToArray();
         var order = Order.Place(lines, [], Earlier).Value;
         await StoreAsync(order, cancellationToken);
 

@@ -25,8 +25,8 @@ public sealed class OrdersEndpointTests
 
     private static readonly OrderLine[] SeedLines =
     [
-        new(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000001"), Quantity.Create(3).Value, FakeProductAvailabilityService.Price),
-        new(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000002"), Quantity.Create(1).Value, FakeProductAvailabilityService.Price),
+        OrderLine.Create(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000001"), Quantity.Create(3).Value, FakeProductAvailabilityService.Price).Value,
+        OrderLine.Create(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000002"), Quantity.Create(1).Value, FakeProductAvailabilityService.Price).Value,
     ];
 
     [Test]

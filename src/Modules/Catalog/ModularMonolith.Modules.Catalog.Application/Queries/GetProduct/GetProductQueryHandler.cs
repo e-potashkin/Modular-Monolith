@@ -15,7 +15,7 @@ public sealed class GetProductQueryHandler(IRepository<Product> repository)
     {
         var product = await repository.GetQueryable()
             .Where(product => product.Id == request.ProductId)
-            .Select(product => new ProductDetails(product.Id, product.Name, product.Price, product.Status))
+            .Select(product => new ProductDetails(product.Id, product.Name.Value, product.Price.Value, product.Status))
             .FirstOrDefaultAsync(cancellationToken);
 
         if (product is null)

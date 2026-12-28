@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Domain.ValueObjects;
 using ModularMonolith.Modules.Orders.Infrastructure.Persistence;
 
 namespace ModularMonolith.Modules.Orders.IntegrationTests;

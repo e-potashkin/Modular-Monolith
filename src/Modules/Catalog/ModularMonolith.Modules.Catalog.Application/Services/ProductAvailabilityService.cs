@@ -28,7 +28,7 @@ public sealed class ProductAvailabilityService(IRepository<Product> repository) 
             }
 
             return product.Status == ProductStatus.Active
-                ? new ProductAvailability.Available(productId, product.Price)
+                ? new ProductAvailability.Available(productId, product.Price.Value)
                 : new ProductAvailability.Discontinued(productId);
         }
     }

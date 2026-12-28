@@ -84,7 +84,7 @@ public sealed class DeleteProductTests
         await DeleteAsync(host, product.Id, cancellationToken);
 
         var response = await host.Client.PostAsJsonAsync(
-            "api/v1/products", new AddProductRequest(product.Name, 1m), cancellationToken);
+            "api/v1/products", new AddProductRequest(product.Name.Value, 1m), cancellationToken);
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Created);
     }

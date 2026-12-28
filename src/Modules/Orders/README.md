@@ -13,7 +13,7 @@ These words mean the same in the code, the API and this file.
 | Term | Meaning | In the code |
 |---|---|---|
 | Order | What a customer asked for, at the prices of that moment | `Order`, the aggregate root |
-| Order line | One product of an order, with its quantity and its price | `OrderLine`, part of the order |
+| Order line | One product of an order, with its quantity and its price | `OrderLine`, a value object that the order owns |
 | Quantity | How many units of one product, from 1 to 10000 | `Quantity`, a value object |
 | Placed | The order is recorded and waits for a decision. This is what **open** means | `OrderStatus.Placed` |
 | Confirmed | The order goes ahead. Final | `OrderStatus.Confirmed` |
@@ -38,6 +38,7 @@ Order.Place ─▶ Placed ─┬─ Order.Confirm ─▶ Confirmed
 | An order with a refused product cannot be placed or confirmed | `Order.Place` and `Order.Confirm` |
 | An order has 1 to 100 lines, and names a product once | `Order.Place` |
 | A quantity is from 1 to 10000 | `Quantity.Create` |
+| A line has a price that is not negative | `OrderLine.Create` |
 | A line keeps the price of the placement | `OrderLine`, which cannot change |
 
 An order that exists is right, whichever path built it. `Order.Place` returns the order, or every reason
@@ -79,7 +80,8 @@ any order. The skeleton's closed default is unchanged for every other controller
 ## The relation to the Catalog
 
 The Catalog is upstream and Orders is downstream. Orders uses the Catalog's `Contracts` project and
-nothing else of it. The Catalog does not know that Orders exists.
+nothing else of it. The Catalog does not know that Orders exists. The
+[context map](../../../README.md#context-map) shows every such relation.
 
 ```
           Catalog (upstream)                                Orders (downstream)
@@ -101,7 +103,7 @@ callers use are a different contract. They live in `shared/ModularMonolith.Contr
 
 ```
 src/Modules/Orders/
-  ModularMonolith.Modules.Orders.Domain          the aggregate, the value object, the events, the errors
+  ModularMonolith.Modules.Orders.Domain          the aggregate, the value objects, the events, the errors
   ModularMonolith.Modules.Orders.Application     one folder per use case, and the reaction in Events/
   ModularMonolith.Modules.Orders.Infrastructure  the DbContext, the mapping, the migrations
   ModularMonolith.Modules.Orders.Api             the module class and the controller

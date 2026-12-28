@@ -56,7 +56,7 @@ public sealed class PlaceEntityNameEndToEndTests
         var stored = await reading.Set<EntityName>().SingleAsync(cancellationToken);
 
         await Assert.That(stored.Id).IsEqualTo(body!.Id);
-        await Assert.That(stored.Name).IsEqualTo("item-1");
+        await Assert.That(stored.Name.Value).IsEqualTo("item-1");
     }
 
     /// <summary>

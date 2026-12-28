@@ -68,7 +68,9 @@ R6 over `src/` and `shared/` as a whole:
 
 `ModuleShapeTests` checks the shape a module author copies: no command handler has a base class, and
 an aggregate has one factory that returns `ErrorOr<T>`, no public constructor and no public setter. A value object is a sealed
-class with no public constructor, no public setter and one factory that returns `ErrorOr<T>`. `RetiredTermsTests`
+class with no public constructor, no public setter and one factory that returns `ErrorOr<T>`. `ModuleDocumentTests`
+checks that each module's README names only types and members that exist, and that the context map in the root
+`README.md` shows exactly the dependencies between modules. `RetiredTermsTests`
 searches the code, the template and the rule files for machinery this repository removed.
 
 Each has a test that fails against a deliberately broken fixture, so the rule is proven to bite rather than passing vacuously. **Add a convention, add its test in the same change.** An architecture violation fails the build; it never warns, because a warning is a future violation.

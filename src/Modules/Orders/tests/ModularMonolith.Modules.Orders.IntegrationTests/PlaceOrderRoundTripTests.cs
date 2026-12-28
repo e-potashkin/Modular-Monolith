@@ -48,7 +48,7 @@ public sealed class PlaceOrderRoundTripTests
         var counter = new RoundTripCounter();
         await using var harness = PlaceOrderHarness.Create(CountingOptions<OrdersDbContext>.Register(counter));
         var lines = Enumerable.Range(1, 10)
-            .Select(index => new OrderLine(Guid.CreateVersion7(), Quantity.Create(index).Value, FakeProductAvailabilityService.Price))
+            .Select(index => OrderLine.Create(Guid.CreateVersion7(), Quantity.Create(index).Value, FakeProductAvailabilityService.Price).Value)
             .ToArray();
 
         counter.Reset();

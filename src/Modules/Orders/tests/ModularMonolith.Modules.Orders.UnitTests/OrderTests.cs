@@ -14,7 +14,7 @@ public sealed class OrderTests
     [Test]
     public async Task Placing_records_an_open_order_with_its_priced_lines_and_the_moment()
     {
-        var lines = new[] { new OrderLine(Guid.CreateVersion7(), Quantity.Create(2).Value, 19.99m), new OrderLine(Guid.CreateVersion7(), Quantity.Create(5).Value, 0m) };
+        var lines = new[] { OrderLine.Create(Guid.CreateVersion7(), Quantity.Create(2).Value, 19.99m).Value, OrderLine.Create(Guid.CreateVersion7(), Quantity.Create(5).Value, 0m).Value };
 
         var order = Order.Place(lines, [], PlacedOn).Value;
 
@@ -27,7 +27,7 @@ public sealed class OrderTests
     [Test]
     public async Task Placing_raises_one_event_with_the_identifier_the_moment_and_the_lines()
     {
-        var lines = new[] { new OrderLine(Guid.CreateVersion7(), Quantity.Create(3).Value, 19.99m) };
+        var lines = new[] { OrderLine.Create(Guid.CreateVersion7(), Quantity.Create(3).Value, 19.99m).Value };
 
         var order = Order.Place(lines, [], PlacedOn).Value;
 
@@ -83,5 +83,5 @@ public sealed class OrderTests
     private static List<Error> Reasons(IReadOnlyCollection<OrderLine> lines) => Order.Place(lines, [], PlacedOn).ErrorsOrEmptyList;
 
     private static OrderLine[] Lines(int count) =>
-        [.. Enumerable.Range(0, count).Select(_ => new OrderLine(Guid.CreateVersion7(), Quantity.Create(1).Value, 5m))];
+        [.. Enumerable.Range(0, count).Select(_ => OrderLine.Create(Guid.CreateVersion7(), Quantity.Create(1).Value, 5m).Value)];
 }

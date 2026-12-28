@@ -1,5 +1,5 @@
 // SAMPLE: delete this file when you build your own module.
-using ModularMonolith.Modules.ModuleName.Domain.Entities;
+using ModularMonolith.Modules.ModuleName.Domain.ValueObjects;
 
 namespace ModularMonolith.Modules.ModuleName.Domain.Errors;
 
@@ -14,7 +14,7 @@ public static class EntityNameErrors
     /// <summary>The name is blank or too long.</summary>
     public static Error NameOutOfRange { get; } = Error.Validation(
         code: "ModuleName.NameOutOfRange",
-        description: $"A name is 1 to {EntityName.NameMaxLength} characters.");
+        description: $"A name is 1 to {EntityNameName.MaxLength} characters.");
 
     /// <summary>The name holds a character that PostgreSQL cannot store.</summary>
     public static Error NameHoldsNul { get; } = Error.Validation(

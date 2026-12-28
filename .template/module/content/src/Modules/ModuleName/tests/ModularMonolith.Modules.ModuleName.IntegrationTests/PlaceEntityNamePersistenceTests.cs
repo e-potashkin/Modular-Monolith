@@ -1,4 +1,5 @@
 // SAMPLE: delete this file when you build your own module.
+using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using ModularMonolith.Modules.ModuleName.Application.Commands.PlaceEntityName;
 using ModularMonolith.Modules.ModuleName.Domain.Entities;
@@ -42,7 +43,7 @@ public sealed class PlaceEntityNamePersistenceTests
 
         await Assert.That(result.IsError).IsFalse();
         await Assert.That(stored.Id).IsEqualTo(result.Value);
-        await Assert.That(stored.Name).IsEqualTo("item-1");
+        await Assert.That(stored.Name.Value).IsEqualTo("item-1");
         await Assert.That(stored.PlacedOn.ToUnixTimeMilliseconds())
             .IsBetween(before.ToUnixTimeMilliseconds(), DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
     }
@@ -82,12 +83,15 @@ public sealed class PlaceEntityNamePersistenceTests
         ModuleNameDatabase.SkipIfUnavailable();
 
         await using var context = ModuleNameDatabase.NewContext();
-        var aggregate = EntityName.Place("item-1", DateTimeOffset.UtcNow).Value;
+        var tooLong = new string('x', 65);
 
-        // The factory refuses such a name, so the test puts it past the aggregate.
-        context.Add(aggregate).Property(item => item.Name).CurrentValue = new string('x', 65);
-
-        await Assert.That(async () => await context.SaveChangesAsync(cancellationToken))
-            .Throws<DbUpdateException>();
+        // No such name can be built in the domain, so the test writes the row past it.
+        await Assert.That(async () => await context.Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO modulename."EntityTableName" ("Id", "Name", "PlacedOn", "IsClosed")
+                VALUES ({Guid.CreateVersion7()}, {tooLong}, {DateTimeOffset.UtcNow}, FALSE)
+                """,
+                cancellationToken))
+            .Throws<DbException>();
     }
 }

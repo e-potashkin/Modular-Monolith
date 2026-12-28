@@ -31,7 +31,7 @@ public sealed class PlaceOrderTests
         var stored = repository.Added.Single();
         await Assert.That(result.Value).IsEqualTo(stored.Id);
         await Assert.That(stored.Id.Version).IsEqualTo(7);
-        await Assert.That(stored.Lines).IsEquivalentTo([new OrderLine(OneLine[0].ProductId, Quantity.Create(1).Value, FakeProductAvailabilityService.Price)]);
+        await Assert.That(stored.Lines).IsEquivalentTo([OrderLine.Create(OneLine[0].ProductId, Quantity.Create(1).Value, FakeProductAvailabilityService.Price).Value]);
         await Assert.That(stored.PlacedOn).IsEqualTo(Now);
         await Assert.That(unitOfWork.Saves).IsEqualTo(1);
     }
@@ -66,9 +66,25 @@ public sealed class PlaceOrderTests
         await Assert.That(catalog.Questions.Single()).IsEquivalentTo(lines.Select(line => line.ProductId));
         await Assert.That(repository.Added.Single().Lines).IsEquivalentTo(
         [
-            new OrderLine(lines[0].ProductId, Quantity.Create(2).Value, 19.99m),
-            new OrderLine(lines[1].ProductId, Quantity.Create(5).Value, 5m),
+            OrderLine.Create(lines[0].ProductId, Quantity.Create(2).Value, 19.99m).Value,
+            OrderLine.Create(lines[1].ProductId, Quantity.Create(5).Value, 5m).Value,
         ]);
+    }
+
+    /// <summary>A price that no line can hold is the Catalog's fault, so the request fails and nothing is stored.</summary>
+    /// <param name="cancellationToken">Observed throughout.</param>
+    /// <returns>The running test.</returns>
+    [Test]
+    public async Task A_negative_price_from_the_catalog_fails_the_request_and_stores_nothing(CancellationToken cancellationToken)
+    {
+        var (sender, repository, unitOfWork, catalog) = Build();
+        catalog.Answer(new ProductAvailability.Available(OneLine[0].ProductId, -1m));
+
+        ErrorOr<Guid> result = await sender.Send(new PlaceOrderCommand(OneLine), cancellationToken);
+
+        await Assert.That(result.Errors).IsEquivalentTo([OrderErrors.LinePriceNegative]);
+        await Assert.That(repository.Added).IsEmpty();
+        await Assert.That(unitOfWork.Saves).IsEqualTo(0);
     }
 
     [Test]

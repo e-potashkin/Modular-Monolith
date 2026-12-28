@@ -47,8 +47,8 @@ public sealed class ProductMappingTests
         var stored = await reading.Set<Product>().SingleAsync(cancellationToken);
 
         await Assert.That(stored.Id).IsEqualTo(product.Id);
-        await Assert.That(stored.Name).IsEqualTo("Product 0001");
-        await Assert.That(stored.Price).IsEqualTo(19.990001m);
+        await Assert.That(stored.Name.Value).IsEqualTo("Product 0001");
+        await Assert.That(stored.Price.Value).IsEqualTo(19.990001m);
         await Assert.That(stored.Status).IsEqualTo(ProductStatus.Discontinued);
     }
 }

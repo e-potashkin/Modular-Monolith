@@ -54,6 +54,9 @@ groma:
     - scanner: csharp
       file: .template/module/content/src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Infrastructure/Persistence/ModuleNameDbContextFactory.cs
       symbol: ModuleNameDbContextFactory
+    - scanner: csharp
+      file: .template/module/content/src/Modules/ModuleName/ModularMonolith.Modules.ModuleName.Domain/ValueObjects/EntityNameName.cs
+      symbol: EntityNameName
   technology: .NET project template
   color: pink
   icon: blueprint

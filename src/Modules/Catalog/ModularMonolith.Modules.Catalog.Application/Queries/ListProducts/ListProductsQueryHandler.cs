@@ -27,7 +27,7 @@ public sealed class ListProductsQueryHandler(IRepository<Product> repository)
             .ThenBy(product => product.Id)
             .Skip((int)skipped)
             .Take(request.PageSize)
-            .Select(product => new ProductDetails(product.Id, product.Name, product.Price, product.Status))
+            .Select(product => new ProductDetails(product.Id, product.Name.Value, product.Price.Value, product.Status))
             .ToListAsync(cancellationToken);
 
         return new ProductPage(items, total);

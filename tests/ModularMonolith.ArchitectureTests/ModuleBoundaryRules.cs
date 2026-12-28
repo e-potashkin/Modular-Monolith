@@ -97,15 +97,8 @@ public static class ModuleBoundaryRules
     public static IReadOnlyList<string> CheckContractCycles(
         IReadOnlyDictionary<string, IReadOnlyCollection<string>> dependenciesByProject)
     {
-        ArgumentNullException.ThrowIfNull(dependenciesByProject);
-
-        var arrows = dependenciesByProject
-            .SelectMany(project => project.Value, (project, dependency) => (Project: project.Key, Dependency: dependency))
-            .Where(arrow => ModuleOf(arrow.Project) is { } from
-                && ModuleOf(arrow.Dependency) is { } to
-                && from != to
-                && LayerOf(arrow.Dependency) == "Contracts")
-            .ToLookup(arrow => ModuleOf(arrow.Project)!, arrow => ModuleOf(arrow.Dependency)!, StringComparer.Ordinal);
+        var arrows = ContractArrows(dependenciesByProject)
+            .ToLookup(arrow => arrow.Downstream, arrow => arrow.Upstream, StringComparer.Ordinal);
 
         // A cycle is reported once, from its first module in ordinal order: the search from a module
         // never visits an earlier one.
@@ -116,6 +109,26 @@ public static class ModuleBoundaryRules
                 .Select(start => PathBackTo(start, start, arrows, []))
                 .OfType<string>()
                 .Select(path => $"{ContractCycleRule}: {path}. Use a module event for one direction.")
+        ];
+    }
+
+    /// <summary>Which module uses the <c>Contracts</c> of which other module, each pair once.</summary>
+    /// <param name="dependenciesByProject">Project name to the names of the projects it references.</param>
+    /// <returns>The pairs. The upstream module owns the contracts, and the downstream module uses them.</returns>
+    public static IReadOnlyList<(string Downstream, string Upstream)> ContractArrows(
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>> dependenciesByProject)
+    {
+        ArgumentNullException.ThrowIfNull(dependenciesByProject);
+
+        return [
+            .. dependenciesByProject
+                .SelectMany(project => project.Value, (project, dependency) => (Project: project.Key, Dependency: dependency))
+                .Where(arrow => ModuleOf(arrow.Project) is { } from
+                    && ModuleOf(arrow.Dependency) is { } to
+                    && from != to
+                    && LayerOf(arrow.Dependency) == "Contracts")
+                .Select(arrow => (ModuleOf(arrow.Project)!, ModuleOf(arrow.Dependency)!))
+                .Distinct()
         ];
     }
 

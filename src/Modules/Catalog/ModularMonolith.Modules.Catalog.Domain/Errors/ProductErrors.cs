@@ -1,4 +1,4 @@
-using ModularMonolith.Modules.Catalog.Domain.Entities;
+using ModularMonolith.Modules.Catalog.Domain.ValueObjects;
 
 namespace ModularMonolith.Modules.Catalog.Domain.Errors;
 
@@ -17,7 +17,7 @@ public static class ProductErrors
     /// <summary>The name is blank or too long.</summary>
     public static Error ProductNameOutOfRange { get; } = Error.Validation(
         code: "Catalog.ProductNameOutOfRange",
-        description: $"A product name is 1 to {Product.NameMaxLength} characters.");
+        description: $"A product name is 1 to {ProductName.MaxLength} characters.");
 
     /// <summary>The name holds a character that PostgreSQL cannot store.</summary>
     public static Error ProductNameHoldsNul { get; } = Error.Validation(

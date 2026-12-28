@@ -136,18 +136,22 @@ public static partial class ModuleShapeRules
         return (rows.Length, violations);
     }
 
+    /// <summary>Looks a type, or a member written as <c>Type.Member</c>, up.</summary>
+    /// <param name="name">The name as a document writes it.</param>
+    /// <param name="types">The types the document may name.</param>
+    /// <returns>Whether it exists.</returns>
+    internal static bool Exists(string name, IReadOnlyCollection<Type> types)
+    {
+        var parts = name.Split('.');
+        return types.Any(type => type.Name == parts[0] && (parts.Length == 1 || type.GetMember(parts[1]).Length > 0));
+    }
+
     private static IEnumerable<string> ViolationsOf(string row, IReadOnlyCollection<Type> types)
     {
         string[] names = [.. CodeSpan().Matches(row).Select(match => match.Groups[1].Value)];
         return names.Length == 0
             ? [$"The conventions row '{row.Trim()}' names nothing."]
             : names.Where(name => !Exists(name, types)).Select(name => $"The conventions table names '{name}', which does not exist.");
-    }
-
-    private static bool Exists(string name, IReadOnlyCollection<Type> types)
-    {
-        var parts = name.Split('.');
-        return types.Any(type => type.Name == parts[0] && (parts.Length == 1 || type.GetMember(parts[1]).Length > 0));
     }
 
     private static bool IsCheckedFactoryOf(Type type, MethodInfo method) =>

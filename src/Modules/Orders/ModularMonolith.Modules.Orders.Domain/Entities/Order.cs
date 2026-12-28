@@ -1,5 +1,6 @@
 using ModularMonolith.Modules.Orders.Domain.Errors;
 using ModularMonolith.Modules.Orders.Domain.Events;
+using ModularMonolith.Modules.Orders.Domain.ValueObjects;
 
 namespace ModularMonolith.Modules.Orders.Domain.Entities;
 

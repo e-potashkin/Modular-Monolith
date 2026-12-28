@@ -16,8 +16,8 @@ public sealed class ProductTests
         var product = Product.Add("Product 0001", 19.99m, Now).Value;
 
         await Assert.That(product.Id.Version).IsEqualTo(7);
-        await Assert.That(product.Name).IsEqualTo("Product 0001");
-        await Assert.That(product.Price).IsEqualTo(19.99m);
+        await Assert.That(product.Name.Value).IsEqualTo("Product 0001");
+        await Assert.That(product.Price.Value).IsEqualTo(19.99m);
         await Assert.That(product.Status).IsEqualTo(ProductStatus.Active);
 
         var raised = (ProductAdded)product.DomainEvents.Single();

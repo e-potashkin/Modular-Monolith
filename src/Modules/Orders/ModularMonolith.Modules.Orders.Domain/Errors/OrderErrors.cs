@@ -34,6 +34,14 @@ public static class OrderErrors
         code: "Orders.QuantityOutOfRange",
         description: "A quantity must be a whole number between 1 and 10000.");
 
+    /// <summary>
+    /// A line's price is below zero. The Catalog gives the price, so this is no mistake of the caller and
+    /// not a validation error.
+    /// </summary>
+    public static Error LinePriceNegative { get; } = Error.Failure(
+        code: "Orders.LinePriceNegative",
+        description: "A price of an order line must not be negative.");
+
     /// <summary>The Catalog refused at least one of the order's products.</summary>
     public static Error ProductsCannotBeOrdered { get; } = Error.Conflict(
         code: "Orders.ProductsCannotBeOrdered",

@@ -11,8 +11,8 @@ namespace ModularMonolith.Modules.Orders.IntegrationTests;
 [NotInParallel(nameof(OrdersDatabase))]
 public sealed class PlaceOrderHandlerTests
 {
-    private static readonly OrderLine First = new(Guid.Parse("11111111-aaaa-4aaa-8aaa-000000000001"), Quantity.Create(2).Value, FakeProductAvailabilityService.Price);
-    private static readonly OrderLine Second = new(Guid.Parse("11111111-aaaa-4aaa-8aaa-000000000002"), Quantity.Create(5).Value, FakeProductAvailabilityService.Price);
+    private static readonly OrderLine First = OrderLine.Create(Guid.Parse("11111111-aaaa-4aaa-8aaa-000000000001"), Quantity.Create(2).Value, FakeProductAvailabilityService.Price).Value;
+    private static readonly OrderLine Second = OrderLine.Create(Guid.Parse("11111111-aaaa-4aaa-8aaa-000000000002"), Quantity.Create(5).Value, FakeProductAvailabilityService.Price).Value;
 
     [Before(Test)]
     public async Task ResetAsync(CancellationToken cancellationToken) =>

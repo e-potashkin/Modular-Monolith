@@ -30,15 +30,16 @@ public sealed class PlaceOrderCommandHandler(
 
         // A refused product has no price, so it gets no line. The order receives it as refused.
         var lines = new List<OrderLine>();
-        foreach (var line in request.Lines.Where(line => prices.ContainsKey(line.ProductId)))
+        foreach (var requested in request.Lines.Where(line => prices.ContainsKey(line.ProductId)))
         {
-            var quantity = Quantity.Create(line.Quantity);
-            if (quantity.IsError)
+            var line = Quantity.Create(requested.Quantity)
+                .Then(quantity => OrderLine.Create(requested.ProductId, quantity, prices[requested.ProductId]));
+            if (line.IsError)
             {
-                return quantity.Errors;
+                return line.Errors;
             }
 
-            lines.Add(new OrderLine(line.ProductId, quantity.Value, prices[line.ProductId]));
+            lines.Add(line.Value);
         }
 
         var order = Order.Place(lines, refused, timeProvider.GetUtcNow());

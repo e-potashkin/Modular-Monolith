@@ -33,7 +33,7 @@ public sealed class ProductDiscontinuedModuleEventHandlerTests
     }
 
     private static Order OrderFor(Guid product) =>
-        Order.Place([new OrderLine(product, Quantity.Create(1).Value, FakeProductAvailabilityService.Price)], [], PlacedOn).Value;
+        Order.Place([OrderLine.Create(product, Quantity.Create(1).Value, FakeProductAvailabilityService.Price).Value], [], PlacedOn).Value;
 
     /// <summary>Serves the tracked query alone: the reaction changes what it loads.</summary>
     private sealed class StoredOrders(ICollection<Order> orders) : IRepository<Order>

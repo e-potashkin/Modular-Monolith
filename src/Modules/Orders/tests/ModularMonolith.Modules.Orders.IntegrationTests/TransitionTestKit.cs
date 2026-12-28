@@ -22,8 +22,8 @@ internal static class TransitionTestKit
 
     public static readonly OrderLine[] SeedLines =
     [
-        new(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000001"), Quantity.Create(8731).Value, FakeProductAvailabilityService.Price),
-        new(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000002"), Quantity.Create(4219).Value, FakeProductAvailabilityService.Price),
+        OrderLine.Create(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000001"), Quantity.Create(8731).Value, FakeProductAvailabilityService.Price).Value,
+        OrderLine.Create(Guid.Parse("44444444-dddd-4ddd-8ddd-000000000002"), Quantity.Create(4219).Value, FakeProductAvailabilityService.Price).Value,
     ];
 
     /// <summary>Stores an order in <paramref name="status"/>, written by a context of its own with the aggregate's own methods.</summary>

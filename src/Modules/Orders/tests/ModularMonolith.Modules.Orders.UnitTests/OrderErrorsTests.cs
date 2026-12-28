@@ -28,6 +28,7 @@ public sealed class OrderErrorsTests
     [Arguments("QuantityOutOfRange", ErrorType.Validation)]
     [Arguments("NoLines", ErrorType.Validation)]
     [Arguments("TooManyLines", ErrorType.Validation)]
+    [Arguments("LinePriceNegative", ErrorType.Failure)]
     public async Task Each_entry_is_coded_Orders_dot_its_name_and_typed_for_the_status_the_controller_maps(
         string name,
         ErrorType type)
@@ -55,6 +56,7 @@ public sealed class OrderErrorsTests
 
         await Assert.That(errors).IsEquivalentTo(
         [
+            "LinePriceNegative",
             "NoLines",
             "OrderNotFound",
             "ProductsCannotBeOrdered",

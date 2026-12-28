@@ -26,7 +26,7 @@ public sealed class PlaceEntityNameTests
         var stored = repository.Added.Single();
         await Assert.That(result.Value).IsEqualTo(stored.Id);
         await Assert.That(stored.Id.Version).IsEqualTo(7);
-        await Assert.That(stored.Name).IsEqualTo("item-1");
+        await Assert.That(stored.Name.Value).IsEqualTo("item-1");
         await Assert.That(stored.PlacedOn).IsEqualTo(Now);
         await Assert.That(unitOfWork.Saves).IsEqualTo(1);
     }

@@ -28,7 +28,7 @@ public sealed class PlaceOrderPersistenceTests
         // as the host does and places through the mediator rather than constructing the handler.
         await using var harness = PlaceOrderHarness.Create();
         var placedOn = PlaceOrderHarness.Now;
-        var line = new OrderLine(Guid.CreateVersion7(), Quantity.Create(3).Value, FakeProductAvailabilityService.Price);
+        var line = OrderLine.Create(Guid.CreateVersion7(), Quantity.Create(3).Value, FakeProductAvailabilityService.Price).Value;
 
         var result = await harness.PlaceAsync([line], cancellationToken);
 
@@ -49,7 +49,7 @@ public sealed class PlaceOrderPersistenceTests
         OrdersDatabase.SkipIfUnavailable();
         await using var harness = PlaceOrderHarness.Create();
         await harness.PlaceAsync(
-            [new OrderLine(Guid.CreateVersion7(), Quantity.Create(3).Value, FakeProductAvailabilityService.Price)],
+            [OrderLine.Create(Guid.CreateVersion7(), Quantity.Create(3).Value, FakeProductAvailabilityService.Price).Value],
             cancellationToken);
         await using var context = OrdersDatabase.NewContext();
         await context.Database.ExecuteSqlRawAsync("""UPDATE orders.order_lines SET "Quantity" = 0""", cancellationToken);

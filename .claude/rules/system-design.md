@@ -16,10 +16,12 @@
 - **A rule that needs another module's answer still lives on the aggregate.** The handler asks the service contract and passes the answer to the factory or the transition method, which decides. A transition method checks its own status first. `Order.Place` and `Order.Confirm`, with their handlers, are the worked examples. An answer given at an earlier step is out of date, so each step that depends on it asks again.
 - Never inline a rule in a handler. If the transition method does not hold the rule yet, add it there. A rule duplicated across handlers is a rule the next endpoint silently drops.
 - Construction goes through one static factory, with a private parameterless constructor for EF. **The factory refuses a wrong aggregate**: it returns `ErrorOr<T>`, with every reason in one list. An aggregate that exists is right, whichever path built it. The command's validator guards the mediator's path only. The handler returns the factory's errors as they are. `Product.Add` and `Order.Place` are the worked examples.
-- **A value with a rule of its own is a value object**, in the domain's `ValueObjects/` folder. It is a sealed record with a private constructor, get-only properties and one `Create` that returns `ErrorOr<T>`. `Quantity` is the worked example. The factory of the aggregate receives it already right. A value that only one factory receives, such as the name in `Product.Add`, may be checked there instead.
+- **A value with a rule of its own is a value object**, in the domain's `ValueObjects/` folder. It is a sealed record with a private constructor, get-only properties and one `Create` that returns `ErrorOr<T>`. `Quantity`, `ProductName` and `Price` are the worked examples. The factory of the aggregate receives it already right, or builds it from the plain value and returns its errors. `Product.Add` builds two and returns the errors of both.
   - The range lives in the value object only. The command's validator asks `Create`, so the caller still gets every failure in one pass.
-  - A command, a query result and a wire type carry the plain number. The handler builds the value object and returns its error. This is what guards a path that has no validator, such as a module event handler.
+  - A command, a query result and a wire type carry the plain value. The handler or the factory builds the value object and returns its errors. This is what guards a path that has no validator, such as a module event handler.
   - Check `IsError` before you read `Value`: on an error, `ErrorOr` hands back `null` and does not throw.
+  - A value object may hold others. `OrderLine` holds a `Quantity`, and an order owns its lines.
+  - An error that is not the caller's mistake is `Error.Failure`, not `Error.Validation`. `OrderErrors.LinePriceNegative` is the worked example: the Catalog gives that price.
   - Do not wrap a value that has no rule. A type that checks nothing is a type to open for nothing.
 - Child collections are exposed as `IReadOnlyCollection<T>`; mutation goes through the root.
 - A rule spanning two aggregates of one module is a domain event. One aggregate never reaches into another.
@@ -62,6 +64,7 @@ handler saves ─▶ commit ─▶ domain event ─▶ domain-event handler ─�
 - `shared/ModularMonolith.Contracts` is a different thing: the **public wire contract** its HTTP callers bind to, one folder per module. A module's presentation layer uses its own folder there and no other module's.
 - `Contracts` dependencies between modules form no cycle. One module of a pair depends on the other: it calls the other's service contract and handles the other's module events. The other module knows nothing about it. Orders depends on the Catalog in this way.
 - A module never reads another module's tables, and there are no cross-schema foreign keys. Referential integrity between modules is the application's job.
+- The context map in the root `README.md` has one row for each dependency between modules. `ModuleDocumentTests` compares it with the project files, so a new dependency arrives with its row.
 - Structural rules are enforced by `tests/ModularMonolith.ArchitectureTests`. **When you add a convention, add its test in the same change** — a rule nothing checks is a rule that erodes.
 
 ## Resilience and consistency

@@ -1,4 +1,4 @@
-using ModularMonolith.Modules.Orders.Domain.Entities;
+using ModularMonolith.Modules.Orders.Domain.ValueObjects;
 
 namespace ModularMonolith.Modules.Orders.Domain.Events;
 
