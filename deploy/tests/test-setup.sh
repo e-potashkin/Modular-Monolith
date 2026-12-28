@@ -34,6 +34,18 @@ mode_is() { [[ "$(stat -c '%U:%G %a' "$1")" == "$2" ]]; }
 deploy_can_write() { su deploy -c "test -w $1"; }
 deploy_cannot_write() { ! deploy_can_write "$1"; }
 
+# A CPU without these instructions cannot start .NET. The setup must say so and change nothing.
+printf '#!/usr/bin/env bash\necho x86_64\n' >"$WORK/bin/uname"
+chmod +x "$WORK/bin/uname"
+echo "flags : fpu sse sse2 syscall" >"$WORK/cpu-old"
+echo "flags : fpu sse sse2 ssse3 sse4_1 sse4_2 popcnt" >"$WORK/cpu-new"
+old_cpu="$(CPUINFO_FILE="$WORK/cpu-old" bash "$SOURCE/setup-server.sh" "$WORK/key.pub" 2>&1)"
+old_cpu_exit=$?
+expect "an old CPU is refused" test "$old_cpu_exit" -ne 0
+expect "the message names the CPU type" grep -q "CPU type" <<<"$old_cpu"
+expect "nothing is installed on an old CPU" test ! -e "$DIR"
+export CPUINFO_FILE="$WORK/cpu-new"
+
 expect "first run succeeds" bash "$SOURCE/setup-server.sh" "$WORK/key.pub"
 first="$(cat "$DIR/.env" 2>/dev/null)"
 expect "second run succeeds" bash "$SOURCE/setup-server.sh" "$WORK/key.pub"

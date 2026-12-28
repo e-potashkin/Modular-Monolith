@@ -21,6 +21,16 @@ key="$(head -n 1 "$1")"
 [[ "$key" == ssh-* ]] || fail "$1 does not hold a public key"
 source_dir="$(cd "$(dirname "$0")" && pwd)"
 
+# .NET does not start on a virtual CPU without these instructions, and the failure shows only at
+# the first migration. Check before anything changes.
+if [[ "$(uname -m)" == x86_64 ]]; then
+  cpuinfo="${CPUINFO_FILE:-/proc/cpuinfo}"
+  for flag in sse4_2 popcnt; do
+    grep -qw "$flag" "$cpuinfo" ||
+      fail "the CPU has no $flag, so .NET cannot run. In Proxmox set the CPU type of the VM to host or x86-64-v2-AES, then restart the VM"
+  done
+fi
+
 id deploy >/dev/null 2>&1 || useradd --create-home --shell /bin/bash deploy
 usermod -aG docker deploy
 

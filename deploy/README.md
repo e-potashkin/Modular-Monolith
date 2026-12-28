@@ -47,6 +47,15 @@ its own interface before UFW sees it.
 
 The VM needs Docker with the Compose plugin.
 
+The VM also needs a virtual CPU that .NET can run on. The Proxmox type `kvm64` is too old: the
+migration then fails with `The current CPU is missing one or more of the following instruction
+sets`. Set the type on the Proxmox host and restart the VM:
+
+```bash
+qm set <VM_ID> --cpu host
+qm reboot <VM_ID>
+```
+
 1. Make a key pair for the deployment on your workstation. Keep it outside this repository:
 
    ```bash
