@@ -28,9 +28,14 @@ public sealed class ModuleDocumentTests
     [Arguments("`MissingType`", "MissingType")]
     [Arguments("`Sample.Missing`", "Sample.Missing")]
     [Arguments("```\n`Fenced`\n```\nText with `Missing` after a block.", "Missing")]
+    [Arguments("```mermaid\nflowchart LR\n    a(\"MissingType\") --> b\n```", "MissingType")]
+    [Arguments("```mermaid\nsequenceDiagram\n    a->>b: IMissing\n```", "IMissing")]
+    [Arguments("```mermaid\nstateDiagram-v2\n    [*] --> Open: Sample.Missing\n```", "Sample.Missing")]
+    [Arguments("```mermaid\nstateDiagram-v2\n    Open --> Missing: Sample.Known\n```", "Missing")]
+    [Arguments("```mermaid\nstateDiagram-v2\n    Missing --> [*]\n```", "Missing")]
     public async Task A_name_that_does_not_exist_is_flagged(string text, string name)
     {
-        var violations = ModuleDocumentRules.CheckNames(text, [typeof(Sample)]);
+        var violations = ModuleDocumentRules.CheckNames(text, [typeof(Sample), typeof(SampleStatus)]);
 
         await Assert.That(violations.Single()).Contains($"'{name}'");
     }
@@ -39,8 +44,10 @@ public sealed class ModuleDocumentTests
     [Arguments("`Sample` and `Sample.Known`")]
     [Arguments("The `Contracts` project, `tests/`, `POST /api/v1/orders`, `ErrorOr<Order>`, `notHeld`, `409` and Prose")]
     [Arguments("```\ndotnet test --project Missing `Missing`\n```")]
+    [Arguments("```mermaid\nflowchart LR\n    a(\"HTTP caller\") -->|\"asks Catalog\"| b(\"SampleStatus\")\n    classDef a fill:#E8863A26\n```")]
+    [Arguments("```mermaid\nstateDiagram-v2\n    direction LR\n    [*] --> Open: Sample.Known\n    Open --> Closed\n    Closed --> [*]\n```")]
     public async Task What_exists_and_what_names_no_type_is_accepted(string text) =>
-        await Assert.That(ModuleDocumentRules.CheckNames(text, [typeof(Sample)])).IsEmpty();
+        await Assert.That(ModuleDocumentRules.CheckNames(text, [typeof(Sample), typeof(SampleStatus)])).IsEmpty();
 
     [Test]
     [MethodDataSource(typeof(ModuleOwnershipTests), nameof(ModuleOwnershipTests.ModulesOnDisk))]
@@ -76,7 +83,9 @@ public sealed class ModuleDocumentTests
 
         string[] violations = [
             .. ModuleDocumentRules.CheckContextMap(readme, dependencies),
-            .. ModuleDocumentRules.CheckNames(string.Join('\n', ModuleDocumentRules.ContextMapRows(readme)), NameableTypes()),
+            .. ModuleDocumentRules.CheckNames(
+                string.Join('\n', [.. ModuleDocumentRules.ContextMapRows(readme), .. ModuleDocumentRules.Drawings(readme)]),
+                NameableTypes()),
         ];
 
         await Assert.That(violations).IsEmpty().Because(string.Join("; ", violations));
@@ -99,6 +108,12 @@ public sealed class ModuleDocumentTests
         }
 
         return dir?.FullName ?? throw new InvalidOperationException("Repository root not found.");
+    }
+
+    private enum SampleStatus
+    {
+        Open,
+        Closed,
     }
 
     private static class Sample

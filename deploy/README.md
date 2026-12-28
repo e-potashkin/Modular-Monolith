@@ -4,11 +4,21 @@ A push to `main` that passes CI builds the image, publishes it to ghcr.io and de
 Linux server with Docker. This folder holds the server side. The examples below use an Ubuntu VM
 on Proxmox.
 
-```
-push to main ─▶ CI checks ─▶ publish (ghcr.io) ─▶ deploy job
-                                                      │ Tailscale, SSH
-                                                      ▼
-                                 VM: deploy.sh: pull ─▶ migrate ─▶ start ─▶ readiness
+```mermaid
+flowchart LR
+    push("push to main") --> checks("CI checks")
+    checks --> publish("publish the image<br/>ghcr.io")
+    publish --> deploy("deploy job")
+    deploy -->|"Tailscale, SSH"| pull
+    subgraph server["<b>VM</b>: deploy.sh"]
+        pull("pull") --> migrate("migrate") --> start("start") --> ready("readiness<br/>check")
+    end
+
+    classDef ci fill:#2DA44E26,stroke:#2DA44E,stroke-width:2px
+    classDef target fill:#D4A01726,stroke:#D4A017,stroke-width:2px
+    class push,checks,publish,deploy ci
+    class server,pull,migrate,start,ready target
+    linkStyle default stroke:#8B949E,stroke-width:1.5px
 ```
 
 | File | Purpose |
