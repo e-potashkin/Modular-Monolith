@@ -34,6 +34,38 @@ public sealed class SwaggerTests
     }
 
     [Test]
+    [Arguments("catalog", "/api/v1/Products", "/api/v1/Orders")]
+    [Arguments("orders", "/api/v1/Orders", "/api/v1/Products")]
+    public async Task Each_module_has_a_document_of_its_own_routes(string module, string own, string other)
+    {
+        await using var factory = Host();
+
+        using var response = await factory.CreateClient()
+            .GetAsync(new Uri($"swagger/{module}/swagger.json", UriKind.Relative));
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        var body = await response.Content.ReadAsStringAsync();
+        await Assert.That(body).Contains(own);
+        await Assert.That(body).DoesNotContain(other);
+    }
+
+    [Test]
+    public async Task The_page_offers_each_module_and_then_all_of_them()
+    {
+        await using var factory = Host();
+
+        var script = await factory.CreateClient().GetStringAsync(new Uri("swagger/index.js", UriKind.Relative));
+
+        var catalog = script.IndexOf("catalog/swagger.json", StringComparison.Ordinal);
+        var orders = script.IndexOf("orders/swagger.json", StringComparison.Ordinal);
+        var all = script.IndexOf("v1/swagger.json", StringComparison.Ordinal);
+        await Assert.That(catalog).IsGreaterThanOrEqualTo(0);
+        await Assert.That(orders).IsGreaterThan(catalog);
+        await Assert.That(all).IsGreaterThan(orders);
+        await Assert.That(script).Contains("All modules");
+    }
+
+    [Test]
     public async Task Nothing_is_served_when_configuration_turns_it_off()
     {
         await using var factory = Host(enabled: false);

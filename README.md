@@ -159,7 +159,8 @@ flowchart LR
 | Address | What it gives |
 |---|---|
 | `/swagger` | Swagger UI. On by default; set `Swagger:Enabled` to `false` to turn it off. |
-| `/swagger/v1/swagger.json` | The generated OpenAPI document |
+| `/swagger/{module}/swagger.json` | The generated OpenAPI document of one module, for example `catalog` |
+| `/swagger/v1/swagger.json` | The generated OpenAPI document of all modules |
 | `/health` | The process is up |
 | `/health/ready` | The dependencies answer |
 
