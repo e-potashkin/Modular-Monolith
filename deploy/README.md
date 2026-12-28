@@ -1,8 +1,7 @@
 # Deployment to a home server
 
 A push to `main` that passes CI builds the image, publishes it to ghcr.io and deploys it to one
-Ubuntu VM on Proxmox. This folder holds the server side. The design is in
-[`docs/superpowers/specs/2026-12-28-homelab-deploy-design.md`](../docs/superpowers/specs/2026-12-28-homelab-deploy-design.md).
+Ubuntu VM on Proxmox. This folder holds the server side.
 
 ```
 push to main ─▶ CI checks ─▶ publish (ghcr.io) ─▶ deploy job
