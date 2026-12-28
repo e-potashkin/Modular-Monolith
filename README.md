@@ -126,7 +126,7 @@ flowchart LR
 
 Each module is a bounded context: its words mean one thing inside it. In each row, the two sides have these roles:
 
-- The **upstream** module is an *open host service*: it offers the same contracts to every module and does not know who uses them. Its `Contracts` project is the *published language*, made of plain values.
+- The **upstream** module offers an *open host service*: the same contracts for every module. It does not know who uses them. Its `Contracts` project is the *published language*, made of plain values.
 - The **downstream** module has an *anticorruption layer*: its handlers turn the answers into its own words before its domain sees them.
 
 | Downstream | Upstream | How |

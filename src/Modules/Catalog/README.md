@@ -77,7 +77,7 @@ sequenceDiagram
     caller->>command: discontinue the product
     command->>command: load, Product.Discontinue
     command->>command: save and commit
-    Note over command,publisher: The change is stored. A later failure<br/>answers 500 and undoes nothing
+    Note over command,publisher: The change is stored. A failure before the answer<br/>gives 500 and undoes nothing
     command->>publisher: ProductDiscontinued
     publisher->>bus: ProductDiscontinuedModuleEvent
     command-->>caller: 204

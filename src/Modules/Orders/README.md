@@ -120,11 +120,11 @@ nothing else of it. The Catalog does not know that Orders exists. The
 
 ```mermaid
 flowchart LR
-    subgraph orders["<b>Orders</b>: anticorruption layer"]
+    subgraph orders["<b>Orders</b>: handlers are the anticorruption layer"]
         commands("PlaceOrderCommandHandler<br/>ConfirmOrderCommandHandler")
         reaction("ProductDiscontinuedModuleEventHandler")
     end
-    subgraph catalog["<b>Catalog</b>: open host service"]
+    subgraph catalog["<b>Catalog</b>: contracts are the open host service"]
         service("IProductAvailabilityService")
         event("ProductDiscontinuedModuleEvent")
     end
