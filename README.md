@@ -42,6 +42,16 @@ It runs on Linux, macOS and Windows. On Windows use **Git Bash or WSL**: the wra
 script, and it needs only a shell and the .NET SDK. The verification scripts beside it need a
 POSIX environment, so run those under Linux, macOS or WSL.
 
+## Deployment
+
+A push to `main` that passes CI publishes the host image and deploys it to one home server, over
+Tailscale and a restricted SSH key. A pull request deploys nothing. Setup, backup and restore are
+in [deploy/README.md](deploy/README.md). This is a test environment, and the API it serves there
+has no authentication.
+
+A copy of this repository has no such server: remove the `publish` and `deploy` jobs from
+`.github/workflows/ci.yml`, and the `deploy/` folder with its check, or point them at your own.
+
 ## Shape
 
 ```
@@ -67,6 +77,7 @@ tests/
   ArchitectureTests         the boundary rules, enforced
   Host.Tests                the skeleton smoke test, both modules together, the latency figures
 .template/module/           the generator: template, wrapper and its verify scripts
+deploy/                     the home server: compose file, deploy and setup scripts, guide
 solution-filters/           one filter per module, written by the generator
 ```
 
@@ -126,6 +137,7 @@ http://localhost:18888.
 ## Documents
 
 - [AGENTS.md](AGENTS.md) — the working conventions, and which of them a test enforces.
+- [deploy/README.md](deploy/README.md) — the home server: setup, backup, restore.
 - [.claude/rules/](.claude/rules/) — the detailed, path-scoped rules behind those conventions.
 - [docs/roadmap.md](docs/roadmap.md) — the steps, what is built and what is next.
 - [docs/architecture-map.md](docs/architecture-map.md) — the architecture the pipeline reads.

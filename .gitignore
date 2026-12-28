@@ -58,3 +58,6 @@ nunit-*.xml
 .claude/*.local.md
 .worktrees/
 TestResults/
+
+# Local working notes: designs and plans. They stay on the author's machine.
+docs/superpowers/
