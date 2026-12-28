@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Installs the server side of the deployment. Run it as root on the server, from a copy of this
+# folder, with the public key of the deployment:
+#   sudo ./setup-server.sh <public-key-file>
+# Running it again is safe: it refreshes the files and keeps the database password.
+set -euo pipefail
+
+readonly DIR=/opt/modular-monolith
+readonly KEYS=/home/deploy/.ssh/authorized_keys
+
+fail() {
+  echo "$1" >&2
+  exit 1
+}
+
+[[ $# -eq 1 && -f "$1" ]] || fail "usage: $0 <public-key-file>"
+[[ "$(id -u)" -eq 0 ]] || fail "run this script as root"
+getent group docker >/dev/null || fail "the docker group does not exist; install Docker first"
+
+key="$(head -n 1 "$1")"
+[[ "$key" == ssh-* ]] || fail "$1 does not hold a public key"
+source_dir="$(cd "$(dirname "$0")" && pwd)"
+
+id deploy >/dev/null 2>&1 || useradd --create-home --shell /bin/bash deploy
+usermod -aG docker deploy
+
+# Root owns everything the restricted key runs or reads, so a deployment cannot change it.
+install -d -o root -g root -m 755 "$DIR"
+install -d -o deploy -g deploy -m 750 "$DIR/state"
+install -o root -g root -m 755 "$source_dir/deploy.sh" "$DIR/deploy.sh"
+install -o root -g root -m 644 "$source_dir/compose.yml" "$DIR/compose.yml"
+
+# PostgreSQL takes the password only when it creates its volume, so never replace it.
+if [[ ! -f "$DIR/.env" ]]; then
+  password="$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
+  (umask 077 && echo "POSTGRES_PASSWORD=$password" >"$DIR/.env")
+fi
+chown root:deploy "$DIR/.env"
+chmod 640 "$DIR/.env"
+
+install -d -o root -g root -m 755 "$(dirname "$KEYS")"
+echo "command=\"$DIR/deploy.sh\",restrict $key" >"$KEYS"
+chown root:root "$KEYS"
+chmod 644 "$KEYS"
+
+ufw allow in on tailscale0 to any port 22 proto tcp
+
+echo "done: $DIR is ready"

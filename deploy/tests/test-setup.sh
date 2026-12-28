@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Tests setup-server.sh. It changes users and /opt, so run it in a throwaway container only:
+#   docker run --rm -v "$PWD:/repo:ro" ubuntu:26.04 bash /repo/deploy/tests/test-setup.sh
+set -uo pipefail
+
+[[ -f /.dockerenv ]] || {
+  echo "refusing to run outside a container" >&2
+  exit 1
+}
+
+SOURCE="$(cd "$(dirname "$0")/.." && pwd)"
+readonly DIR=/opt/modular-monolith
+WORK="$(mktemp -d)"
+
+groupadd docker
+mkdir "$WORK/bin"
+printf '#!/usr/bin/env bash\necho "$*" >>%q\n' "$WORK/ufw.log" >"$WORK/bin/ufw"
+chmod +x "$WORK/bin/ufw"
+export PATH="$WORK/bin:$PATH"
+echo "ssh-ed25519 AAAATESTKEY ci" >"$WORK/key.pub"
+
+failures=0
+expect() { # <description> <command...>
+  local what="$1"
+  shift
+  if "$@" >/dev/null 2>&1; then
+    echo "PASS $what"
+  else
+    echo "FAIL $what"
+    failures=$((failures + 1))
+  fi
+}
+mode_is() { [[ "$(stat -c '%U:%G %a' "$1")" == "$2" ]]; }
+deploy_can_write() { su deploy -c "test -w $1"; }
+deploy_cannot_write() { ! deploy_can_write "$1"; }
+
+expect "first run succeeds" bash "$SOURCE/setup-server.sh" "$WORK/key.pub"
+first="$(cat "$DIR/.env" 2>/dev/null)"
+expect "second run succeeds" bash "$SOURCE/setup-server.sh" "$WORK/key.pub"
+second="$(cat "$DIR/.env" 2>/dev/null)"
+
+expect ".env is root:deploy 640" mode_is "$DIR/.env" "root:deploy 640"
+expect "the password is 48 hex characters" grep -qE '^POSTGRES_PASSWORD=[0-9a-f]{48}$' "$DIR/.env"
+expect "the password survives a second run" test "$first" = "$second"
+for file in compose.yml deploy.sh; do
+  expect "$file belongs to root" test "$(stat -c %U "$DIR/$file" 2>/dev/null)" = root
+  expect "deploy cannot write $file" deploy_cannot_write "$DIR/$file"
+done
+expect "deploy.sh is executable" test -x "$DIR/deploy.sh"
+expect "deploy can write state/" deploy_can_write "$DIR/state"
+
+keys=/home/deploy/.ssh/authorized_keys
+expect "exactly one key" test "$(wc -l <"$keys" 2>/dev/null)" = 1
+expect "the key is restricted to the deploy script" \
+  grep -qF "command=\"$DIR/deploy.sh\",restrict ssh-ed25519 AAAATESTKEY ci" "$keys"
+expect "deploy cannot edit its own key" deploy_cannot_write "$keys"
+expect "deploy is in the docker group" sh -c 'id -nG deploy | tr " " "\n" | grep -qx docker'
+expect "SSH is allowed on the Tailscale interface" \
+  grep -qx "allow in on tailscale0 to any port 22 proto tcp" "$WORK/ufw.log"
+expect "no firewall rule is deleted" sh -c "! grep -q delete '$WORK/ufw.log'"
+
+if ((failures > 0)); then
+  echo "$failures check(s) failed"
+  exit 1
+fi
