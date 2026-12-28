@@ -115,6 +115,10 @@ expect "exit 1, got $CODE" exit_is 1
 last="$(grep -F 'up -d --wait app' "$DOCKER_LOG" | tail -1)"
 expect "the old image started again, got '$last'" test "${last%% *}" = "IMAGE_TAG=$OLD"
 expect "the old tag" tag_is "$OLD"
+# The rollback recreates the container, so its own log must be saved before that.
+order="$(grep -E 'logs .*app|up -d --wait app' "$DOCKER_LOG" | awk '{print $1":"($0 ~ / logs / ? "logs" : "up")}' | paste -sd, -)"
+expect "the failed app log saved before the rollback, got '$order'" \
+  test "$order" = "IMAGE_TAG=$NEW:up,IMAGE_TAG=$NEW:logs,IMAGE_TAG=$OLD:up"
 report not_ready_rolls_back
 
 # --- first_deploy_not_ready
@@ -125,6 +129,28 @@ expect "exit 1, got $CODE" exit_is 1
 expect "one start attempt" waits_for_app 1
 expect "no current tag" test ! -e "$DIR/state/current-tag"
 report first_deploy_not_ready
+
+# --- closed_output_rolls_back
+# A dropped connection or a cancelled job leaves the script writing to a pipe with no reader.
+setup closed_output_rolls_back "$OLD"
+FAIL_ON="up -d --wait app" FAIL_TAG="$NEW"
+mkfifo "$DIR/pipe"
+exec 8<>"$DIR/pipe"
+exec 7>"$DIR/pipe"
+exec 8<&-
+SSH_ORIGINAL_COMMAND="$NEW" bash "$DIR/deploy.sh" >&7 2>&7
+CODE=$?
+exec 7>&-
+expect "exit 1, got $CODE" exit_is 1
+last="$(grep -F 'up -d --wait app' "$DOCKER_LOG" | tail -1)"
+expect "the old image started again, got '$last'" test "${last%% *}" = "IMAGE_TAG=$OLD"
+report closed_output_rolls_back
+
+# --- published_on_ipv4_only
+# The API has no authentication. An IPv6 address of the server can be public.
+setup published_on_ipv4_only
+expect "the app port bound to IPv4" grep -qF '"0.0.0.0:58080:8080"' "$DIR/compose.yml"
+report published_on_ipv4_only
 
 # --- output_is_quiet
 setup output_is_quiet "$OLD"

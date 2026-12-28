@@ -48,10 +48,10 @@ its own interface before UFW sees it.
 
 The VM needs Docker with the Compose plugin.
 
-1. Make a key pair for the deployment on your workstation:
+1. Make a key pair for the deployment on your workstation. Keep it outside this repository:
 
    ```bash
-   ssh-keygen -t ed25519 -N "" -C github-deploy -f ./deploy_key
+   ssh-keygen -t ed25519 -N "" -C github-deploy -f ~/.ssh/modular-monolith-deploy
    ```
 
 2. Install Tailscale on the VM with the official instructions for Ubuntu
@@ -65,14 +65,15 @@ The VM needs Docker with the Compose plugin.
 3. Copy this folder and the public key to the VM, then run the setup:
 
    ```bash
-   scp -r deploy deploy_key.pub <user>@<VM_HOST>:
+   scp -r deploy <user>@<VM_HOST>:
+   scp ~/.ssh/modular-monolith-deploy.pub <user>@<VM_HOST>:deploy_key.pub
    ssh -t <user>@<VM_HOST> 'sudo ./deploy/setup-server.sh deploy_key.pub'
    ```
 
 4. Check the key. The command must answer `rejected: the input is not a commit SHA`:
 
    ```bash
-   ssh -i ./deploy_key deploy@<VM_HOST> main
+   ssh -i ~/.ssh/modular-monolith-deploy deploy@<VM_HOST> main
    ```
 
 ## 3. GitHub
@@ -86,7 +87,7 @@ The VM needs Docker with the Compose plugin.
 | `TS_OAUTH_CLIENT_ID` | The OAuth client ID |
 | `TS_OAUTH_SECRET` | The OAuth client secret |
 | `DEPLOY_HOST` | The Tailscale address of the VM |
-| `DEPLOY_SSH_KEY` | The content of `deploy_key` |
+| `DEPLOY_SSH_KEY` | The content of `~/.ssh/modular-monolith-deploy` |
 | `DEPLOY_KNOWN_HOSTS` | The host key of the VM, see below |
 
 For `DEPLOY_KNOWN_HOSTS`, read the host key over the home network and replace the address with the
@@ -96,7 +97,7 @@ Tailscale one:
 ssh-keyscan -t ed25519 <VM_HOST> | sed "s/^[^ ]*/<DEPLOY_HOST>/"
 ```
 
-Delete `deploy_key` from your workstation after you store it.
+Delete `~/.ssh/modular-monolith-deploy` after you store it.
 
 ## 4. After the first push
 

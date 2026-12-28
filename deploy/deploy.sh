@@ -6,18 +6,25 @@
 # The caller's log is public. Print short status lines only; command output stays in state/deploy.log.
 set -euo pipefail
 
+# A dropped connection or a cancelled job closes the output. The deployment, and above all the
+# rollback, must still finish, so a status line that cannot be written is ignored.
+trap '' PIPE HUP
+say() {
+  echo "$1" 2>/dev/null || true
+}
+
 readonly IMAGE=ghcr.io/e-potashkin/modular-monolith
 sha="${SSH_ORIGINAL_COMMAND:-}"
 
 if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
-  echo "rejected: the input is not a commit SHA" >&2
+  say "rejected: the input is not a commit SHA" >&2
   exit 2
 fi
 
 cd "$(dirname "$0")"
 exec 9>state/lock
 if ! flock -n 9; then
-  echo "failed: another deployment is running" >&2
+  say "failed: another deployment is running" >&2
   exit 1
 fi
 
@@ -30,25 +37,27 @@ compose() { # <tag> <compose arguments...>
 }
 
 fail() {
-  echo "failed: $1. Details are in $log on the server." >&2
+  say "failed: $1. Details are in $log on the server." >&2
   exit 1
 }
 
-echo "pull"
+say "pull"
 compose "$sha" pull app || fail "the image pull"
 
-echo "database"
+say "database"
 compose "$sha" up -d --wait postgres || fail "the database start"
 
-echo "migrate"
+say "migrate"
 compose "$sha" run --rm migrate || fail "the migration; the previous version keeps running"
 
-echo "start"
+say "start"
 if ! compose "$sha" up -d --wait app --wait-timeout 180; then
+  # Saved now: the rollback recreates the container and its log goes with it.
+  compose "$sha" logs --no-color --tail 200 app || true
   if [[ -z "$previous" ]]; then
     fail "the readiness check; there is no previous version"
   fi
-  echo "rollback"
+  say "rollback"
   compose "$previous" up -d --wait app --wait-timeout 180 || fail "the readiness check and the rollback"
   fail "the readiness check; the previous version is running again"
 fi
@@ -64,4 +73,4 @@ docker images "$IMAGE" --format '{{.Tag}}' 2>>"$log" |
     fi
   done
 
-echo "deployed $sha"
+say "deployed $sha"
