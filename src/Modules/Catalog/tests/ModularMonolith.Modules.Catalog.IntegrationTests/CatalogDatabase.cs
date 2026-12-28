@@ -64,7 +64,7 @@ public static class CatalogDatabase
             DbAdapter = DbAdapter.Postgres,
             SchemasToInclude = [CatalogDbContext.SchemaName],
 
-            // The module's migrations-history table lives in the module's own schema (ADR-0004),
+            // The module's migrations-history table lives in the module's own schema,
             // so a reset of that schema would empty it and make the database look unmigrated.
             TablesToIgnore = [new Respawn.Graph.Table(CatalogDbContext.SchemaName, "__EFMigrationsHistory")],
         });

@@ -5,7 +5,7 @@ namespace ModularMonolith.SharedKernel.Api.Modules;
 
 /// <summary>
 /// Finds module assemblies from the dependency manifest (the <see cref="DependencyContext"/>), so a
-/// module project that is referenced but never used from code is still found. See ADR-0002.
+/// module project that is referenced but never used from code is still found.
 /// </summary>
 public static class ModuleDiscovery
 {

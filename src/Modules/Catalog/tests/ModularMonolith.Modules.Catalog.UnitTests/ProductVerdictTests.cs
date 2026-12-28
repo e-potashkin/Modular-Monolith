@@ -17,7 +17,7 @@ public sealed class ProductVerdictTests
             .IsEquivalentTo(["CanBeOrdered"]);
     }
 
-    /// <summary>ADR-0003: another module takes the contract and nothing else with it.</summary>
+    /// <summary>Another module takes the contract and nothing else with it.</summary>
     /// <returns>The running test.</returns>
     [Test]
     public async Task The_contracts_assembly_references_nothing_but_the_runtime()

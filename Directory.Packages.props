@@ -4,7 +4,7 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <!--
-    LICENCE CEILING — do not raise this without reading docs/adr/0005-pin-free-library-versions.md.
+    LICENCE CEILING — do not raise this pin. The newer licence would bind every project built from this one.
     MediatR : commercial from 13.0.0. 12.5.0 is the last Apache-2.0 release.
     The exact-version bracket below is the enforcement, not a comment.
   -->

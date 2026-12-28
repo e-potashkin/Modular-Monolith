@@ -9,24 +9,20 @@ info:
     readable domain model and both ways one module reaches another: a service contract call when
     an order is placed, and a module event when a product is discontinued.
 
-    **This is version 2.0.0** because placement changed in a breaking way: the caller reference,
-    the follow-up mark and the concurrency refusal are gone (ADR-0005, ADR-0006, ADR-0007). ADR
-    numbers in this file refer to `docs/adr/catalog-orders/`.
-
     **Error bodies are RFC 7807.** The shared `ApiController` renders every error as
     `ProblemDetails` with the module's error code in the `code` extension. A module maps no status
     code of its own (`AGENTS.md`).
 
-    **Any operation can answer `500` with one fixed body** (ADR-0004). One handler answers every
+    **Any operation can answer `500` with one fixed body**. One handler answers every
     unhandled exception with a fixed code and no exception text. For a command, the change can
     already be stored when this answer arrives. The service does not deliver the failed work
     again. A request the server refuses to read keeps its own 4xx status with the same fixed text
     and code. `413` is published for the two operations that take a body.
 
-    **No operation is safe to retry by contract.** Placement carries no caller reference and no
-    `Idempotency-Key` (ADR-0006). Placing the same order twice creates two orders.
+    **No operation is safe to retry by contract.** Placement takes no
+    `Idempotency-Key`. Placing the same order twice creates two orders.
 
-    **This API requires no authentication, by decision** (ADR-0014). Every
+    **This API requires no authentication, by decision**. Every
     Catalog and Orders endpoint carries `[AllowAnonymous]`. An order belongs to nobody. Anyone who
     reaches the service can discontinue a product, and that cancels every open order that carries
     it. **The example must not be deployed where it can be reached.** The shared `ApiController`
@@ -130,7 +126,7 @@ paths:
 
         A page number past the last page returns no products and the same total.
 
-        **Paging is by page number, not by cursor** (ADR-0015). The example is measured at 10,000
+        **Paging is by page number, not by cursor**. The example is measured at 10,000
         products. A much larger catalog should read by the last product seen.
       parameters:
         - name: page
@@ -259,7 +255,7 @@ paths:
             `Catalog.ProductAlreadyDiscontinued` and publishes nothing.
 
             The same body answers any other unexpected failure, so the caller cannot tell the two
-            apart (ADR-0004). Read the product to see what is stored.
+            apart. Read the product to see what is stored.
           content:
             application/problem+json:
               schema:
@@ -276,13 +272,13 @@ paths:
       summary: Place an order
       description: |
         Stores a placed order and returns its identifier. Each line carries the
-        product's price at that moment, as a price snapshot (ADR-0011). The caller sends no price.
+        product's price at that moment, as a price snapshot. The caller sends no price.
 
         The service checks the request's shape first. It then asks the Catalog once about all the
-        products together (ADR-0001). The order is stored only when every product can be
+        products together. The order is stored only when every product can be
         ordered.
 
-        **Not safe to retry** (ADR-0006). The same request sent twice creates two orders.
+        **Not safe to retry**. The same request sent twice creates two orders.
       requestBody:
         required: true
         content:
@@ -396,7 +392,7 @@ paths:
       description: |
         Returns one order with its state, the moment it was placed, and its lines.
         Each line shows its product, its quantity and its price snapshot. The read makes no call
-        to the Catalog (ADR-0011). It changes nothing, however often it is called.
+        to the Catalog. It changes nothing, however often it is called.
       parameters:
         - $ref: '#/components/parameters/OrderId'
       responses:
@@ -428,7 +424,7 @@ paths:
         Moves an open order to confirmed. Confirmed is final. The path mirrors the
         aggregate's transition method. The request has no body.
 
-        Two moves that race on one order can both be stored (ADR-0007). The service has no
+        Two moves that race on one order can both be stored. The service has no
         concurrency refusal.
       parameters:
         - $ref: '#/components/parameters/OrderId'
@@ -526,8 +522,8 @@ components:
 
     RequestTooLarge:
       description: |
-        The request body is over the server's size limit, so the server refused to read it
-        (ADR-0004). Nothing was stored. The text and the code are the fixed ones of an unexpected
+        The request body is over the server's size limit, so the server refused to read it.
+        Nothing was stored. The text and the code are the fixed ones of an unexpected
         failure.
       content:
         application/problem+json:
@@ -540,7 +536,7 @@ components:
 
     UnexpectedFailure:
       description: |
-        An unexpected failure (ADR-0004). The body carries one fixed code and no exception text.
+        An unexpected failure. The body carries one fixed code and no exception text.
         For a command, the change can already be stored. Read the resource to see what is stored.
       content:
         application/problem+json:
@@ -705,8 +701,8 @@ components:
           type: number
           minimum: 0
           description: |
-            The price snapshot: the product's price copied onto the line when the order was placed
-            (ADR-0011). It is the price of one unit. It is not read from the Catalog again.
+            The price snapshot: the product's price copied onto the line when the order was placed.
+            It is the price of one unit. It is not read from the Catalog again.
 
     OrderStatus:
       type: string
@@ -728,8 +724,7 @@ components:
           type: string
           enum: [notHeld, discontinued]
           description: |
-            Why the product cannot be ordered. It is the Catalog's verdict for that product
-            (ADR-0001).
+            Why the product cannot be ordered. It is the Catalog's verdict for that product.
 
     ProblemDetails:
       type: object

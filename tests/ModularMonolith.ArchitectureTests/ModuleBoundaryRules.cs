@@ -90,7 +90,7 @@ public static class ModuleBoundaryRules
 
     /// <summary>
     /// The references modules declare to each other's <c>Contracts</c> form no cycle of any length.
-    /// Two modules that must talk both ways use a module event for one direction (ADR-0013).
+    /// Two modules that must talk both ways use a module event for one direction.
     /// </summary>
     /// <param name="dependenciesByProject">Project name to the names of the projects it references.</param>
     /// <returns>One message per cycle found, naming the modules on it.</returns>
@@ -142,7 +142,7 @@ public static class ModuleBoundaryRules
     /// <summary>
     /// A module's Application project does not reference the shared kernel's Infrastructure. The
     /// application layer depends on abstractions, not on the persistence that implements them —
-    /// EF Core itself reaches it by decision (ADR-0006), which is a package, not this project.
+    /// EF Core itself reaches it by decision, which is a package, not this project.
     /// </summary>
     /// <param name="dependenciesByProject">Project name to the names of the projects it references.</param>
     /// <returns>One message per violation.</returns>

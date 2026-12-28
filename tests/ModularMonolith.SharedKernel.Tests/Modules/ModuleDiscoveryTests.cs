@@ -38,7 +38,7 @@ public sealed class ModuleDiscoveryTests
     [Test]
     public async Task A_referenced_but_unused_module_project_is_discovered()
     {
-        // ADR-0002's probe: nothing references this module's types, so the reference list, the
+        // The probe: nothing references this module's types, so the reference list, the
         // loaded-assembly scan and the compiler all miss it. Only the dependency manifest lists it.
         var context = Context(
             Library("ModularMonolith.Modules.Orders", "project"),

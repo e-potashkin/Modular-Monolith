@@ -1,7 +1,7 @@
 # Modular Monolith — working conventions
 
 One deployable application, several independent modules, strict boundaries between them.
-The reasoning behind the irreversible choices lives in `docs/adr/`; this file is the rule set.
+This file is the rule set.
 
 ## Layout
 
@@ -32,7 +32,7 @@ deploy/                                the home server deployment: compose file,
    central migrations project.
 3. **Each context's migrations-history table lives in its own schema**, under EF Core's default
    name. Two contexts in one database track their migrations independently — this was measured,
-   not assumed; see `docs/adr/0004-module-owned-migrations.md`.
+   not assumed.
 4. **A module never reads another module's tables.** Cross-module data moves through a service
    contract or a module event, both in the owning module's `Contracts` project.
 5. **Two different contracts, two different places.** A module's own
@@ -77,7 +77,6 @@ generated modules and asserts the result, so the rule is checked where it now li
 command and the README rather than in the generator.
 
 Rule 3 is also no longer only a measurement: that script applies and reverts against a real server.
-ADR-0004 still records the original measurement.
 
 Rules 6 and 7 remain conventions that nothing checks, as does the second half of rule 5: a module's
 presentation layer could use another module's folder in the shared wire contract and no test would
@@ -134,8 +133,7 @@ file is the thing to correct.
   context can carry state from one unit of work into the next.
 - **No tenancy here.** The skeleton has no tenant registry, no per-request tenant and no
   per-tenant connection. A service that needs multi-tenancy brings it as a package and chooses its
-  own isolation model; the skeleton does not choose one for it. Why:
-  `docs/adr/0011-tenancy-is-not-part-of-the-skeleton.md`.
+  own isolation model; the skeleton does not choose one for it.
 - **No authentication scheme or authorization policy is chosen here**, and for the same reason: a
   scheme and a policy are decisions of the service. The host leaves the pipeline position where a
   deployment adds its own. The shared `ApiController` carries `[Authorize]`, so every module
@@ -166,7 +164,7 @@ file is the thing to correct.
   and continues past a later failure, exiting non-zero either way. So between a failure and its fix
   the database can be part-migrated, with one application version serving it. Expand first,
   contract in a later release: add a column, backfill, switch the reads, and only then drop the old
-  one. See `docs/adr/0006-migration-failure-policy.md`.
+  one.
 - **Modules.** A module is a type implementing the instance interface `IModule`
   (`SharedKernel.Api/Modules/`). It normally derives from `ModuleBase`, which supplies the defaults,
   and carries the `[Module]` attribute that names it. The schema is derived as the name lower-cased.
@@ -293,8 +291,8 @@ dotnet ef migrations add <Name> \
 
 `MediatR` is pinned with an exact-version bracket in `Directory.Packages.props` because later
 releases require a paid licence for commercial use. Raising the pin imposes that obligation on every
-project generated from this skeleton. See `docs/adr/0005-pin-free-library-versions.md`. The library
-is used only through SharedKernel abstractions so it can be replaced.
+project generated from this skeleton. The library is
+used only through SharedKernel abstractions so it can be replaced.
 
 ## This repository contains no employer or vendor information
 

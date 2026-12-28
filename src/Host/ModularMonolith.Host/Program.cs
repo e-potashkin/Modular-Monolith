@@ -1,7 +1,9 @@
+using Microsoft.Extensions.Options;
 using ModularMonolith.Host;
 using ModularMonolith.SharedKernel.Api.Hosting;
 using ModularMonolith.SharedKernel.Api.Modules;
 using ModularMonolith.SharedKernel.Api.Observability;
+using ModularMonolith.SharedKernel.Api.Swagger;
 using ModularMonolith.SharedKernel.Infrastructure.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -30,9 +32,7 @@ ModuleRegistry.EnsureAnyModuleRegistered(app.Services);
 // First, so it answers for everything behind it, authorization included.
 app.UseExceptionHandler();
 
-// On unless configuration turns it off. It is served ahead of authorization and tells a caller
-// every route, so a service open to callers you do not trust sets Swagger:Enabled to false.
-if (app.Configuration.GetValue("Swagger:Enabled", true))
+if (app.Services.GetRequiredService<IOptions<SwaggerSettings>>().Value.Enabled)
 {
     app.UseSwagger();
     app.UseSwaggerUI();

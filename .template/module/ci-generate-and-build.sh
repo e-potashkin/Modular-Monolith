@@ -43,7 +43,7 @@ echo "==> Build the generated module through its own solution filter"
 echo "==> Build the whole solution, host included"
 (cd "$COPY" && dotnet build ModularMonolith.slnx --configuration Release)
 
-# Discovery reads the host's dependency manifest for project libraries named *.Modules.* (ADR-0002).
+# Discovery reads the host's dependency manifest for project libraries named *.Modules.*.
 # If the module is not listed there, the host will not find it however well it compiles.
 echo "==> The host's dependency manifest lists the generated module"
 DEPS="$COPY/src/Host/ModularMonolith.Host/bin/Release/net11.0/ModularMonolith.Host.deps.json"

@@ -26,7 +26,7 @@ The folders inside each project are fixed. See [`.claude/rules/csharp.md`](../..
 | `POST /api/v1/orders/{id}/cancel` | Cancels an open order |
 
 The full contract is
-[`openapi.yaml`](../../../docs/api/openapi.yaml).
+[`openapi.yaml`](../../../shared/ModularMonolith.Contracts/openapi.yaml).
 The request and response types live in `shared/ModularMonolith.Contracts/Orders/`.
 
 **Every endpoint is open to any caller, by a recorded decision.** The skeleton chooses no
@@ -104,8 +104,7 @@ Apply every module's migrations:
 dotnet run --project src/Host/ModularMonolith.Host -- migrate
 ```
 
-Migrations must be backward compatible. See
-[`docs/adr/0006-migration-failure-policy.md`](../../../docs/adr/0006-migration-failure-policy.md).
+Migrations must be backward compatible.
 
 ## Tests
 

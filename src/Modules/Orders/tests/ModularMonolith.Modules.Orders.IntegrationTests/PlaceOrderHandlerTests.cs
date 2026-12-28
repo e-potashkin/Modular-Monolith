@@ -49,7 +49,7 @@ public sealed class PlaceOrderHandlerTests
         await Assert.That(call.RowCommittedAndVisible).IsTrue();
     }
 
-    /// <summary>ADR-0006: placement is not safe to retry, and the module says so rather than hiding it.</summary>
+    /// <summary>Placement is not safe to retry, and the module says so rather than hiding it.</summary>
     /// <param name="cancellationToken">Observed throughout.</param>
     /// <returns>The running test.</returns>
     [Test]

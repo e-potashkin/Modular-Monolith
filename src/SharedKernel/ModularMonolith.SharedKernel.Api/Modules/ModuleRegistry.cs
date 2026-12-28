@@ -52,7 +52,7 @@ public static class ModuleRegistry
 
     /// <summary>
     /// Refuses to serve when no module is registered. A host without a module answers health checks
-    /// and nothing else, which looks healthy while doing no work. See ADR-0005.
+    /// and nothing else, which looks healthy while doing no work.
     /// </summary>
     /// <param name="provider">The built service provider.</param>
     /// <exception cref="InvalidOperationException">No <see cref="IModule"/> is registered.</exception>

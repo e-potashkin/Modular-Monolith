@@ -15,7 +15,7 @@ public static class ModuleDataAccess
         /// Registers <typeparamref name="TContext"/> as a scoped context on the single configured
         /// connection, with its migrations-history table in the module's own schema under EF Core's
         /// default name. Two contexts in one database, each with its history table in its own schema,
-        /// track their migrations independently (ADR-0004).
+        /// track their migrations independently.
         /// </summary>
         /// <typeparam name="TContext">The module's context.</typeparam>
         /// <param name="schema">The module's schema, which also holds its history table.</param>

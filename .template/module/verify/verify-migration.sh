@@ -151,7 +151,7 @@ step "Both modules track their migrations in their own schema"
 [ "$(psql "select count(*) from \"$SECOND_SCHEMA\".\"__EFMigrationsHistory\"")" -ge 1 ] \
   || fail "$SECOND history table has no rows"
 # Two history tables, one per module schema. Each context tracks its own
-# migrations, so no module's migration waits on another having been applied (ADR-0004).
+# migrations, so no module's migration waits on another having been applied.
 [ "$(psql "select count(distinct table_schema) from information_schema.tables where table_name='__EFMigrationsHistory'")" = 2 ] \
   || fail "expected two migration-history tables, one per schema ($SCHEMA, $SECOND_SCHEMA)"
 

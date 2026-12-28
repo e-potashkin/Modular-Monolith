@@ -1,4 +1,5 @@
 using System.Reflection;
+using ModularMonolith.SharedKernel.Api;
 using ModularMonolith.SharedKernel.Api.ErrorHandling;
 using ModularMonolith.SharedKernel.Api.HealthChecks;
 using ModularMonolith.SharedKernel.Api.Modules;
@@ -33,7 +34,7 @@ internal static class DependencyInjection
                 .AddUnhandledExceptionHandler()
                 .AddHostAuthentication()
                 .AddAuthorization()
-                .AddSwaggerGen();
+                .AddSwagger(title: "Modular Monolith API", description: "The HTTP API of every module this host serves.");
         }
 
         /// <summary>

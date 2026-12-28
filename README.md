@@ -137,7 +137,7 @@ flowchart LR
 | Left out | Why |
 |---|---|
 | Authentication and authorization | A decision of your service. The base controller is closed with `[Authorize]`; the examples opt out. |
-| Multi-tenancy | A decision of your service. See [ADR-0011](docs/adr/0011-tenancy-is-not-part-of-the-skeleton.md). |
+| Multi-tenancy | A decision of your service. |
 | A message broker and an outbox | Module events travel in memory and can be lost when the process stops. |
 | Caching | Redis is only a health-checked dependency. |
 
@@ -152,7 +152,7 @@ flowchart LR
 | `/health` | The process is up |
 | `/health/ready` | The dependencies answer |
 
-[docs/api/openapi.yaml](docs/api/openapi.yaml) is the contract of the examples, with the meaning of every answer.
+[openapi.yaml](shared/ModularMonolith.Contracts/openapi.yaml) is the contract of the examples, with the meaning of every answer.
 
 ## Deployment
 
@@ -180,8 +180,7 @@ Set the repository variable `DEPLOY_ENABLED` to `true`, then follow the [deploym
 |---|---|
 | Learn the working conventions | [AGENTS.md](AGENTS.md) |
 | See the detailed rules | [.claude/rules/](.claude/rules/) |
-| Know why it is built this way | [Decision records](docs/adr/README.md) |
-| Call the API | [OpenAPI contract](docs/api/openapi.yaml) |
+| Call the API | [OpenAPI contract](shared/ModularMonolith.Contracts/openapi.yaml) |
 | Deploy to your own server | [Deployment guide](deploy/README.md) |
 
 ## Repository layout
@@ -206,7 +205,7 @@ Set the repository variable `DEPLOY_ENABLED` to `true`, then follow the [deploym
 
 .NET 11, ASP.NET Core, EF Core, PostgreSQL, MediatR, FluentValidation, ErrorOr, Serilog, OpenTelemetry, TUnit and Testcontainers. The local setup also starts Redis, MongoDB, blob storage and an Aspire dashboard.
 
-MediatR is pinned to its last free version. Read [ADR-0005](docs/adr/0005-pin-free-library-versions.md) before you upgrade it.
+MediatR is pinned to its last free version. A newer version needs a paid licence for commercial use.
 
 </details>
 
