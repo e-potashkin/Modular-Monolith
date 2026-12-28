@@ -19,13 +19,13 @@ using ModularMonolith.SharedKernel.Application;
 namespace ModularMonolith.Modules.ModuleName.IntegrationTests;
 
 /// <summary>
-/// AC-02 in one run: the module is started by its own test with the authentication scheme the
+/// The whole path in one run: the module is started by its own test with the authentication scheme the
 /// skeleton leaves to a deployment, an authenticated caller invokes the example operation over
 /// HTTP, and the row lands in the schema the module's own migrations created.
 ///
 /// The other suites each prove one half — the API tests call the operation with persistence
 /// substituted, and <see cref="PlaceEntityNamePersistenceTests"/> stores a row through the handler
-/// without going over HTTP. Neither shows the two together, which is what the criterion names.
+/// without going over HTTP. Neither shows the two together, which is what this test does.
 /// </summary>
 [NotInParallel(nameof(ModuleNameDatabase))]
 public sealed class PlaceEntityNameEndToEndTests

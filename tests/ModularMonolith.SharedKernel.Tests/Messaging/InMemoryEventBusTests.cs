@@ -193,7 +193,7 @@ public sealed class InMemoryEventBusTests
     }
 
     /// <summary>
-    /// ADR-0002: one module's failing handler does not stop another module's handler. That holds for
+    /// One module's failing handler does not stop another module's handler. That holds for
     /// a handler that cannot be built and for a scope that cannot end, not only for a failed reaction.
     /// </summary>
     /// <returns>The running test.</returns>

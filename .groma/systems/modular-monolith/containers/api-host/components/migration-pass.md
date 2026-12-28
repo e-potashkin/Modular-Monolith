@@ -33,7 +33,7 @@ groma:
 description: Applies every module's migrations in order and reports failures.
 ---
 
-Runs the registered migration targets, one per module, by declared order and then by name. A failure of the first target counts as systemic and stops the pass. A later failure is recorded and the pass continues. Either way the process exits non-zero, so the database can be left part-migrated and migrations must stay backward compatible (ADR-0006).
+Runs the registered migration targets, one per module, by declared order and then by name. A failure of the first target counts as systemic and stops the pass. A later failure is recorded and the pass continues. Either way the process exits non-zero, so the database can be left part-migrated and migrations must stay backward compatible.
 
 ## Relationships
 

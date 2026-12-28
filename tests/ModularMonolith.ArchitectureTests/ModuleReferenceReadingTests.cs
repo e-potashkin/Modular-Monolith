@@ -3,7 +3,7 @@ namespace ModularMonolith.ArchitectureTests;
 /// <summary>
 /// The isolation rule must read what a module project *declares*, not what the compiler kept.
 /// GetReferencedAssemblies lists only assemblies whose types are used, so a forbidden project
-/// reference that is not yet used disappears from it — the blind spot ADR-0002 names as the
+/// reference that is not yet used disappears from it — the blind spot that is the
 /// reason discovery reads the dependency manifest.
 /// </summary>
 public sealed class ModuleReferenceReadingTests

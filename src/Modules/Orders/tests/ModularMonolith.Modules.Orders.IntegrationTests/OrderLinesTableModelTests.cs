@@ -8,7 +8,7 @@ namespace ModularMonolith.Modules.Orders.IntegrationTests;
 
 /// <summary>
 /// The shape of the order_lines table as the EF model declares it, read from model metadata with
-/// no database (ADR-0004: the lines are an owned collection of the order).
+/// no database (the lines are an owned collection of the order).
 /// </summary>
 public sealed class OrderLinesTableModelTests
 {

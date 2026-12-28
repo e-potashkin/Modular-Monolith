@@ -92,7 +92,7 @@ public sealed partial class ContractFidelityTests
 
         var root = directory?.FullName ?? throw new InvalidOperationException("Repository root not found.");
         return File.ReadAllText(Path.Combine(
-            root, "docs", "features", "example-modules-catalog-orders", "contracts", "openapi.yaml"));
+            root, "shared", "ModularMonolith.Contracts", "openapi.yaml"));
     }
 
     [GeneratedRegex("""title:\s*"(?<title>[^"]*)"\s*\n\s*status:\s*\d+\s*\n\s*code:\s*"(?<code>[^"]+)""")]

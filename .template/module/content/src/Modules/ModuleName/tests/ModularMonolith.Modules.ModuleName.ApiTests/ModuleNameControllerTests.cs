@@ -14,8 +14,8 @@ using NSubstitute;
 namespace ModularMonolith.Modules.ModuleName.ApiTests;
 
 /// <summary>
-/// The example operation, called over HTTP. AC-12: it answers in a deployment that supplies no
-/// authentication scheme, because the sample opts out. AC-02: it answers to an authenticated
+/// The example operation, called over HTTP. It answers in a deployment that supplies no
+/// authentication scheme, because the sample opts out. It also answers to an authenticated
 /// caller. The base controller renders a validation failure in one place.
 /// </summary>
 public sealed class ModuleNameControllerTests

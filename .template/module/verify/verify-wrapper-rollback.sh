@@ -113,7 +113,7 @@ done <<<"$created"
 grep -Fq -- "$SLNX_REL" <<<"$OUT" || fail "the output does not list the changed file $SLNX_REL"
 # One figure, with nothing excluded from it. The generator no longer restores packages or builds
 # anything — creating the module's migration was the only step that did, and it is the author's
-# job now — so the §6 target "<= 30 s excluding package restore" is measured by the whole run.
+# job now — so the target "<= 30 s excluding package restore" is measured by the whole run.
 grep -Eq '^Elapsed: [0-9]+s$' <<<"$OUT" \
   || fail "the elapsed line is not a single figure. Output: $OUT"
 grep -Fq "create the module's first migration" <<<"$OUT" \

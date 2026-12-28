@@ -37,7 +37,7 @@ public sealed class DiscontinueProductTests
         await Assert.That(await StoredStatusAsync(product.Id, cancellationToken)).IsEqualTo(ProductStatus.Discontinued);
         await Assert.That(bus.Published).IsEquivalentTo([(object)new ProductDiscontinuedModuleEvent(product.Id)]);
 
-        // One read and one write: spec §6 allows two.
+        // One read and one write: the budget allows two.
         await Assert.That(counter.RoundTrips).IsEqualTo(2);
     }
 
@@ -77,7 +77,7 @@ public sealed class DiscontinueProductTests
     }
 
     /// <summary>
-    /// AC-16: the publishing handler runs after the commit, so its failure fails the request and
+    /// The publishing handler runs after the commit, so its failure fails the request and
     /// leaves the product discontinued. A repeat is refused, and nothing is ever published.
     /// </summary>
     /// <param name="cancellationToken">Observed throughout.</param>

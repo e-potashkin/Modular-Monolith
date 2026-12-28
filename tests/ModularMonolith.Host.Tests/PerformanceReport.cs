@@ -24,11 +24,11 @@ internal static class PerformanceReport
     /// <summary>
     /// Publishes one figure. A figure outside its budget is still published and still green:
     /// these run on hardware this repository does not control, where a number moves for reasons
-    /// unrelated to the change under test (spec §6). The budgets are for a person to review.
+    /// unrelated to the change under test. The budgets are for a person to review.
     /// </summary>
     /// <param name="figure">What was measured.</param>
     /// <param name="measured">The figure, with its unit.</param>
-    /// <param name="budget">The budget spec §6 sets for it.</param>
+    /// <param name="budget">The budget set for it.</param>
     /// <param name="method">How it was measured, in a few words.</param>
     public static void Publish(string figure, string measured, string budget, string method)
     {
@@ -40,8 +40,8 @@ internal static class PerformanceReport
             {
                 var header = "# Example modules — measured performance\n\n"
                     + "Published by the host's test suite. A figure outside its budget does\n"
-                    + "not fail the build: spec §6 makes these budgets a person reviews, not gates.\n\n"
-                    + "| Figure | Measured | Budget (spec §6) | How |\n"
+                    + "not fail the build: a person reviews these budgets, and they are not gates.\n\n"
+                    + "| Figure | Measured | Budget | How |\n"
                     + "|---|---|---|---|\n";
 
                 File.WriteAllText(path, header);

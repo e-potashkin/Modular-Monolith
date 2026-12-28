@@ -49,7 +49,7 @@ public sealed class PlaceOrderHandlerTests
         await Assert.That(call.RowCommittedAndVisible).IsTrue();
     }
 
-    /// <summary>ADR-0006: placement is not safe to retry, and the module says so rather than hiding it.</summary>
+    /// <summary>Placement is not safe to retry, and the module says so rather than hiding it.</summary>
     /// <param name="cancellationToken">Observed throughout.</param>
     /// <returns>The running test.</returns>
     [Test]
@@ -65,7 +65,7 @@ public sealed class PlaceOrderHandlerTests
             .IsEquivalentTo([first.Value, second.Value]);
     }
 
-    /// <summary>AC-08: one product that cannot be ordered refuses the whole order.</summary>
+    /// <summary>One product that cannot be ordered refuses the whole order.</summary>
     /// <param name="cancellationToken">Observed throughout.</param>
     /// <returns>The running test.</returns>
     [Test]

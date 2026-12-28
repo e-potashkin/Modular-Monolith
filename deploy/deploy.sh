@@ -13,7 +13,6 @@ say() {
   echo "$1" 2>/dev/null || true
 }
 
-readonly IMAGE=ghcr.io/e-potashkin/modular-monolith
 sha="${SSH_ORIGINAL_COMMAND:-}"
 
 if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
@@ -22,6 +21,15 @@ if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
 fi
 
 cd "$(dirname "$0")"
+
+# The server, not the caller, decides which image runs. The setup script writes its name.
+IMAGE="$(sed -n 's/^APP_IMAGE=//p' .env)"
+readonly IMAGE
+if [[ -z "$IMAGE" ]]; then
+  say "failed: .env has no APP_IMAGE. Run the setup script on the server again." >&2
+  exit 1
+fi
+
 exec 9>state/lock
 if ! flock -n 9; then
   say "failed: another deployment is running" >&2

@@ -7,7 +7,7 @@ using ModularMonolith.SharedKernel.Infrastructure.Migrations;
 namespace ModularMonolith.Host.Tests;
 
 /// <summary>
-/// The second half of AC-10: a service whose dependencies contain no module refuses to serve, but
+/// The migration exemption: a service whose dependencies contain no module refuses to serve, but
 /// started to apply migrations it runs the pass normally, with nothing to apply.
 /// </summary>
 public sealed class MigrationStartModeTests
@@ -50,7 +50,7 @@ public sealed class MigrationStartModeTests
     {
         // The exemption is not a property of MigrationStartMode: it is the ORDER of two statements
         // in the composition root. The pass must return before the serving guard runs, or a host
-        // with no module could never migrate — the second half of AC-10. Swapping them passes every other test, so
+        // with no module could never migrate, so the exemption would be lost. Swapping them passes every other test, so
         // the order is asserted here, on the file that holds it.
         var program = await File.ReadAllTextAsync(ProgramPath(), cancellationToken);
 

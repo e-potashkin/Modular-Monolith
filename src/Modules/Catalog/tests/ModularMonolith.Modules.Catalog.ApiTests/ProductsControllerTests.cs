@@ -12,7 +12,7 @@ namespace ModularMonolith.Modules.Catalog.ApiTests;
 /// <summary>The products endpoints over HTTP, with persistence substituted.</summary>
 public sealed class ProductsControllerTests
 {
-    /// <summary>AC-14: the module opts out of authentication, so both postures answer alike.</summary>
+    /// <summary>The module opts out of authentication, so both postures answer alike.</summary>
     /// <param name="withAuthenticationScheme">Whether a deployment supplied a scheme.</param>
     /// <returns>The running test.</returns>
     [Test]

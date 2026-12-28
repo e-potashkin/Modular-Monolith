@@ -35,7 +35,7 @@ public sealed class AddProductTests
         await Assert.That(stored.Status).IsEqualTo(ProductStatus.Active);
     }
 
-    /// <summary>AC-01: the identifier is the product's identity, so a name may repeat.</summary>
+    /// <summary>The identifier is the product's identity, so a name may repeat.</summary>
     /// <param name="cancellationToken">Observed throughout.</param>
     /// <returns>The running test.</returns>
     [Test]

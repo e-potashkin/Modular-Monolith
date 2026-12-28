@@ -1,7 +1,9 @@
+using Microsoft.Extensions.Options;
 using ModularMonolith.Host;
 using ModularMonolith.SharedKernel.Api.Hosting;
 using ModularMonolith.SharedKernel.Api.Modules;
 using ModularMonolith.SharedKernel.Api.Observability;
+using ModularMonolith.SharedKernel.Api.Swagger;
 using ModularMonolith.SharedKernel.Infrastructure.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -29,6 +31,12 @@ ModuleRegistry.EnsureAnyModuleRegistered(app.Services);
 
 // First, so it answers for everything behind it, authorization included.
 app.UseExceptionHandler();
+
+if (app.Services.GetRequiredService<IOptions<SwaggerSettings>>().Value.Enabled)
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
 app.UseAuthentication();
 app.UseAuthorization();

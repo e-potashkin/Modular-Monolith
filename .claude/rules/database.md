@@ -11,8 +11,8 @@ paths:
 
 - One PostgreSQL database. **One schema per module**, and no shared one. The schema is the module name lower-cased, derived by `ModuleBase` — never written into a shared constants file.
 - One `DbContext` per module, registered **scoped, never pooled**.
-- Each context's migrations-history table lives in its own schema under EF Core's default name, so two contexts in one database track their migrations independently. This was measured, not assumed — see `docs/adr/0004-module-owned-migrations.md`.
-- **There is no multi-tenancy here.** The skeleton has no tenant registry, no per-request tenant and no per-tenant connection, by decision (`docs/adr/0011-tenancy-is-not-part-of-the-skeleton.md`). Do not add tenant plumbing to a module; a service that needs it brings it as a package.
+- Each context's migrations-history table lives in its own schema under EF Core's default name, so two contexts in one database track their migrations independently. This was measured, not assumed.
+- **There is no multi-tenancy here.** The skeleton has no tenant registry, no per-request tenant and no per-tenant connection, by decision. Do not add tenant plumbing to a module; a service that needs it brings it as a package.
 
 ## Entity configuration
 
@@ -34,7 +34,7 @@ paths:
 ## Concurrency
 
 - **Two moves that race on one row are not detected.** The last write wins, and both raise their events. The example modules accept this by decision, because detecting it costs a mapping, an error and a handler branch in every module that copies them.
-- A service where a lost move costs money must not copy that. Decide it for that aggregate, and record the decision in an ADR.
+- A service where a lost move costs money must not copy that. Decide it for that aggregate, and record why.
 - A rule that must hold however many callers race belongs in a database constraint.
 
 ## Migrations
@@ -51,7 +51,7 @@ dotnet ef migrations add <Name> \
 
 - A module owns its migrations. They live in the module's Infrastructure project, never in a central migrations project.
 - Name it `<Verb><Entity><WhatChanged>`, with no ticket number.
-- **Migrations must be backward compatible.** The pass stops if the first target fails and continues past a later failure, exiting non-zero either way — so between a failure and its fix the database can be part-migrated with one application version serving it. Expand first, contract later: add the column, backfill, switch the reads, and only then drop the old one. See `docs/adr/0006-migration-failure-policy.md`.
+- **Migrations must be backward compatible.** The pass stops if the first target fails and continues past a later failure, exiting non-zero either way — so between a failure and its fix the database can be part-migrated with one application version serving it. Expand first, contract later: add the column, backfill, switch the reads, and only then drop the old one.
 - Never drop or rename a column in the same release that stops writing it.
 - Beware operations that rewrite a large table — a type change, a non-concurrent index build — they lock writes. Build an index on a hot table concurrently, with custom migration SQL.
 - After editing a configuration, regenerate and check the diff is the one you expected. The migration must match the model.

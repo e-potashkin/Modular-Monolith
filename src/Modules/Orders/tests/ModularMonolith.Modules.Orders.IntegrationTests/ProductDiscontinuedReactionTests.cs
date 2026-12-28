@@ -34,7 +34,7 @@ public sealed class ProductDiscontinuedReactionTests
     public async Task ResetAsync(CancellationToken cancellationToken) =>
         await OrdersDatabase.ResetAsync(cancellationToken);
 
-    /// <summary>AC-13: the two open orders that carry the product are cancelled, and nothing else changes.</summary>
+    /// <summary>The two open orders that carry the product are cancelled, and nothing else changes.</summary>
     /// <param name="cancellationToken">Observed throughout.</param>
     /// <returns>The running test.</returns>
     [Test]
@@ -82,7 +82,7 @@ public sealed class ProductDiscontinuedReactionTests
         await Assert.That(Failures(harness)).IsEmpty();
     }
 
-    /// <summary>AC-13b: a save that fails after its updates ran leaves every order open, and is logged once.</summary>
+    /// <summary>A save that fails after its updates ran leaves every order open, and is logged once.</summary>
     /// <param name="cancellationToken">Observed throughout.</param>
     /// <returns>The running test.</returns>
     [Test]

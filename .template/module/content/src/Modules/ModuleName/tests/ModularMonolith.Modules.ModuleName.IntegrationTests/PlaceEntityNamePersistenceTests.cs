@@ -55,7 +55,7 @@ public sealed class PlaceEntityNamePersistenceTests
         await using var context = ModuleNameDatabase.NewContext();
 
         // A generated module has no migration yet, so there is no history table to find. This
-        // test starts proving ADR-0004 the moment the author creates their first one — it is
+        // test starts proving where the history table lands the moment the author creates their first one — it is
         // skipped rather than deleted, so the rule is waiting for the schema rather than absent.
         if (!context.Database.GetMigrations().Any())
         {

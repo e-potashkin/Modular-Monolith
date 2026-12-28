@@ -6,7 +6,7 @@ using ModularMonolith.SharedKernel.Domain.Abstractions;
 namespace ModularMonolith.ArchitectureTests;
 
 /// <summary>
-/// The repository-wide module boundary suite (ADR-0004). Each rule is proven against a deliberately
+/// The repository-wide module boundary suite. Each rule is proven against a deliberately
 /// broken fixture — those fixture tests are what make the rules bite, because the tests that scan
 /// the repository pass vacuously when src/Modules holds nothing to inspect.
 /// </summary>
@@ -223,7 +223,7 @@ public sealed class ModuleBoundaryTests
     {
         // Read from the csproj files, not from GetReferencedAssemblies: the compiler keeps only
         // the references a project actually uses, so a forbidden reference added but not yet used
-        // would never appear. ADR-0002 names that blind spot.
+        // would never appear. Discovery reads the manifest for the same reason.
         var dependencies = ModuleBoundaryRules.ProjectDependencies(
             Path.Combine(RepositoryRoot(), "src", "Modules"));
 

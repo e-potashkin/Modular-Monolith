@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Verifies T11 (AC-13): a generated module's FIRST migration — the one its author creates, with the
+# Verifies that a generated module's FIRST migration — the one its author creates, with the
 # command the module README gives — matches the DDL the sample entity (EntityName.cs in the template)
 # maps to, applies and reverts against a real Postgres container,
 # keeps its history table in its own schema.
 # The generator does not create that migration: it does not know the schema the author is about to
 # design. This script therefore does what the author does, and then asserts the rest.
-# AC-13 is given MORE THAN ONE module in the same service, so a second module is generated and both
+# The check needs MORE THAN ONE module in the same service, so a second module is generated and both
 # are asserted: each history table in its own schema, neither depending on the other.
 # Runs in a scratch copy of the repository; the tracked working tree is never written to.
 # Needs a Docker daemon. Without one it reports SKIPPED and exits 0, unless REQUIRE_DATABASE=1,
@@ -69,7 +69,7 @@ find "$W" \( -name bin -o -name obj -o -name TestResults \) -type d -prune -exec
 bash "$TEMPLATE/blank-modules.sh" "$W"  # the tracked tree has a real module now; start without one
 cp "$TEMPLATE/create-module.sh" "$W/.template/module/create-module.sh"
 
-step "Generate $SECOND (entity $SECOND_ENTITY) with the wrapper — AC-13 needs a second module"
+step "Generate $SECOND (entity $SECOND_ENTITY) with the wrapper — the check needs a second module"
 (cd "$W" && bash .template/module/create-module.sh "$SECOND" --entity "$SECOND_ENTITY" >"$SCRATCH/gen2.log" 2>&1) \
   || { cat "$SCRATCH/gen2.log" >&2; fail "the generator did not exit 0 for $SECOND"; }
 
@@ -143,7 +143,7 @@ set -e
 [ "$(psql "select count(*) from information_schema.tables where table_schema='public' and table_name='__EFMigrationsHistory'")" = 0 ] \
   || fail "a history table landed in the public schema"
 
-step "Both modules track their migrations in their own schema (AC-13)"
+step "Both modules track their migrations in their own schema"
 [ "$(psql "select count(*) from information_schema.tables where table_schema='$SECOND_SCHEMA' and table_name='invoices'")" = 1 ] \
   || fail "table $SECOND_SCHEMA.invoices does not exist after the migration pass"
 [ "$(psql "select count(*) from information_schema.tables where table_schema='$SECOND_SCHEMA' and table_name='__EFMigrationsHistory'")" = 1 ] \
@@ -151,7 +151,7 @@ step "Both modules track their migrations in their own schema (AC-13)"
 [ "$(psql "select count(*) from \"$SECOND_SCHEMA\".\"__EFMigrationsHistory\"")" -ge 1 ] \
   || fail "$SECOND history table has no rows"
 # Two history tables, one per module schema. Each context tracks its own
-# migrations, so no module's migration waits on another having been applied (ADR-0004).
+# migrations, so no module's migration waits on another having been applied.
 [ "$(psql "select count(distinct table_schema) from information_schema.tables where table_name='__EFMigrationsHistory'")" = 2 ] \
   || fail "expected two migration-history tables, one per schema ($SCHEMA, $SECOND_SCHEMA)"
 

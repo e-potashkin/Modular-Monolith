@@ -62,8 +62,7 @@ instead, so they still prove the mapping. The one test that proves the history t
 module's own schema skips itself and says so. Creating the first migration is what switches both
 over; nothing else needs changing.
 
-Migrations must be backward compatible: expand first, contract in a later release. See
-`docs/adr/0006-migration-failure-policy.md`.
+Migrations must be backward compatible: expand first, contract in a later release.
 
 ## The shape the sample shows
 

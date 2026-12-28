@@ -26,10 +26,9 @@ The folders inside each project are fixed. See [`.claude/rules/csharp.md`](../..
 | `GET /api/v1/products` | Lists products, one page at a time |
 
 The full contract is
-[`openapi.yaml`](../../../docs/features/example-modules-catalog-orders/contracts/openapi.yaml).
+[`openapi.yaml`](../../../shared/ModularMonolith.Contracts/openapi.yaml).
 
-**Every endpoint is open to any caller, by a recorded decision**
-([ADR-0014](../../../docs/features/example-modules-catalog-orders/adr/0014-open-every-catalog-endpoint-to-unauthenticated-callers.md)).
+**Every endpoint is open to any caller, by a deliberate decision.**
 The skeleton chooses no authentication scheme, and an example nobody can call teaches nothing. Do
 not deploy this module where a caller you do not trust can reach it: anyone who can reach it can
 discontinue every product. The skeleton's closed default is unchanged for every other controller.
@@ -103,8 +102,7 @@ Apply every module's migrations:
 dotnet run --project src/Host/ModularMonolith.Host -- migrate
 ```
 
-Migrations must be backward compatible. See
-[`docs/adr/0006-migration-failure-policy.md`](../../../docs/adr/0006-migration-failure-policy.md).
+Migrations must be backward compatible.
 
 ## Tests
 
