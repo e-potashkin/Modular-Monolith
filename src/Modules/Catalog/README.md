@@ -23,8 +23,12 @@ These words mean the same in the code, the API and this file.
 
 `Product` is the only aggregate. Its name and its price never change, and it moves once.
 
-```
-Product.Add ─▶ Active ── Product.Discontinue ─▶ Discontinued
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Active: Product.Add
+    Active --> Discontinued: Product.Discontinue
+    Discontinued --> [*]
 ```
 
 | Rule | Held by |
@@ -62,11 +66,23 @@ the second one has a handler.
 
 Telling the other modules is a step outside the command handler:
 
-```
-DiscontinueProductCommandHandler      load ─▶ Product.Discontinue ─▶ save
-                                                                      │ committed
-PublishProductDiscontinuedHandler     ProductDiscontinued ◀───────────┘
-                                          └─▶ IEventBus ─▶ ProductDiscontinuedModuleEvent ─▶ Orders
+```mermaid
+sequenceDiagram
+    participant caller as HTTP caller
+    participant command as DiscontinueProductCommandHandler
+    participant publisher as PublishProductDiscontinuedHandler
+    participant bus as IEventBus
+    participant other as another module
+
+    caller->>command: discontinue the product
+    command->>command: load, Product.Discontinue
+    command->>command: save and commit
+    Note over command,publisher: The change is stored. A failure before the answer<br/>gives 500 and undoes nothing
+    command->>publisher: ProductDiscontinued
+    publisher->>bus: ProductDiscontinuedModuleEvent
+    command-->>caller: 204
+    Note over bus,other: Outside the request
+    bus-)other: ProductDiscontinuedModuleEvent
 ```
 
 The running service describes its requests and answers at `/swagger`.

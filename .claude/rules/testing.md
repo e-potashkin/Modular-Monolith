@@ -69,7 +69,8 @@ R6 over `src/` and `shared/` as a whole:
 `ModuleShapeTests` checks the shape a module author copies: no command handler has a base class, and
 an aggregate has one factory that returns `ErrorOr<T>`, no public constructor and no public setter. A value object is a sealed
 class with no public constructor, no public setter and one factory that returns `ErrorOr<T>`. `ModuleDocumentTests`
-checks that each module's README names only types and members that exist, and that the context map in the root
+checks that each module's README names only types and members that exist, in its text and in its Mermaid
+drawings, and that the context map in the root
 `README.md` shows exactly the dependencies between modules. `IgnoredResultTests` reads
 each module's source and flags an `ErrorOr` that a statement drops without `_ =`. `RetiredTermsTests`
 searches the code, the template and the rule files for machinery this repository removed.

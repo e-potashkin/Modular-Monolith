@@ -27,9 +27,14 @@ A product is not a term of this context. Orders keeps only its identifier and th
 `Order` is the only aggregate. It owns its lines: nothing loads, stores or changes a line without its
 order. An order moves once.
 
-```
-Order.Place ─▶ Placed ─┬─ Order.Confirm ─▶ Confirmed
-                       └─ Order.Cancel  ─▶ Cancelled
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Placed: Order.Place
+    Placed --> Confirmed: Order.Confirm
+    Placed --> Cancelled: Order.Cancel
+    Confirmed --> [*]
+    Cancelled --> [*]
 ```
 
 | Rule | Held by |
@@ -69,6 +74,36 @@ that reaches one.
   confirm that is refused leaves the order open, and the caller can still cancel it.
 - Cancelling never asks the Catalog.
 
+The Catalog is asked twice, and the second answer can differ from the first:
+
+```mermaid
+sequenceDiagram
+    participant caller as HTTP caller
+    participant orders as Orders
+    participant catalog as Catalog
+
+    caller->>orders: place an order
+    orders->>catalog: are the products available?
+    catalog-->>orders: yes, with a price for each
+    orders->>orders: Order.Place, save
+    orders-->>caller: 201, the order is open
+
+    Note over orders,catalog: A product is discontinued,<br/>and Orders has not heard of it yet
+
+    caller->>orders: confirm the order
+    orders->>catalog: are the products still available?
+    alt every product is
+        catalog-->>orders: yes
+        orders->>orders: Order.Confirm, save
+        orders-->>caller: 204, at the prices of the placement
+    else a product is not
+        catalog-->>orders: no, one is discontinued
+        orders-->>caller: 409 with each refused product, the order stays open
+    end
+```
+
+When Orders has already heard of it, the order is cancelled, and confirming it answers `409` too.
+
 The running service describes its requests and answers at `/swagger`.
 
 **Every endpoint is open to any caller, by a recorded decision.** The skeleton chooses no
@@ -83,18 +118,30 @@ The Catalog is upstream and Orders is downstream. Orders uses the Catalog's `Con
 nothing else of it. The Catalog does not know that Orders exists. The
 [context map](../../../README.md#context-map) shows every such relation.
 
+```mermaid
+flowchart LR
+    subgraph orders["<b>Orders</b>: handlers are the anticorruption layer"]
+        commands("PlaceOrderCommandHandler<br/>ConfirmOrderCommandHandler")
+        reaction("ProductDiscontinuedModuleEventHandler")
+    end
+    subgraph catalog["<b>Catalog</b>: contracts are the open host service"]
+        service("IProductAvailabilityService")
+        event("ProductDiscontinuedModuleEvent")
+    end
+    commands -->|"asks, and waits"| service
+    reaction -.->|"handles later"| event
+
+    classDef catalog fill:#E8863A26,stroke:#E8863A,stroke-width:2px
+    classDef orders fill:#8957E526,stroke:#8957E5,stroke-width:2px
+    class catalog,service,event catalog
+    class orders,commands,reaction orders
+    linkStyle default stroke:#8B949E,stroke-width:1.5px
 ```
-          Catalog (upstream)                                Orders (downstream)
 
-IProductAvailabilityService ◀── asks, and waits ─ PlaceOrderCommandHandler
-                                                  ConfirmOrderCommandHandler
-
-ProductDiscontinuedModuleEvent ── heard later ──▶ ProductDiscontinuedModuleEventHandler
-```
-
-The domain of Orders names no type of the Catalog. The command handlers turn a
-`ProductAvailability` into a `RefusedProduct` or a price before the domain sees it. `Order.Place`
-and `Order.Confirm` receive the refused products, and decide.
+Each arrow points at what Orders depends on. The handlers are the anticorruption layer. The domain of
+Orders names no type of the Catalog. The command handlers turn a `ProductAvailability` into a
+`RefusedProduct` or a price before the domain sees it. `Order.Place` and `Order.Confirm` receive the
+refused products, and decide.
 
 Orders offers nothing to other modules, so its own `Contracts` project is empty. The types its HTTP
 callers use are a different contract. They live in `shared/ModularMonolith.Contracts/Orders/`.

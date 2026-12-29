@@ -76,7 +76,7 @@ Each module is five projects and its own tests.
 
 | Module | What it shows | Endpoints |
 |---|---|---|
-| [`Catalog`](src/Modules/Catalog/README.md) | A module that offers something to others: a service contract and a module event | `POST` and `GET /api/v1/products`, `GET /api/v1/products/{id}`, `POST /api/v1/products/{id}/discontinue` |
+| [`Catalog`](src/Modules/Catalog/README.md) | A module that offers something to others: a service contract and a module event | `POST` and `GET /api/v1/products`, `GET /api/v1/products/{id}`, `POST /api/v1/products/{id}/discontinue`, `DELETE /api/v1/products/{id}` |
 | [`Orders`](src/Modules/Orders/README.md) | A module that uses another one: an aggregate with lines, and a reaction to an event | `POST /api/v1/orders`, `GET /api/v1/orders/{id}`, `POST /api/v1/orders/{id}/confirm`, `POST /api/v1/orders/{id}/cancel` |
 
 ### Create a module
@@ -124,7 +124,10 @@ flowchart LR
 
 ### Context map
 
-Each module is a bounded context: its words mean one thing inside it. The upstream module offers contracts and does not know who uses them. The downstream module turns the answers into its own words before its domain sees them.
+Each module is a bounded context: its words mean one thing inside it. In each row, the two sides have these roles:
+
+- The **upstream** module offers an *open host service*: the same contracts for every module. It does not know who uses them. Its `Contracts` project is the *published language*, made of plain values.
+- The **downstream** module has an *anticorruption layer*: its handlers turn the answers into its own words before its domain sees them.
 
 | Downstream | Upstream | How |
 |---|---|---|

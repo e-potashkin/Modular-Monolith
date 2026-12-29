@@ -79,7 +79,9 @@ handler has a base class, and that an aggregate has one factory that returns `Er
 constructor and no public setter. It also checks that a value object is a sealed class with no public constructor, no public
 setter and one factory that returns `ErrorOr<T>`. `ModuleDocumentTests` checks that each module
 has a README, that the README names only types and members that exist, and that the context map in the
-root `README.md` shows exactly the dependencies between modules. It does not read fenced blocks.
+root `README.md` shows exactly the dependencies between modules. A drawing in a README is a Mermaid block,
+and the names in it are checked too: `Type.Member`, a name of two or more joined words, and each state of
+a state diagram, which must be a value of an enum. Other fenced blocks are not read.
 `IgnoredResultTests` compiles each module's source and fails when a statement drops an `ErrorOr` without
 `_ =`. The compiled code does not show that difference. `RetiredTermsTests` fails when the code, the template or a rule file mentions machinery this
 repository removed.
