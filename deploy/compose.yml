@@ -1,6 +1,6 @@
 name: modular-monolith
 
-# The stack of the home server. deploy.sh drives it; the setup script installs it on the server.
+# The deployed stack. deploy.sh drives it; the setup script installs it on the server.
 # It is separate from the development compose files at the repository root: the image name and the
 # password come from the .env file the setup script writes.
 
@@ -53,7 +53,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: "http://+:8080"
     ports:
-      # IPv4 only. The API has no authentication, and an IPv6 address of the server can be public.
+      # IPv4 only.
       - "0.0.0.0:58080:8080"
     depends_on:
       postgres:

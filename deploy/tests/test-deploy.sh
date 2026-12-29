@@ -148,7 +148,6 @@ expect "the old image started again, got '$last'" test "${last%% *}" = "IMAGE_TA
 report closed_output_rolls_back
 
 # --- published_on_ipv4_only
-# The API has no authentication. An IPv6 address of the server can be public.
 setup published_on_ipv4_only
 expect "the app port bound to IPv4" grep -qF '"0.0.0.0:58080:8080"' "$DIR/compose.yml"
 report published_on_ipv4_only

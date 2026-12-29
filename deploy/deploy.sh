@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploys one image on the home server. It is the forced command of the deployment SSH key, so
+# Deploys one image on the server. It is the forced command of the deployment SSH key, so
 # the only input is the commit SHA in SSH_ORIGINAL_COMMAND.
 # Exit codes: 0 deployed, 1 deployment failed, 2 bad input.
 #
