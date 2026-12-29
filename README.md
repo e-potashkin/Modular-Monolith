@@ -186,7 +186,7 @@ flowchart LR
     push("push to main") --> checks("CI checks")
     checks --> publish("publish the image<br/>ghcr.io")
     publish --> deploy("deploy job")
-    deploy -->|"Tailscale + restricted SSH key"| server("<b>your server</b><br/>pull, migrate, start,<br/>readiness check")
+    deploy --> server("<b>your server</b><br/>pull, migrate, start,<br/>readiness check")
 
     classDef ci fill:#2DA44E26,stroke:#2DA44E,stroke-width:2px
     classDef target fill:#D4A01726,stroke:#D4A017,stroke-width:2px

@@ -29,7 +29,7 @@ if [[ "$(uname -m)" == x86_64 ]]; then
   cpuinfo="${CPUINFO_FILE:-/proc/cpuinfo}"
   for flag in sse4_2 popcnt; do
     grep -qw "$flag" "$cpuinfo" ||
-      fail "the CPU has no $flag, so .NET cannot run. In Proxmox set the CPU type of the VM to host or x86-64-v2-AES, then restart the VM"
+      fail "the CPU has no $flag, so .NET cannot run. Use a CPU type that has it"
   done
 fi
 

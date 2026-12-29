@@ -195,8 +195,7 @@ jobs:
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
           docker push "$image"
 
-  # Joins the tailnet and hands the commit SHA to the restricted key on the server. The key runs
-  # deploy.sh and nothing else. This log is public, so the script prints short status lines only.
+  # Hands the commit SHA to deploy.sh on the server.
   deploy:
     needs: publish
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
