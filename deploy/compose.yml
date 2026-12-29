@@ -1,8 +1,8 @@
 name: modular-monolith
 
 # The stack of the home server. deploy.sh drives it; the setup script installs it on the server.
-# It is separate from the development compose files at the repository root: PostgreSQL publishes
-# no port here, and the image name and the password come from the .env file the setup script writes.
+# It is separate from the development compose files at the repository root: the image name and the
+# password come from the .env file the setup script writes.
 
 x-logging: &logging
   driver: json-file
